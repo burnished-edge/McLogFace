@@ -17,6 +17,11 @@ const state = {
   bicFilter: "",
   sort: { key: null, dir: 1 },
   rowStyle: safeLocalGet("log_row_style", "clean"), // "clean" | "classic"
+  viewMode: safeLocalGet("log_view_mode", "table"), // "table" | "cards"
+  subBase: safeLocalGet("log_cards_sub_base", "./Submittals/"),
+  rfiBase: safeLocalGet("log_cards_rfi_base", "./RFIs/"),
+  subfoldersExpanded: false,
+  editingCardId: null,
 
   // Connection & Lock state
   userName: "",
@@ -826,8 +831,9 @@ function getFilteredRows(tab) {
     if (state.disciplineFilter && r.discipline !== state.disciplineFilter) return false;
     if (state.bicFilter && r.ballInCourt !== state.bicFilter) return false;
     if (q) {
-      // Search only visible column values so internal row IDs never cause false hits
-      const hay = searchKeys.map(k => r[k] ?? "").join(" ").toLowerCase();
+      // Search visible column values and linked file paths/names (never internal row IDs)
+      const fileTerms = Array.isArray(r.files) ? r.files.map(f => `${f.path || ""} ${f.name || ""}`) : [];
+      const hay = [...searchKeys.map(k => r[k] ?? ""), ...fileTerms].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1030,6 +1036,7 @@ function renderTableOnly() {
     card.classList.toggle("active", k !== "total" && state.kpiFilter === k);
   });
 
+  const isCards = state.viewMode === "cards";
   document.getElementById("countSubmittals").textContent = state.data.submittals.length;
   document.getElementById("countRfis").textContent = state.data.rfis.length;
   document.getElementById("tabSubmittals").classList.toggle("active", isSub);
@@ -1040,14 +1047,43 @@ function renderTableOnly() {
   document.getElementById("projectNameInput").disabled = !canEdit;
   document.getElementById("projectNumberInput").disabled = !canEdit;
 
+  document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === state.viewMode);
+  });
+  document.getElementById("rowStyleToggleBtn").style.display = isCards ? "none" : "inline-flex";
+  document.getElementById("cardsToolbar").style.display = isCards ? "flex" : "none";
+  document.getElementById("tableContainer").style.display = isCards ? "none" : "block";
+  document.getElementById("cardsContainer").style.display = isCards ? "block" : "none";
+  updatePathSummary();
+
   document.getElementById("footerCountText").textContent =
     `Showing ${rows.length} of ${allRows.length} ${isSub ? "submittals" : "RFIs"}${state.fileName ? ` · File: ${state.fileName}` : ""}`;
 
+  const emptyHtml = allRows.length
+    ? `<div class="empty-state"><p>No matching rows for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click the active KPI card to show all ${allRows.length} items.</p></div>`
+    : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drop PDFs above or click "+ Add Row" to start logging.</p></div>`;
+
+  if (isCards) {
+    const cardsContainer = document.getElementById("cardsContainer");
+    if (!rows.length) {
+      cardsContainer.innerHTML = emptyHtml;
+    } else {
+      cardsContainer.innerHTML = renderDataCards({
+        rows,
+        activeTab: state.activeTab,
+        canEdit,
+        subBase: state.subBase,
+        rfiBase: state.rfiBase,
+        subfoldersExpanded: state.subfoldersExpanded,
+        rawTextCache: state.rawTextCache,
+      });
+    }
+    return;
+  }
+
   const container = document.getElementById("tableContainer");
   if (!rows.length) {
-    container.innerHTML = allRows.length
-      ? `<div class="empty-state"><p>No matching rows for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click the active KPI card to show all ${allRows.length} items.</p></div>`
-      : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drop PDFs above or click "+ Add Row" to start logging.</p></div>`;
+    container.innerHTML = emptyHtml;
     updateRowStyleToggleUi();
     return;
   }
@@ -1388,12 +1424,12 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
     id: genRowId("sub"), submittalNo: "", specSection: "", rev: "000", description: "",
     discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
     receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
-    disposition: "Pending", remarks: "",
+    disposition: "Pending", remarks: "", files: [],
   } : {
     id: genRowId("rfi"), rfiNo: "", subject: "",
     discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
     receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
-    remarks: "",
+    remarks: "", files: [],
   };
   state.data[state.activeTab].push(newRow);
   if (hasActiveFilters()) {
@@ -1404,8 +1440,12 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   }
   renderTableOnly();
   scheduleAutoSave();
-  const firstInput = document.querySelector(`tr[data-id="${newRow.id}"] input`);
-  if (firstInput) firstInput.focus();
+  if (state.viewMode === "cards") {
+    openEditItemModal(newRow.id);
+  } else {
+    const firstInput = document.querySelector(`tr[data-id="${newRow.id}"] input`);
+    if (firstInput) firstInput.focus();
+  }
 });
 
 // Table Delegation: Sort, Inline Edits (preserving Tab focus!), Row Actions
@@ -1547,12 +1587,233 @@ window.addEventListener("drop", e => {
   }
 });
 
-document.querySelectorAll(".seg-btn").forEach(btn => {
+// Scope PDF routing toggle to #dropZone so it never collides with #viewModeToggle
+document.querySelectorAll("#dropZone .seg-btn").forEach(btn => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("#dropZone .seg-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     state.intakeMode = btn.dataset.mode;
   });
+});
+
+// =======================================================================
+// Data Cards View: Folder Links, Copy Path & Quick-Edit Modal
+// =======================================================================
+function updatePathSummary() {
+  const el = document.getElementById("pathPreviewSummary");
+  if (!el) return;
+  el.textContent = `Submittals: ${state.subBase || "./"}  |  RFIs: ${state.rfiBase || "./"}`;
+}
+
+function copyTextToClipboard(text) {
+  const done = () => showToast(`Copied path: ${text}`);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyText(text, done));
+  } else {
+    fallbackCopyText(text, done);
+  }
+}
+
+function fallbackCopyText(text, cb) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (_) {}
+  ta.remove();
+  if (cb) cb();
+}
+
+function openEditItemModal(id) {
+  if (state.mode !== "editing") return;
+  const list = state.data[state.activeTab];
+  const row = list.find(r => r.id === id);
+  if (!row) return;
+
+  state.editingCardId = id;
+  const isSub = state.activeTab === "submittals";
+  const cols = getVisibleColumns(state.activeTab).filter(c => c.type !== "computed");
+  document.getElementById("editItemModalTitle").textContent =
+    `Edit ${isSub ? "Submittal" : "RFI"}${row.submittalNo || row.rfiNo ? ` — ${row.submittalNo || row.rfiNo}` : ""}`;
+
+  const fieldsEl = document.getElementById("editItemFields");
+  fieldsEl.innerHTML = cols.map(col => {
+    const val = row[col.key] ?? "";
+    const spanCls = col.type === "textarea" ? " span-2" : "";
+    if (col.type === "select") {
+      const opts = col.options.map(o =>
+        `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
+      ).join("");
+      return `
+        <div class="field-group${spanCls}">
+          <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
+          <select id="editField_${col.key}" class="field-select" data-edit-key="${col.key}">${opts}</select>
+        </div>`;
+    }
+    if (col.type === "textarea") {
+      return `
+        <div class="field-group${spanCls}">
+          <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
+          <textarea id="editField_${col.key}" class="edit-textarea" data-edit-key="${col.key}">${escapeHtml(val)}</textarea>
+        </div>`;
+    }
+    const ph = col.type === "date" ? "MM/DD/YYYY" : "";
+    return `
+      <div class="field-group${spanCls}">
+        <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
+        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}" type="text" value="${escapeHtml(val)}" placeholder="${ph}" data-edit-key="${col.key}" />
+      </div>`;
+  }).join("");
+
+  document.getElementById("editItemModal").classList.add("open");
+}
+
+function closeEditItemModal() {
+  state.editingCardId = null;
+  document.getElementById("editItemModal").classList.remove("open");
+}
+
+function saveEditItemModal() {
+  if (state.mode !== "editing" || !state.editingCardId) return;
+  const list = state.data[state.activeTab];
+  const row = list.find(r => r.id === state.editingCardId);
+  if (!row) {
+    closeEditItemModal();
+    return;
+  }
+
+  document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
+    const key = el.dataset.editKey;
+    if (DATE_KEYS.includes(key)) {
+      row[key] = normalizeDate(el.value);
+    } else {
+      row[key] = el.value;
+    }
+  });
+  if (row.returnedToCm && row.returnedToCm.trim() !== "" && row.ballInCourt === "Architect") {
+    row.ballInCourt = "Closed";
+  }
+
+  closeEditItemModal();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Saved changes to ${row.submittalNo || row.rfiNo || "item"}.`);
+}
+
+document.getElementById("closeEditItemBtn").addEventListener("click", closeEditItemModal);
+document.getElementById("cancelEditItemBtn").addEventListener("click", closeEditItemModal);
+document.getElementById("saveEditItemBtn").addEventListener("click", saveEditItemModal);
+
+// View Mode Switcher (Table / Cards)
+document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const nextView = btn.dataset.view;
+    if (!nextView || nextView === state.viewMode) return;
+    state.viewMode = nextView;
+    safeLocalSet("log_view_mode", state.viewMode);
+    renderTableOnly();
+  });
+});
+
+// Cards Toolbar: Folder Links, Subfolder Expansion & Presets
+const subBaseInput = document.getElementById("subBaseInput");
+const rfiBaseInput = document.getElementById("rfiBaseInput");
+document.getElementById("togglePathsBtn").addEventListener("click", () => {
+  document.getElementById("pathPanel").classList.toggle("collapsed");
+});
+document.getElementById("expandSubfoldersBtn").addEventListener("click", () => {
+  state.subfoldersExpanded = !state.subfoldersExpanded;
+  document.getElementById("expandSubfoldersBtn").textContent = state.subfoldersExpanded ? "Collapse Subfolders" : "Expand Subfolders";
+  renderTableOnly();
+});
+subBaseInput.addEventListener("input", e => {
+  state.subBase = e.target.value;
+  safeLocalSet("log_cards_sub_base", state.subBase);
+  updatePathSummary();
+  renderTableOnly();
+});
+rfiBaseInput.addEventListener("input", e => {
+  state.rfiBase = e.target.value;
+  safeLocalSet("log_cards_rfi_base", state.rfiBase);
+  updatePathSummary();
+  renderTableOnly();
+});
+document.querySelectorAll("[data-path-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const preset = btn.dataset.pathPreset;
+    if (preset === "relative") {
+      state.subBase = "./";
+      state.rfiBase = "./";
+    } else if (preset === "split") {
+      state.subBase = "./Submittals/";
+      state.rfiBase = "./RFIs/";
+    } else if (preset === "unc") {
+      state.subBase = "\\\\Server\\Projects\\ProjectName\\Submittals\\";
+      state.rfiBase = "\\\\Server\\Projects\\ProjectName\\RFIs\\";
+      document.getElementById("pathPanel").classList.remove("collapsed");
+    }
+    subBaseInput.value = state.subBase;
+    rfiBaseInput.value = state.rfiBase;
+    safeLocalSet("log_cards_sub_base", state.subBase);
+    safeLocalSet("log_cards_rfi_base", state.rfiBase);
+    updatePathSummary();
+    renderTableOnly();
+    showToast("Updated folder link paths.");
+  });
+});
+
+// Delegated Card Actions (copy-path, edit, inspect, duplicate, delete)
+document.getElementById("cardsContainer").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const action = btn.dataset.action;
+
+  if (action === "copy-path") {
+    copyTextToClipboard(btn.dataset.path || "");
+    return;
+  }
+
+  const id = btn.dataset.id;
+  const list = state.data[state.activeTab];
+  const idx = list.findIndex(r => r.id === id);
+  if (idx === -1) return;
+
+  if (action === "inspect") {
+    const cached = state.rawTextCache[id];
+    if (!cached) return;
+    document.getElementById("drawerTitle").textContent = list[idx].submittalNo || list[idx].rfiNo || "Imported PDF Text";
+    document.getElementById("drawerSub").textContent = cached.filename;
+    document.getElementById("drawerBody").innerHTML = `
+      <div><h4 style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--ink-muted);">Page 1</h4><pre class="raw-pre">${escapeHtml(cached.page1 || "(No text)")}</pre></div>
+      <div><h4 style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--ink-muted);">Page 2</h4><pre class="raw-pre">${escapeHtml(cached.page2 || "(No text)")}</pre></div>`;
+    document.getElementById("inspectorBackdrop").classList.add("open");
+    return;
+  }
+
+  if (state.mode !== "editing") return;
+
+  if (action === "edit") {
+    openEditItemModal(id);
+  } else if (action === "duplicate") {
+    const copy = deepClone(list[idx]);
+    copy.id = genRowId(state.activeTab === "submittals" ? "sub" : "rfi");
+    list.splice(idx + 1, 0, copy);
+    renderTableOnly();
+    scheduleAutoSave();
+    showToast("Duplicated item.");
+  } else if (action === "delete") {
+    const removed = list.splice(idx, 1)[0];
+    const savedTab = state.activeTab;
+    renderTableOnly();
+    scheduleAutoSave();
+    showToast(`Deleted ${removed.submittalNo || removed.rfiNo || "item"}.`, {
+      undo: () => {
+        state.data[savedTab].splice(Math.min(idx, state.data[savedTab].length), 0, removed);
+        renderTableOnly();
+        scheduleAutoSave();
+      },
+    });
+  }
 });
 
 // Inspector Drawer close
@@ -1567,6 +1828,7 @@ document.addEventListener("keydown", e => {
     backupPopover.classList.remove("open");
     closeExport();
     closeSwitchUserModal();
+    closeEditItemModal();
   }
 });
 
@@ -1598,6 +1860,8 @@ window.addEventListener("beforeunload", e => {
 // =======================================================================
 window.addEventListener("DOMContentLoaded", async () => {
   initPresenceChannel();
+  subBaseInput.value = state.subBase;
+  rfiBaseInput.value = state.rfiBase;
   state.userName = await loadPersistedUserName();
   state.storedFileHandle = await loadHandle(storageScope, "sharedJson");
   state.storedBackupDirHandle = await loadHandle(storageScope, "backupDir");

@@ -170,6 +170,10 @@
           </div>
 
           <div class="filter-bar">
+            <div id="viewModeToggle" class="seg-group" role="radiogroup" aria-label="Log View Mode">
+              <button type="button" class="seg-btn active" data-view="table">Table</button>
+              <button type="button" class="seg-btn" data-view="cards">Cards</button>
+            </div>
             <input id="searchInput" class="filter-input" type="search" placeholder="Search #, description, remarks..." aria-label="Search log" />
             <select id="disciplineFilter" class="filter-select" aria-label="Filter by Discipline">
               <option value="">All Disciplines</option>
@@ -194,7 +198,39 @@
           </div>
         </div>
 
+        <!-- Cards View Toolbar & Collapsible Folder Links Panel -->
+        <div id="cardsToolbar" class="cards-toolbar" style="display:none;">
+          <div class="cards-toolbar-head">
+            <div class="cards-toolbar-left">
+              <button id="togglePathsBtn" type="button" class="btn btn-ghost btn-sm">Folder Links</button>
+              <button id="expandSubfoldersBtn" type="button" class="btn btn-ghost btn-sm">Expand Subfolders</button>
+              <span id="pathPreviewSummary" class="path-preview-summary"></span>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="btn btn-subtle btn-sm" data-path-preset="relative">./ (Same Folder)</button>
+              <button type="button" class="btn btn-subtle btn-sm" data-path-preset="split">./Submittals &amp; ./RFIs</button>
+              <button type="button" class="btn btn-subtle btn-sm" data-path-preset="unc">UNC / Drive Example</button>
+            </div>
+          </div>
+          <div id="pathPanel" class="path-panel collapsed">
+            <div class="path-panel-grid">
+              <div class="field-group">
+                <label for="subBaseInput">Submittals Root Folder URL / Path</label>
+                <input id="subBaseInput" class="field-input mono-input" type="text" placeholder="./Submittals/ or \\Server\Share\Submittals\" />
+              </div>
+              <div class="field-group">
+                <label for="rfiBaseInput">RFIs Root Folder URL / Path</label>
+                <input id="rfiBaseInput" class="field-input mono-input" type="text" placeholder="./RFIs/ or \\Server\Share\RFIs\" />
+              </div>
+            </div>
+            <div class="path-panel-hint">
+              Windows drive paths (<code>T:\Submittals\</code>) and UNC shares (<code>\\Server\Projects\...\</code>) convert automatically to <code>file://</code> links. Saved locally in your browser.
+            </div>
+          </div>
+        </div>
+
         <div class="table-wrap" id="tableContainer"></div>
+        <div class="cards-wrap" id="cardsContainer" style="display:none;"></div>
 
         <div class="sheet-footer">
           <div class="legend-inline">
@@ -368,6 +404,23 @@
         <button id="dupSkipBtn" type="button" class="btn btn-subtle btn-sm">Skip PDF</button>
         <button id="dupAddNewBtn" type="button" class="btn btn-ghost btn-sm">Add as New Row</button>
         <button id="dupMergeBtn" type="button" class="btn btn-primary btn-sm">Fill Blank Fields Only</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick-Edit Item Modal (used in Cards view) -->
+  <div id="editItemModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editItemModalTitle">
+    <div class="modal-card edit-modal-card">
+      <div class="modal-head">
+        <h2 id="editItemModalTitle">Edit Log Item</h2>
+        <button id="closeEditItemBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body edit-modal-body">
+        <div id="editItemFields" class="edit-grid"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelEditItemBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="saveEditItemBtn" type="button" class="btn btn-primary btn-sm">Save Changes</button>
       </div>
     </div>
   </div>

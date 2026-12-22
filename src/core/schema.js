@@ -3,6 +3,20 @@ import { DISCIPLINES, WORK_STAGES, BALL_IN_COURT, DISPOSITIONS, genRowId } from 
 // =======================================================================
 // 3. JSON Schema Normalization
 // =======================================================================
+export function normalizeFileEntry(f) {
+  if (!f || typeof f !== "object") return { path: "", name: "", folder: "", stage: "", stageCls: "stage-received", order: 0 };
+  const filePath = String(f.path ?? f.name ?? "");
+  const fallbackName = filePath.split(/[\\/]/).pop() || "";
+  return {
+    path: filePath,
+    name: String(f.name ?? fallbackName),
+    folder: String(f.folder ?? ""),
+    stage: String(f.stage ?? "Linked File"),
+    stageCls: String(f.stageCls ?? "stage-received"),
+    order: Number.isFinite(f.order) ? f.order : 0,
+  };
+}
+
 export function normalizeSubmittalRow(r) {
   return {
     id: r.id || genRowId("sub"),
@@ -20,6 +34,7 @@ export function normalizeSubmittalRow(r) {
     returnedToCm: String(r.returnedToCm ?? ""),
     disposition: DISPOSITIONS.includes(r.disposition) ? r.disposition : "",
     remarks: String(r.remarks ?? ""),
+    files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
   };
 }
 
@@ -37,6 +52,7 @@ export function normalizeRfiRow(r) {
     recdConsultant: String(r.recdConsultant ?? ""),
     returnedToCm: String(r.returnedToCm ?? ""),
     remarks: String(r.remarks ?? ""),
+    files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
   };
 }
 

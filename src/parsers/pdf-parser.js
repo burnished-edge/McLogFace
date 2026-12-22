@@ -176,6 +176,16 @@ export function parseRfi(filename, page1, page2) {
     recdConsultant: "",
     returnedToCm,
     remarks: remarkParts.join(" | "),
+    files: [
+      {
+        path: filename,
+        name: filename,
+        folder: "",
+        stage: isResponse ? "Returned to CM" : (isWork ? "Working Folder" : "Imported PDF"),
+        stageCls: isResponse ? "stage-returned" : (isWork ? "stage-working" : "stage-received"),
+        order: 0,
+      },
+    ],
   };
 }
 
@@ -250,5 +260,15 @@ export function parseSubmittal(filename, page1, page2) {
     returnedToCm: "",
     disposition: isReviewed ? "" : "Pending",
     remarks: remarkParts.join(" | "),
+    files: [
+      {
+        path: filename,
+        name: filename,
+        folder: "",
+        stage: isReviewed ? "Returned to CM" : (isWork ? "Working Folder" : "Imported PDF"),
+        stageCls: isReviewed ? "stage-returned" : (isWork ? "stage-working" : "stage-received"),
+        order: 0,
+      },
+    ],
   };
 }

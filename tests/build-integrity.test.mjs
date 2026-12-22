@@ -15,13 +15,17 @@ test("dist/Submittal_RFI_Log_Template.html exists and passes integrity checks", 
   // No unresolved template placeholders
   assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved template placeholders allowed");
 
-  // Zero proprietary references
-  assert.equal(/\b(ucla|capnet|sgi)\b/i.test(html), false, "No proprietary terms allowed in built HTML");
+  // Zero proprietary or sample-project references
+  assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary or sample project terms allowed in built HTML");
 
-  // Required UI & Phase 1 features present
+  // Required UI & Phase 1-2 + Data Cards features present
   assert.ok(html.includes('id="userIdentityBtn"'), "Topbar user identity badge must exist");
   assert.ok(html.includes('id="rowStyleToggleBtn"'), "Row style toggle must exist");
   assert.ok(html.includes('id="switchUserModal"'), "Switch user modal must exist");
+  assert.ok(html.includes('id="viewModeToggle"'), "Table/Cards view switcher must exist");
+  assert.ok(html.includes('id="cardsContainer"'), "Data Cards container must exist");
+  assert.ok(html.includes('id="editItemModal"'), "Quick-Edit modal for Cards view must exist");
+  assert.ok(html.includes('id="pathPanel"'), "Folder links config panel must exist");
   assert.ok(html.includes("LOCK_STALE_SECONDS = 60"), "60-second stale timeout constant must exist");
   assert.ok(html.includes("HEARTBEAT_MS = 15000"), "15-second heartbeat constant must exist");
   assert.ok(html.includes("pagehide"), "pagehide lock release listener must exist");

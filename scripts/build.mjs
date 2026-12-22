@@ -19,15 +19,17 @@ const JS_FILES = [
   "src/core/config.js",
   "src/core/date-status.js",
   "src/core/schema.js",
+  "src/core/paths.js",
   "src/core/lock-logic.js",
   "src/core/storage.js",
   "src/parsers/pdf-parser.js",
   "src/exports/pdf-export.js",
   "src/exports/excel-export.js",
+  "src/ui/cards-view.js",
   "src/app.js",
 ];
 
-const FORBIDDEN_TERMS = /\b(ucla|capnet|sgi)\b/i;
+const FORBIDDEN_TERMS = /\b(ucla|capnet|sgi|sproul)\b/i;
 
 function readRel(relPath) {
   return fs.readFileSync(path.join(ROOT, relPath), "utf8");
