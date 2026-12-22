@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Project Submittal &amp; RFI Log</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23142F52'/%3E%3Crect x='11' y='13' width='42' height='42' rx='6' fill='%23FFFFFF'/%3E%3Crect x='22' y='6' width='20' height='11' rx='4' fill='%234A8FE8' stroke='%23142F52' stroke-width='2.5'/%3E%3Ccircle cx='24' cy='29' r='3.5' fill='%23142F52'/%3E%3Cpath d='M35 29.5 L38.5 33 L45 25.5' fill='none' stroke='%2316A34A' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M23.5 39 Q32 45.5 40.5 39' fill='none' stroke='%23142F52' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='49.5' r='2.3' fill='%23DC2626'/%3E%3Ccircle cx='32' cy='49.5' r='2.3' fill='%23D97706'/%3E%3Ccircle cx='41' cy='49.5' r='2.3' fill='%2316A34A'/%3E%3C/svg%3E" />
 
   <!-- PDF.js v3 UMD + in-thread worker (local PDF parsing on file://) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
@@ -216,17 +217,8 @@
         <div class="cards-wrap" id="cardsContainer" style="display:none;"></div>
 
         <div class="sheet-footer">
-          <div class="legend-inline">
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-complete-bg);color:var(--st-complete-ink)"></span>Complete</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-overdue-bg);color:var(--st-overdue-ink)"></span>Overdue</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-soon-bg);color:var(--st-soon-ink)"></span>Due Soon (&le;3d)</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-progress-bg);color:var(--st-progress-ink)"></span>In Progress</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-open-bg);color:var(--st-open-ink)"></span>Open</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
-            <span class="version-tag" data-tooltip="Standalone template build version">v{{APP_VERSION}}</span>
-          </div>
+          <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
+          <span class="version-tag" data-tooltip="Standalone template build version">v{{APP_VERSION}}</span>
         </div>
       </section>
     </main>

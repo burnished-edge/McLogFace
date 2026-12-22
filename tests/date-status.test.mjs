@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isDatePlaceholder,
   normalizeDate,
   parseDateObj,
   parseUtcDate,
@@ -10,7 +11,11 @@ import {
   computeKpis,
 } from "../src/core/date-status.js";
 
-test("normalizeDate formats common inputs cleanly", () => {
+test("normalizeDate formats common inputs cleanly and clears Date TBD placeholders", () => {
+  assert.equal(isDatePlaceholder("Date TBD"), true);
+  assert.equal(isDatePlaceholder("  date tbd "), true);
+  assert.equal(isDatePlaceholder("01/05/2026"), false);
+  assert.equal(normalizeDate("Date TBD"), "");
   assert.equal(normalizeDate("1/5/26"), "01/05/2026");
   assert.equal(normalizeDate("12-31-2026"), "12/31/2026");
   assert.equal(normalizeDate("2026-04-09"), "04/09/2026");

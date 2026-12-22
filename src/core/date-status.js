@@ -1,9 +1,14 @@
 // =======================================================================
 // 2. Date Validation, Status & KPI Engine
 // =======================================================================
+export function isDatePlaceholder(str) {
+  return /^date\s*tbd$/i.test(String(str ?? "").trim());
+}
+
 export function normalizeDate(str) {
   if (!str) return "";
   const cleaned = String(str).trim();
+  if (isDatePlaceholder(cleaned)) return "";
   // MM/DD/YY or MM-DD-YYYY
   let m = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
   if (m) {

@@ -1,5 +1,5 @@
 import { SUBMITTAL_COLUMNS, RFI_COLUMNS, escapeHtml, slugify } from "../core/config.js";
-import { computeDaysLeft, formatDaysLeft, computeRowStatus, computeKpis } from "../core/date-status.js";
+import { computeDaysLeft, formatDaysLeft, computeRowStatus, computeKpis, isDatePlaceholder } from "../core/date-status.js";
 import { resolvePaletteForTheme, hexToRgb } from "../core/palette.js";
 
 // =======================================================================
@@ -123,19 +123,20 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
 
     const daysColIdx = isSub ? 9 : 7;
     const rowStatuses = rows.map(r => computeRowStatus(r));
+    const cleanDate = v => (isDatePlaceholder(v) ? "--" : (v || ""));
     const body = rows.length ? rows.map(r => {
       const dStr = formatDaysLeft(computeDaysLeft(r));
       if (isSub) {
         return [
           r.submittalNo, r.specSection, r.rev, r.description, r.discipline,
-          r.workStage, r.ballInCourt, r.receivedFromCm, r.dueDate, dStr,
-          r.fwdConsultant, r.recdConsultant, r.returnedToCm, r.disposition, r.remarks,
+          r.workStage, r.ballInCourt, cleanDate(r.receivedFromCm), cleanDate(r.dueDate), dStr,
+          cleanDate(r.fwdConsultant), cleanDate(r.recdConsultant), cleanDate(r.returnedToCm), r.disposition, r.remarks,
         ];
       }
       return [
         r.rfiNo, r.subject, r.discipline, r.workStage, r.ballInCourt,
-        r.receivedFromCm, r.dueDate, dStr, r.fwdConsultant, r.recdConsultant,
-        r.returnedToCm, r.remarks,
+        cleanDate(r.receivedFromCm), cleanDate(r.dueDate), dStr, cleanDate(r.fwdConsultant), cleanDate(r.recdConsultant),
+        cleanDate(r.returnedToCm), r.remarks,
       ];
     }) : [[{ content: `No ${isSub ? "submittals" : "RFIs"} recorded.`, colSpan: head[0].length, styles: { halign: "center", textColor: textMutedRgb } }]];
 
@@ -235,7 +236,10 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
       const rowFg = rowStyle === "classic" ? c.hexInk : (st === "complete" ? pal.textMuted : pal.textPrimary);
 
       const tds = cols.map((col, idx) => {
-        const val = col.type === "computed" ? formatDaysLeft(computeDaysLeft(r)) : (r[col.key] || "");
+        const rawVal = r[col.key] || "";
+        const val = col.type === "computed"
+          ? formatDaysLeft(computeDaysLeft(r))
+          : (col.type === "date" && isDatePlaceholder(rawVal) ? "--" : rawVal);
         const highlight = rowStyle !== "classic" && (idx === 0 || col.type === "computed");
         const cellBg = highlight ? c.hexBg : rowBg;
         const cellFg = highlight ? c.hexInk : rowFg;

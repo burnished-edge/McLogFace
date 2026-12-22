@@ -1972,9 +1972,13 @@ function renderTableOnly() {
       if (col.type === "textarea") {
         return `<td class="${idCls}" ${dataAttrs}><textarea class="cell-textarea" rows="1" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${escapeHtml(row[col.key] || "")}</textarea></td>`;
       }
-      const ph = col.type === "date" ? "MM/DD/YYYY" : "";
+      const isDateCol = col.type === "date";
+      const rawVal = row[col.key] || "";
+      const displayVal = (isDateCol && isDatePlaceholder(rawVal)) ? "" : rawVal;
+      const ph = isDateCol ? "--" : "";
       const centerCls = col.key === "rev" ? " align-center" : "";
-      return `<td class="${idCls}" ${dataAttrs}><input class="cell-input${col.mono ? " mono" : ""}${centerCls}" type="text" value="${escapeHtml(row[col.key] || "")}" placeholder="${canEdit ? ph : ""}" aria-label="${escapeHtml(col.label)}" autocomplete="off" spellcheck="false" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
+      const dateCls = isDateCol ? " date-input" : "";
+      return `<td class="${idCls}" ${dataAttrs}><input class="cell-input${col.mono ? " mono" : ""}${centerCls}${dateCls}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" aria-label="${escapeHtml(col.label)}" autocomplete="off" spellcheck="false" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
     }).join("");
 
     return `
@@ -2760,6 +2764,20 @@ window.addEventListener("mouseup", () => {
   tableContainer.classList.remove("selecting");
 });
 
+tableContainer.addEventListener("focusin", e => {
+  const el = e.target;
+  if (el && el.matches && el.matches("input.date-input") && !el.disabled) {
+    el.placeholder = "MM/DD/YYYY";
+  }
+});
+
+tableContainer.addEventListener("focusout", e => {
+  const el = e.target;
+  if (el && el.matches && el.matches("input.date-input")) {
+    el.placeholder = "--";
+  }
+});
+
 tableContainer.addEventListener("input", e => {
   if (state.mode !== "editing") return;
   const el = e.target;
@@ -2921,13 +2939,21 @@ function openEditItemModal(id) {
           <textarea id="editField_${col.key}" class="edit-textarea" data-edit-key="${col.key}">${escapeHtml(val)}</textarea>
         </div>`;
     }
-    const ph = col.type === "date" ? "MM/DD/YYYY" : "";
+    const isDateCol = col.type === "date";
+    const isLegacyTbd = isDateCol && isDatePlaceholder(val);
+    const displayVal = isLegacyTbd ? "" : val;
+    const ph = isDateCol ? "--" : "";
     return `
       <div class="field-group${spanCls}">
         <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
-        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}" type="text" value="${escapeHtml(val)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-edit-key="${col.key}" />
+        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}${isDateCol ? " date-input" : ""}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-edit-key="${col.key}"${isLegacyTbd ? ' data-legacy-tbd="1"' : ""} />
       </div>`;
   }).join("");
+
+  document.querySelectorAll("#editItemFields input.date-input").forEach(inp => {
+    inp.addEventListener("focus", () => { inp.placeholder = "MM/DD/YYYY"; });
+    inp.addEventListener("blur", () => { inp.placeholder = "--"; });
+  });
 
   document.getElementById("editItemModal").classList.add("open");
 }
@@ -2948,7 +2974,16 @@ function saveEditItemModal() {
 
   document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
     const key = el.dataset.editKey;
-    row[key] = DATE_KEYS.includes(key) ? normalizeDate(el.value) : el.value;
+    if (DATE_KEYS.includes(key)) {
+      const normalized = normalizeDate(el.value);
+      if (normalized === "" && el.dataset.legacyTbd === "1" && key === "returnedToCm") {
+        // Keep legacy completed marker untouched if user didn't enter a replacement date
+        return;
+      }
+      row[key] = normalized;
+    } else {
+      row[key] = el.value;
+    }
   });
   if (row.returnedToCm && row.returnedToCm.trim() !== "" && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";

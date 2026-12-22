@@ -1,5 +1,5 @@
 import { escapeHtml } from "../core/config.js";
-import { computeDaysLeft, computeRowStatus } from "../core/date-status.js";
+import { computeDaysLeft, computeRowStatus, isDatePlaceholder } from "../core/date-status.js";
 import { buildHref, buildDisplayPath } from "../core/paths.js";
 
 // =======================================================================
@@ -97,7 +97,7 @@ export function renderDataCards({
       ["Fwd Cons.", row.fwdConsultant, false],
       ["Rec'd Cons.", row.recdConsultant, false],
       ...(isSub ? [["Disposition", row.disposition, false]] : []),
-    ].filter(([, val]) => val && String(val).trim() !== "");
+    ].filter(([, val]) => val && String(val).trim() !== "" && !isDatePlaceholder(val));
 
     const specBadge = isSub && (row.specSection || row.rev)
       ? `<span class="spec-pill">${row.specSection ? escapeHtml(row.specSection) : ""}${row.specSection && row.rev ? " · " : ""}${row.rev ? `Rev ${escapeHtml(row.rev)}` : ""}</span>`

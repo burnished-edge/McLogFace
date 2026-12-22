@@ -425,7 +425,7 @@ button, input, select, textarea {
   background: var(--bg-surface);
   color: var(--ink-primary);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   box-shadow: var(--shadow-xs);
   transition: transform 90ms ease, border-color 110ms ease, box-shadow 110ms ease, opacity 120ms ease, background-color 120ms ease;
@@ -469,7 +469,7 @@ button, input, select, textarea {
 .status-chip-val {
   font-family: var(--font-mono);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -821,17 +821,29 @@ table.log-grid tbody tr[data-status="complete"]:focus-within td > * {
   filter: none;
 }
 
+/* Bold Overdue Rows in Table View so Urgent Items Stand Out */
+table.log-grid tbody tr[data-status="overdue"],
+table.log-grid tbody tr[data-status="overdue"] .cell-input,
+table.log-grid tbody tr[data-status="overdue"] .cell-select,
+table.log-grid tbody tr[data-status="overdue"] .cell-textarea {
+  font-weight: 700;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+table.log-grid.density-compact .status-pill {
+  font-size: 12.5px;
+  padding: 2px 8px;
 }
 tr[data-status="complete"] .status-pill { background: var(--st-complete-bg); color: var(--st-complete-ink); }
 tr[data-status="overdue"]  .status-pill { background: var(--st-overdue-bg);  color: var(--st-overdue-ink); }
@@ -855,8 +867,16 @@ tr[data-status="open"]     .status-pill { background: var(--st-open-bg);     col
 }
 .cell-input.mono {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+.cell-input.date-input::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.62;
+  font-weight: 400;
+}
+.cell-input.date-input:focus::placeholder {
+  opacity: 0.78;
 }
 .cell-input.align-center { text-align: center; }
 
@@ -1164,16 +1184,69 @@ tr:hover .row-actions, tr:focus-within .row-actions { opacity: 1; }
 .data-card[data-status="open"]     .card-status-band { background: var(--st-open-bg);     color: var(--st-open-ink); }
 
 /* Optional Full Card Color Coding Mode (Settings -> Card Color Coding) */
-.cards-grid.full-card-color .data-card[data-status="complete"] { background: var(--st-complete-bg); border-color: var(--st-complete-ink); }
-.cards-grid.full-card-color .data-card[data-status="overdue"]  { background: var(--st-overdue-bg);  border-color: var(--st-overdue-ink); }
-.cards-grid.full-card-color .data-card[data-status="soon"]     { background: var(--st-soon-bg);     border-color: var(--st-soon-ink); }
-.cards-grid.full-card-color .data-card[data-status="progress"] { background: var(--st-progress-bg); border-color: var(--st-progress-ink); }
-.cards-grid.full-card-color .data-card[data-status="open"]     { background: var(--st-open-bg);     border-color: var(--st-open-ink); }
-.cards-grid.full-card-color .card-body { background: transparent; }
-.cards-grid.full-card-color .file-item { background: rgba(255, 255, 255, 0.55); }
-.cards-grid.full-card-color .card-remarks { background: rgba(255, 255, 255, 0.55); }
+.cards-grid.full-card-color .data-card[data-status="complete"] { background: var(--st-complete-bg); border-color: var(--st-complete-ink); color: var(--st-complete-ink); --card-ink: var(--st-complete-ink); }
+.cards-grid.full-card-color .data-card[data-status="overdue"]  { background: var(--st-overdue-bg);  border-color: var(--st-overdue-ink);  color: var(--st-overdue-ink);  --card-ink: var(--st-overdue-ink); }
+.cards-grid.full-card-color .data-card[data-status="soon"]     { background: var(--st-soon-bg);     border-color: var(--st-soon-ink);     color: var(--st-soon-ink);     --card-ink: var(--st-soon-ink); }
+.cards-grid.full-card-color .data-card[data-status="progress"] { background: var(--st-progress-bg); border-color: var(--st-progress-ink); color: var(--st-progress-ink); --card-ink: var(--st-progress-ink); }
+.cards-grid.full-card-color .data-card[data-status="open"]     { background: var(--st-open-bg);     border-color: var(--st-open-ink);     color: var(--st-open-ink);     --card-ink: var(--st-open-ink); }
+
+.cards-grid.full-card-color .card-body { background: transparent; color: var(--card-ink); }
+.cards-grid.full-card-color .card-title,
+.cards-grid.full-card-color .fact-val,
+.cards-grid.full-card-color .fact-val.overdue-date,
+.cards-grid.full-card-color .card-remarks,
+.cards-grid.full-card-color .card-remarks-input,
+.cards-grid.full-card-color .file-link,
+.cards-grid.full-card-color details.sub-group summary,
+.cards-grid.full-card-color .copy-btn,
+.cards-grid.full-card-color .card-actions .btn-ghost,
+.cards-grid.full-card-color .card-actions .icon-btn {
+  color: var(--card-ink);
+}
+.cards-grid.full-card-color .fact-label,
+.cards-grid.full-card-color .files-header,
+.cards-grid.full-card-color .card-files-empty,
+.cards-grid.full-card-color .card-remarks-input::placeholder {
+  color: var(--card-ink);
+  opacity: 0.8;
+}
+.cards-grid.full-card-color .card-facts,
+.cards-grid.full-card-color .card-remarks,
+.cards-grid.full-card-color .file-item,
+.cards-grid.full-card-color details.sub-group,
+.cards-grid.full-card-color .copy-btn,
+.cards-grid.full-card-color .card-actions,
+.cards-grid.full-card-color .card-actions .btn-ghost {
+  border-color: color-mix(in srgb, var(--card-ink) 26%, transparent);
+}
+.cards-grid.full-card-color .file-item,
+.cards-grid.full-card-color .card-remarks,
+.cards-grid.full-card-color details.sub-group {
+  background: rgba(255, 255, 255, 0.45);
+}
+.cards-grid.full-card-color .card-remarks:focus-within {
+  background: rgba(255, 255, 255, 0.78);
+}
+.cards-grid.full-card-color .copy-btn,
+.cards-grid.full-card-color .card-actions .btn-ghost {
+  background: rgba(255, 255, 255, 0.45);
+}
+.cards-grid.full-card-color .card-actions {
+  background: rgba(0, 0, 0, 0.04);
+}
 :root[data-theme="dark"] .cards-grid.full-card-color .file-item,
-:root[data-theme="dark"] .cards-grid.full-card-color .card-remarks { background: rgba(0, 0, 0, 0.28); }
+:root[data-theme="dark"] .cards-grid.full-card-color .card-remarks,
+:root[data-theme="dark"] .cards-grid.full-card-color details.sub-group,
+:root[data-theme="dark"] .cards-grid.full-card-color .copy-btn,
+:root[data-theme="dark"] .cards-grid.full-card-color .card-actions .btn-ghost {
+  background: rgba(0, 0, 0, 0.25);
+}
+:root[data-theme="dark"] .cards-grid.full-card-color .card-remarks:focus-within {
+  background: rgba(0, 0, 0, 0.42);
+}
+:root[data-theme="dark"] .cards-grid.full-card-color .card-actions {
+  background: rgba(255, 255, 255, 0.04);
+}
 
 .card-id-group {
   display: flex;
@@ -1508,22 +1581,12 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 11px 16px;
+  gap: 10px;
+  padding: 8px 16px;
   border-top: 1px solid var(--border-strong);
   background: var(--bg-subtle);
-  font-size: 14px;
-  color: var(--ink-primary);
-}
-.legend-inline { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.legend-item { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--ink-primary); }
-.legend-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  display: inline-block;
-  border: 2px solid currentColor;
-  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
 }
 .version-tag {
   font-family: var(--font-mono);
@@ -1579,6 +1642,13 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   overscroll-behavior: contain;
 }
 .modal-backdrop.open { display: flex; }
+
+/* Pin Settings modal top edge to max-size top margin so tab switches only resize downward */
+#settingsModal.modal-backdrop {
+  align-items: flex-start;
+  padding-top: 4vh;
+  padding-bottom: 4vh;
+}
 
 .modal-card {
   width: min(540px, 95vw);

@@ -20,14 +20,15 @@ To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_
 
 ---
 
-## Key Features (`v3.2.0`)
+## Key Features (`v3.3.0`)
 
 - **Refined Visual Hierarchy, Typography & Granular 20-Color Customizer:**
-  - Clean Helvetica/Arial typography, bold title header banner with labeled `Proj. No.` field, upper-right Light/Dark toggle right next to `+ Add`, high-contrast canvas-to-card separation, and full body-size (`14px`) bottom status legend.
+  - Clean Helvetica/Arial typography, custom inline SVG favicon, bold title header banner with labeled `Proj. No.` field, upper-right Light/Dark toggle right next to `+ Add`, and top-anchored Settings modal that never jumps when switching tabs.
   - **20 Customizable Colors** (Brand & Headers, Surfaces & Text, and all 5 Status Fill/Text pairs) saved in `DO_NOT_DELETE_Log_Data.json` (`project.palette`) with a **Primary Accent → Auto-Generate Complementary Palette** workflow plus per-color picker popouts and `#HEX` inputs.
-- **Halftoned Closed Items & Positive Multi-Select Status Filtering:**
-  - Completed (closed) items are subtly halftoned and desaturated in both Table and Cards views (snapping to full clarity on hover/focus) so open and urgent items stand out immediately.
-  - Status pills (`All`, `Overdue`, `Due Soon`, `In Progress`, `Open`, `Complete`) feature matching `1px` text-colored borders and support positive multi-select toggling of any status combination.
+- **Halftoned Closed Items, Bold Overdue Rows & Positive Multi-Select Status Toggles:**
+  - Overdue rows render bold in Table View while completed (closed) items are subtly halftoned and desaturated (snapping to full clarity on hover/focus). In Full Card Color mode, all card text matches the corresponding status ink color.
+  - Quiet `--` date cells expand to `MM/DD/YYYY` only while focused; `13px` Days Left pills match adjacent cells.
+  - Status toggles (`All`, `Overdue`, `Due Soon`, `In Progress`, `Open`, `Complete`) act as both the live legend and positive multi-select filter controls.
 - **Excel-Style Column Header Checkbox Filters & Bulk Editing:**
   - Every table column header includes a filter funnel popover with quick sort, value search, `(Select All)`, `(Blanks)`, and per-value counts (accessible from Cards view too via `Filter Columns…`).
   - Select multiple cells via **click-and-drag**, **`Shift+Click`** range selection, or **`Ctrl/Cmd+Click`** toggles, or select whole rows via the sticky checkbox gutter. Floating Bulk Edit Bar supports inline single-column edits, **`Ctrl+D` Fill Down**, **`Delete` Clear Cells**, **`Ctrl+C` TSV Copy**, multi-row **Bulk Edit Fields**, and **Bulk Delete** — all with **1-click Undo**.
