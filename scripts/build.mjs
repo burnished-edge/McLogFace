@@ -18,6 +18,8 @@ const CSS_FILES = [
 const JS_FILES = [
   "src/core/config.js",
   "src/core/date-status.js",
+  "src/core/palette.js",
+  "src/core/filters.js",
   "src/core/schema.js",
   "src/core/paths.js",
   "src/core/folder-scanner.js",

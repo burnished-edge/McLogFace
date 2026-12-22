@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-scheme="graphite">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -27,8 +27,9 @@
 </head>
 <body>
   <div id="parsingBar" class="parsing-bar"></div>
+  <div id="floatingTooltip" class="floating-tooltip" role="tooltip" aria-hidden="true"></div>
 
-  <!-- Global Window Drag-and-Drop PDF Overlay (invisible until dragging files) -->
+  <!-- Global Window Drag-and-Drop PDF Overlay -->
   <div id="dragOverlay" class="drag-overlay" aria-hidden="true">
     <div class="drag-overlay-card">
       <h2>Drop Submittal or RFI PDFs to Import</h2>
@@ -37,26 +38,26 @@
   </div>
 
   <div class="app-shell">
-    <!-- Calm 2-Zone Topbar -->
+    <!-- Strong Visual-Hierarchy Title Header Banner -->
     <header class="topbar">
       <div class="project-block">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="16" rx="2"></rect>
             <line x1="3" y1="10" x2="21" y2="10"></line>
             <line x1="9" y1="10" x2="9" y2="20"></line>
           </svg>
         </span>
         <div class="project-fields">
-          <input id="projectNameInput" class="proj-name-input" type="text" placeholder="Project Name…" aria-label="Project Name" autocomplete="off" />
-          <label class="proj-num-wrap" data-tooltip="Project Number (saved in shared JSON)" data-tooltip-pos="bottom">
+          <input id="projectNameInput" class="proj-name-input" type="text" placeholder="Enter Project Name…" aria-label="Project Name" autocomplete="off" />
+          <label class="proj-num-wrap" data-tooltip="Project Number (saved in shared JSON)">
             <span>#</span>
             <input id="projectNumberInput" class="proj-num-input" type="text" placeholder="Project No." aria-label="Project Number" autocomplete="off" spellcheck="false" />
           </label>
 
-          <!-- Clickable Session / Edit Lock Pill + Quick Popover -->
+          <!-- Clickable Session / Edit Lock Pill -->
           <div class="popover-anchor">
-            <button id="lockPill" type="button" class="lock-pill" data-tooltip="Click to view session details, release edit lock, or switch file" data-tooltip-pos="bottom">
+            <button id="lockPill" type="button" class="lock-pill" data-tooltip="Click to view session details, release edit lock, or switch file">
               <span class="status-dot" aria-hidden="true"></span>
               <span id="lockPillText">Not Connected</span>
               <span id="saveMetaText" class="save-meta"></span>
@@ -74,11 +75,10 @@
       </div>
 
       <div class="topbar-controls">
-        <button id="addRowBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Add a new Submittal or RFI row" data-tooltip-pos="bottom">+ Add</button>
+        <button id="addRowBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Add a new Submittal or RFI row">+ Add</button>
 
-        <!-- Compact Import PDF Trigger + Routing Popover -->
         <div class="popover-anchor">
-          <button id="importPdfBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Import Submittal or RFI PDFs (or drag PDFs anywhere onto this window)" data-tooltip-pos="bottom">
+          <button id="importPdfBtn" type="button" class="btn btn-header btn-sm" data-tooltip="Import Submittal or RFI PDFs (or drag PDFs anywhere onto this window)">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Import PDF
           </button>
@@ -93,16 +93,16 @@
                 <button type="button" class="seg-btn" data-mode="rfi">RFI</button>
               </div>
             </div>
-            <div class="popover-meta">Tip: You can also drag &amp; drop PDF files directly anywhere onto this window.</div>
+            <div class="popover-meta">Tip: Drag &amp; drop PDF files anywhere onto this window to import immediately.</div>
             <div class="popover-actions">
               <button id="browsePdfBtn" type="button" class="btn btn-primary btn-sm">Choose PDF Files…</button>
             </div>
           </div>
         </div>
 
-        <button id="exportBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Export formatted landscape PDF or Excel workbook" data-tooltip-pos="bottom">Export</button>
+        <button id="exportBtn" type="button" class="btn btn-header btn-sm" data-tooltip="Export styled landscape PDF or Excel workbook matching your custom palette">Export</button>
 
-        <button id="settingsBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Open Settings" data-tooltip="Theme, Project Color Scheme, User, Folder Links &amp; Backups" data-tooltip-pos="bottom" data-tooltip-align="right">
+        <button id="settingsBtn" type="button" class="btn btn-header btn-sm" aria-label="Open Settings" data-tooltip="Customize every color, Light/Dark mode, User, Folder Links &amp; Backups">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -112,7 +112,7 @@
       </div>
     </header>
 
-    <!-- Slim Returning-User Reconnect Bar (replaces repeated startup modal) -->
+    <!-- Slim Returning-User Reconnect Bar -->
     <div id="reconnectBar" class="reconnect-bar" role="status">
       <div class="reconnect-bar-msg">
         <span>Ready to reconnect as <strong id="reconnectBarUser"></strong> to</span>
@@ -132,7 +132,7 @@
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <!-- Slim Clickable Status Summary Strip -->
+      <!-- High-Contrast Clickable Status Strip -->
       <section class="status-strip" aria-label="Status Filter Summary">
         <button type="button" class="status-chip active" data-kpi="total" data-tooltip="Show all items on this tab">
           <span>All</span>
@@ -163,7 +163,7 @@
           <span>Complete</span>
           <span class="status-chip-val" id="kpiComplete">0</span>
         </button>
-        <span class="status-strip-hint">Drag PDFs anywhere to import</span>
+        <span class="status-strip-hint">Shift/Ctrl + click or drag cells to bulk edit · Drag PDFs anywhere to import</span>
       </section>
 
       <!-- Live Log Sheet Panel -->
@@ -184,28 +184,18 @@
               <button type="button" class="seg-btn" data-view="cards">Cards</button>
             </div>
             <input id="searchInput" class="filter-input" type="search" placeholder="Search #, description, file…" aria-label="Search log" autocomplete="off" spellcheck="false" />
-            <select id="disciplineFilter" class="filter-select" aria-label="Filter by Discipline">
-              <option value="">All Disciplines</option>
-              <option value="Architectural">Architectural</option>
-              <option value="MEP">MEP</option>
-              <option value="Structural">Structural</option>
-              <option value="Fire Alarm">Fire Alarm</option>
-              <option value="Civil">Civil</option>
-              <option value="Other">Other</option>
-            </select>
-            <select id="bicFilter" class="filter-select" aria-label="Filter by Ball in Court">
-              <option value="">All Ball in Court</option>
-              <option value="Architect">Architect</option>
-              <option value="Consultant">Consultant</option>
-              <option value="CM">CM</option>
-              <option value="Owner">Owner</option>
-              <option value="Closed">Closed</option>
-            </select>
-            <button id="clearFiltersBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;">Clear</button>
+            <div id="cardsFilterWrap" class="popover-anchor" style="display:none;">
+              <button id="cardsFilterMenuBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Filter cards using Excel-style column checkboxes">Filter Columns…</button>
+              <div id="cardsFilterMenu" class="popover" role="menu" aria-label="Choose Column to Filter">
+                <h3 class="popover-title">Filter Cards by Column</h3>
+                <div id="cardsFilterButtons" class="popover-actions"></div>
+              </div>
+            </div>
+            <button id="clearFiltersBtn" type="button" class="btn btn-warn btn-sm" style="display:none;" data-tooltip="Clear all active column, status, and search filters">Clear Filters</button>
           </div>
         </div>
 
-        <!-- Slim Cards Toolbar (visible in Cards view only) -->
+        <!-- Cards View Toolbar -->
         <div id="cardsToolbar" class="cards-toolbar" style="display:none;">
           <div class="cards-toolbar-left">
             <button id="refreshLinksBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Scan connected project folders and update all linked files in the shared JSON">Refresh Links</button>
@@ -222,19 +212,77 @@
 
         <div class="sheet-footer">
           <div class="legend-inline">
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-complete-dot)"></span>Complete</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-overdue-dot)"></span>Overdue</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-soon-dot)"></span>Due Soon (&le;3d)</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-progress-dot)"></span>In Progress</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-open-dot)"></span>Open</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-complete-ink)"></span>Complete</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-overdue-ink)"></span>Overdue</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-soon-ink)"></span>Due Soon (&le;3d)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-progress-ink)"></span>In Progress</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-open-ink)"></span>Open</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
             <span id="footerCountText" style="font-family:var(--font-mono);font-size:11.5px;"></span>
-            <span class="version-tag" data-tooltip="Standalone template build version" data-tooltip-align="right">v{{APP_VERSION}}</span>
+            <span class="version-tag" data-tooltip="Standalone template build version">v{{APP_VERSION}}</span>
           </div>
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Excel-Style Per-Column Header Checkbox Filter Popover -->
+  <div id="colFilterPopover" class="col-filter-popover" role="dialog" aria-label="Column Filter">
+    <div class="cf-head">
+      <div class="cf-title-row">
+        <span id="cfColTitle">Filter Column</span>
+        <button id="cfCloseBtn" type="button" class="icon-btn" aria-label="Close column filter">&times;</button>
+      </div>
+      <div class="cf-sort-row">
+        <button id="cfSortAscBtn" type="button" class="btn btn-ghost btn-sm">Sort A &rarr; Z</button>
+        <button id="cfSortDescBtn" type="button" class="btn btn-ghost btn-sm">Sort Z &rarr; A</button>
+      </div>
+      <input id="cfSearchInput" class="cf-search" type="search" placeholder="Search values…" autocomplete="off" spellcheck="false" />
+    </div>
+    <div id="cfValueList" class="cf-list"></div>
+    <div class="cf-foot">
+      <button id="cfClearBtn" type="button" class="btn btn-subtle btn-sm">Clear Filter</button>
+      <button id="cfApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>
+    </div>
+  </div>
+
+  <!-- Floating Excel-Style Bulk Edit Action Bar -->
+  <div id="bulkEditBar" class="bulk-bar" role="region" aria-label="Bulk Edit Selection">
+    <span id="bulkCountText" class="bulk-count">0 selected</span>
+    <div id="bulkInlineEditor" class="bulk-editor-wrap"></div>
+    <button id="bulkFillDownBtn" type="button" class="btn btn-ghost btn-sm" style="display:none;" data-tooltip="Copy the top selected cell's value into every selected cell (Ctrl+D)">Fill Down</button>
+    <button id="bulkClearCellsBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;" data-tooltip="Clear all selected cells (Delete key, with Undo)">Clear Cells</button>
+    <button id="bulkEditFieldsBtn" type="button" class="btn btn-primary btn-sm" style="display:none;" data-tooltip="Set any column across all selected rows at once">Edit Fields…</button>
+    <button id="bulkDeleteRowsBtn" type="button" class="btn btn-danger btn-sm" style="display:none;" data-tooltip="Delete all selected rows (with 1-click Undo)">Delete Rows</button>
+    <button id="bulkClearSelBtn" type="button" class="icon-btn" aria-label="Clear selection" data-tooltip="Clear selection (Esc)">&times;</button>
+  </div>
+
+  <!-- Bulk Edit Multiple Rows Modal -->
+  <div id="bulkEditModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulkEditModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="bulkEditModalTitle">Bulk Edit Selected Rows</h2>
+        <button id="closeBulkEditModalBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="bulkFieldSelect">1. Field to Update</label>
+          <select id="bulkFieldSelect" class="field-select"></select>
+        </div>
+        <div class="field-group">
+          <label for="bulkFieldValueWrap">2. New Value (leave blank to clear field)</label>
+          <div id="bulkFieldValueWrap"></div>
+        </div>
+        <div class="note-box">
+          Updates will apply immediately to every selected row and can be reversed with the Undo toast.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelBulkEditBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="applyBulkEditBtn" type="button" class="btn btn-primary btn-sm">Apply to Selected Rows</button>
+      </div>
+    </div>
   </div>
 
   <!-- Overall Settings Modal -->
@@ -245,18 +293,18 @@
         <button id="closeSettingsBtn" type="button" class="icon-btn" aria-label="Close Settings">&times;</button>
       </div>
       <div class="settings-tabs" role="tablist">
-        <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" role="tab" aria-selected="true">Appearance</button>
+        <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" role="tab" aria-selected="true">Appearance &amp; Colors</button>
         <button type="button" class="settings-tab-btn" data-settings-tab="user" role="tab" aria-selected="false">User &amp; File</button>
         <button type="button" class="settings-tab-btn" data-settings-tab="folders" role="tab" aria-selected="false">Folder Links</button>
         <button type="button" class="settings-tab-btn" data-settings-tab="backups" role="tab" aria-selected="false">Backups</button>
       </div>
       <div class="modal-body">
-        <!-- Tab 1: Appearance -->
+        <!-- Tab 1: Appearance & Granular Color Palette -->
         <div id="settingsPane_appearance" class="settings-pane active">
           <div class="settings-row">
             <div class="settings-row-info">
-              <div class="settings-row-title">Theme Mode <span class="scope-badge" data-tooltip="Saved locally in your browser so each user can pick Light or Dark">This Device</span></div>
-              <div class="settings-row-desc">Switch between default Light paper mode and high-contrast Dark mode.</div>
+              <div class="settings-row-title">Theme Mode <span class="scope-badge" data-tooltip="Saved locally on this device in localStorage">This Device</span></div>
+              <div class="settings-row-desc">Switch between default Light mode and Dark mode. Custom colors below apply to the active mode.</div>
             </div>
             <div id="themeModeGroup" class="seg-group" role="radiogroup" aria-label="Theme Mode">
               <button type="button" class="seg-btn active" data-theme-choice="light">Light</button>
@@ -265,32 +313,49 @@
           </div>
 
           <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">Card Status Color Coding <span class="scope-badge" data-tooltip="Saved in shared JSON">Shared JSON</span></div>
+              <div class="settings-row-desc">Choose between a prominent colored status header band or coloring the entire card surface.</div>
+            </div>
+            <div id="cardColorModeGroup" class="seg-group" role="radiogroup" aria-label="Card Status Color Coding">
+              <button type="button" class="seg-btn active" data-card-color="header">Status Header</button>
+              <button type="button" class="seg-btn" data-card-color="full">Full Card Color</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-title">Table Row Shading &amp; Density <span class="scope-badge">This Device</span></div>
+              <div class="settings-row-desc">Customize table appearance without affecting teammates. PDF export also respects Clean vs. Classic shading.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div id="rowStyleGroup" class="seg-group" role="radiogroup" aria-label="Table Row Shading">
+                <button type="button" class="seg-btn active" data-row-style="clean">Clean View</button>
+                <button type="button" class="seg-btn" data-row-style="classic">Classic Rows</button>
+              </div>
+              <div id="densityGroup" class="seg-group" role="radiogroup" aria-label="Table Density">
+                <button type="button" class="seg-btn active" data-density="comfortable">Comfortable</button>
+                <button type="button" class="seg-btn" data-density="compact">Compact</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
-              <div class="settings-row-title">Project Color Scheme <span class="scope-badge" data-tooltip="Saved inside the shared JSON so all teammates see a distinct look per project">Shared JSON</span></div>
-              <div class="settings-row-desc">Give each project a recognizable accent palette across Light and Dark modes. Requires edit lock to change.</div>
-              <div id="colorSchemeGrid" class="scheme-grid"></div>
-            </div>
-          </div>
+              <div class="settings-row-title">Granular Project Color Palette <span class="scope-badge" data-tooltip="Saved in DO_NOT_DELETE_Log_Data.json and mirrored in PDF & Excel exports">Shared JSON</span></div>
+              <div class="settings-row-desc">Step 1: Pick a Primary Accent color and auto-generate a balanced complementary palette. Step 2: Fine-tune any individual color below by hex code or color picker.</div>
 
-          <div class="settings-row">
-            <div class="settings-row-info">
-              <div class="settings-row-title">Table Row Shading <span class="scope-badge">This Device</span></div>
-              <div class="settings-row-desc">Clean View uses crisp neutral rows with status pills; Classic Colors fills the entire row.</div>
-            </div>
-            <div id="rowStyleGroup" class="seg-group" role="radiogroup" aria-label="Table Row Shading">
-              <button type="button" class="seg-btn active" data-row-style="clean">Clean View</button>
-              <button type="button" class="seg-btn" data-row-style="classic">Classic Colors</button>
-            </div>
-          </div>
+              <div class="palette-gen-box" style="margin-top:10px;">
+                <div class="palette-gen-controls">
+                  <label for="primaryGenPicker" style="font-size:12.5px;font-weight:700;">Primary Accent:</label>
+                  <input id="primaryGenPicker" class="color-picker-input" type="color" value="#1B4D89" aria-label="Primary Accent Color Picker" />
+                  <input id="primaryGenHex" class="color-hex-input" type="text" value="#1B4D89" aria-label="Primary Accent Hex Code" autocomplete="off" spellcheck="false" />
+                  <button id="generatePaletteBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Derive complementary header, table header, canvas, border, and accent colors from this primary color">Auto-Generate Palette</button>
+                </div>
+                <button id="resetPaletteBtn" type="button" class="btn btn-subtle btn-sm" data-tooltip="Restore factory default colors for the active Light/Dark mode">Reset Defaults</button>
+              </div>
 
-          <div class="settings-row">
-            <div class="settings-row-info">
-              <div class="settings-row-title">Table Row Density <span class="scope-badge">This Device</span></div>
-              <div class="settings-row-desc">Choose Comfortable spacing or Compact rows to fit more items on screen.</div>
-            </div>
-            <div id="densityGroup" class="seg-group" role="radiogroup" aria-label="Table Density">
-              <button type="button" class="seg-btn active" data-density="comfortable">Comfortable</button>
-              <button type="button" class="seg-btn" data-density="compact">Compact</button>
+              <div id="granularColorList"></div>
             </div>
           </div>
         </div>
@@ -324,7 +389,7 @@
         <div id="settingsPane_folders" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
-              <div class="settings-row-title">Shared Base Folder Paths <span class="scope-badge" data-tooltip="Stored in DO_NOT_DELETE_Log_Data.json so every teammate gets identical file links">Shared JSON</span></div>
+              <div class="settings-row-title">Shared Base Folder Paths <span class="scope-badge" data-tooltip="Stored in DO_NOT_DELETE_Log_Data.json so every teammate gets identical clickable file links">Shared JSON</span></div>
               <div class="settings-row-desc">Windows drive paths (<code>T:\…</code>) and UNC network paths (<code>\\Server\Share\…</code>) convert automatically to <code>file://</code> links. UNC paths are recommended when drive letters differ across workstations.</div>
 
               <div class="edit-grid" style="margin-top:10px;">
@@ -349,12 +414,12 @@
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
               <div class="settings-row-title">Automatic &amp; Manual Folder Scanner <span class="scope-badge">This Device</span></div>
-              <div class="settings-row-desc">Connect either a single project root folder (auto-detects Submittals &amp; RFIs subfolders) or separate folders. Links refresh automatically on connect when permission is active, or anytime via Refresh Links.</div>
+              <div class="settings-row-desc"><strong>Connect Project Root…</strong> scans up to 3 levels deep for Submittals &amp; RFIs folders (or scans the chosen folder directly if both live together). Or use the two separate buttons if Submittals and RFIs live in completely different locations.</div>
               <div id="scannerStatusMeta" class="popover-meta" style="margin-top:8px;">No scan folders connected yet.</div>
               <div class="popover-actions" style="margin-top:10px;">
-                <button id="connectRootFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Pick one parent folder containing Submittals and RFIs subfolders">Connect Project Root…</button>
-                <button id="connectSubFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Pick the Submittals folder directly">Submittals Folder…</button>
-                <button id="connectRfiFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Pick the RFIs folder directly">RFIs Folder…</button>
+                <button id="connectRootFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Pick a parent project folder; auto-finds Submittals & RFIs up to 3 levels deep or scans the root directly">Connect Project Root…</button>
+                <button id="connectSubFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Connect or override the Submittals folder independently">Submittals Folder…</button>
+                <button id="connectRfiFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Connect or override the RFIs folder independently">RFIs Folder…</button>
                 <button id="settingsRefreshLinksBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Scan connected folders now and save updated file links into the shared JSON">Refresh Links Now</button>
               </div>
             </div>
@@ -406,7 +471,7 @@
     </div>
   </div>
 
-  <!-- First-Time / Switch File Connect Modal (NOT shown on repeat startups!) -->
+  <!-- First-Time / Switch File Connect Modal -->
   <div id="connectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="connectModalTitle">
     <div class="modal-card">
       <div class="modal-head">
@@ -510,7 +575,7 @@
         </div>
 
         <div class="note-box" id="exportHintBox">
-          Fits onto <strong>8.5" &times; 11" Landscape</strong> with Project Name header, KPI summary strip, 5-tier row colors, and Submittals &amp; RFIs starting on their own pages.
+          Exports <strong>8.5" &times; 11" Landscape</strong> using your custom project colors, stronger title banner, status summary strip, and active Clean/Classic row shading.
         </div>
       </div>
       <div class="modal-foot">

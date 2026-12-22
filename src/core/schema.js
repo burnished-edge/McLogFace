@@ -7,6 +7,7 @@ import {
   DEFAULT_PROJECT_PATHS,
   genRowId,
 } from "./config.js";
+import { normalizeProjectPalette } from "./palette.js";
 
 // =======================================================================
 // 3. JSON Schema Normalization
@@ -68,7 +69,10 @@ export function normalizeLoadedJson(raw) {
   const d = raw && typeof raw === "object" ? raw : {};
   const validSchemeIds = COLOR_SCHEMES.map(s => s.id);
   const rawScheme = d.project && typeof d.project.colorScheme === "string" ? d.project.colorScheme : "";
+  const resolvedScheme = validSchemeIds.includes(rawScheme) ? rawScheme : "blueprint";
   const rawPaths = d.project && d.project.paths && typeof d.project.paths === "object" ? d.project.paths : {};
+  const rawPalette = d.project && d.project.palette ? d.project.palette : null;
+  const rawCardMode = d.project && d.project.cardColorMode;
 
   return {
     _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
@@ -76,7 +80,9 @@ export function normalizeLoadedJson(raw) {
     project: {
       name: (d.project && typeof d.project.name === "string") ? d.project.name : "",
       number: (d.project && typeof d.project.number === "string") ? d.project.number : "",
-      colorScheme: validSchemeIds.includes(rawScheme) ? rawScheme : "graphite",
+      colorScheme: resolvedScheme,
+      cardColorMode: rawCardMode === "full" ? "full" : "header",
+      palette: normalizeProjectPalette(rawPalette, rawPalette ? "" : rawScheme),
       paths: {
         submittalsRoot: typeof rawPaths.submittalsRoot === "string" && rawPaths.submittalsRoot.trim()
           ? rawPaths.submittalsRoot

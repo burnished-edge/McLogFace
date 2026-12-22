@@ -60,12 +60,16 @@ test("normalizeLoadedJson defaults missing files to empty array and drops blank 
   assert.deepEqual(out.rfis[0].files, []);
 });
 
-test("normalizeLoadedJson preserves shared project paths and valid colorScheme", () => {
+test("normalizeLoadedJson preserves shared project paths, cardColorMode, and granular palette", () => {
   const out = normalizeLoadedJson({
     project: {
       name: "Civic Center",
       number: "2026-04",
       colorScheme: "terracotta",
+      cardColorMode: "full",
+      palette: {
+        light: { headerBg: "#2A1F1D", statusOverdueBg: "#FFD6D6" },
+      },
       paths: {
         submittalsRoot: "\\\\Server\\Share\\Submittals\\",
         rfisRoot: "\\\\Server\\Share\\RFIs\\",
@@ -73,11 +77,15 @@ test("normalizeLoadedJson preserves shared project paths and valid colorScheme",
     },
   });
   assert.equal(out.project.colorScheme, "terracotta");
+  assert.equal(out.project.cardColorMode, "full");
+  assert.equal(out.project.palette.light.headerBg, "#2A1F1D");
+  assert.equal(out.project.palette.light.statusOverdueBg, "#FFD6D6");
   assert.equal(out.project.paths.submittalsRoot, "\\\\Server\\Share\\Submittals\\");
   assert.equal(out.project.paths.rfisRoot, "\\\\Server\\Share\\RFIs\\");
 
   const fallback = normalizeLoadedJson({ project: { colorScheme: "unknown-scheme" } });
-  assert.equal(fallback.project.colorScheme, "graphite");
+  assert.equal(fallback.project.colorScheme, "blueprint");
+  assert.equal(fallback.project.cardColorMode, "header");
   assert.equal(fallback.project.paths.submittalsRoot, "./Submittals/");
   assert.equal(fallback.project.paths.rfisRoot, "./RFIs/");
 });

@@ -4,6 +4,7 @@ import {
   shouldIgnoreFile,
   inferFileStage,
   mergeScannedFilesIntoRows,
+  resolveRootSubfolders,
 } from "../src/core/folder-scanner.js";
 
 test("shouldIgnoreFile skips system, temp, and database files", () => {
@@ -71,4 +72,41 @@ test("mergeScannedFilesIntoRows matches RFIs by filename and parent working subf
   assert.equal(rows[0].files[1].stageCls, "stage-subfolder");
   assert.equal(rows[1].files.length, 1);
   assert.equal(rows[1].files[0].stageCls, "stage-returned");
+});
+
+function makeMockDir(name, children = {}) {
+  return {
+    kind: "directory",
+    name,
+    async *entries() {
+      for (const [k, v] of Object.entries(children)) {
+        yield [k, v];
+      }
+    },
+  };
+}
+
+test("resolveRootSubfolders finds nested Submittals/RFIs up to 3 levels deep and falls back on flat folders", async () => {
+  const subDir = makeMockDir("02_Submittals");
+  const rfiDir = makeMockDir("03_RFIs");
+  const nestedRoot = makeMockDir("ProjectRoot", {
+    "05_CA": makeMockDir("05_CA", {
+      "02_Submittals": subDir,
+      "03_RFIs": rfiDir,
+    }),
+  });
+  const found = await resolveRootSubfolders(nestedRoot, 3);
+  assert.equal(found.subHandle, subDir);
+  assert.equal(found.rfiHandle, rfiDir);
+  assert.equal(found.subRelPath, "05_CA/02_Submittals");
+  assert.equal(found.rfiRelPath, "05_CA/03_RFIs");
+  assert.equal(found.usedRootFallback, false);
+
+  const flatRoot = makeMockDir("CombinedDocs", {
+    "RFI_001.pdf": { kind: "file", name: "RFI_001.pdf" },
+  });
+  const fallback = await resolveRootSubfolders(flatRoot, 3);
+  assert.equal(fallback.subHandle, flatRoot);
+  assert.equal(fallback.rfiHandle, flatRoot);
+  assert.equal(fallback.usedRootFallback, true);
 });

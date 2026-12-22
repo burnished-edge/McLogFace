@@ -143,15 +143,50 @@ export async function walkDirectoryHandle(dirHandle, prefix = "") {
   return out;
 }
 
-export async function resolveRootSubfolders(rootHandle) {
+export async function resolveRootSubfolders(rootHandle, maxDepth = 3) {
   let subHandle = null;
   let rfiHandle = null;
-  if (!rootHandle || typeof rootHandle.entries !== "function") return { subHandle, rfiHandle };
-
-  for await (const [name, handle] of rootHandle.entries()) {
-    if (handle.kind !== "directory") continue;
-    if (!subHandle && /submittal/i.test(name)) subHandle = handle;
-    else if (!rfiHandle && /\brfis?\b/i.test(name)) rfiHandle = handle;
+  let subRelPath = "";
+  let rfiRelPath = "";
+  if (!rootHandle || typeof rootHandle.entries !== "function") {
+    return { subHandle, rfiHandle, subRelPath, rfiRelPath, usedRootFallback: false };
   }
-  return { subHandle, rfiHandle };
+
+  async function scan(dir, depth, prefix) {
+    if (depth > maxDepth || (subHandle && rfiHandle)) return;
+    const nestedDirs = [];
+    for await (const [name, handle] of dir.entries()) {
+      if (handle.kind !== "directory" || shouldIgnoreFile(name)) continue;
+      if (/^(?:backup|backups|archive|old|superseded|node_modules|\.git)$/i.test(name)) continue;
+      const rel = prefix ? `${prefix}/${name}` : name;
+      if (!subHandle && /submittal/i.test(name)) {
+        subHandle = handle;
+        subRelPath = rel;
+      } else if (!rfiHandle && /(?:^|[^a-z])rfis?(?:$|[^a-z])/i.test(name)) {
+        rfiHandle = handle;
+        rfiRelPath = rel;
+      } else {
+        nestedDirs.push({ handle, rel });
+      }
+    }
+    for (const next of nestedDirs) {
+      if (subHandle && rfiHandle) break;
+      await scan(next.handle, depth + 1, next.rel);
+    }
+  }
+
+  await scan(rootHandle, 1, "");
+
+  // If neither dedicated subfolder was found, fall back to scanning the chosen root folder directly
+  // so flat/combined project folders still match Submittals and RFIs seamlessly.
+  if (!subHandle && !rfiHandle) {
+    return {
+      subHandle: rootHandle,
+      rfiHandle: rootHandle,
+      subRelPath: "",
+      rfiRelPath: "",
+      usedRootFallback: true,
+    };
+  }
+  return { subHandle, rfiHandle, subRelPath, rfiRelPath, usedRootFallback: false };
 }

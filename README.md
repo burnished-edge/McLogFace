@@ -16,25 +16,29 @@ Copy **only one file** into your project folder on the shared server:
 └── DO_NOT_DELETE_Log_Data.json       <-- created automatically on first run
 ```
 
-To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_Template.html` in place — all project data, shared folder paths, and color scheme settings remain intact in `DO_NOT_DELETE_Log_Data.json`. The active version is displayed in the bottom-right footer.
+To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_Template.html` in place — all project data, shared folder paths, and custom color palettes remain intact in `DO_NOT_DELETE_Log_Data.json`.
 
 ---
 
-## Key Features (`v3.0.0`)
+## Key Features (`v3.1.0`)
 
-- **Frictionless Startup & Shared JSON Locking:**
-  - Returning users with saved initials and a remembered shared JSON file **never see the full startup Connect modal**: if browser write permission is active it auto-reconnects silently; after a full browser restart a slim one-click (or `Enter`) reconnect bar appears at the top.
-  - Best-effort lock auto-release on close (`pagehide` / `beforeunload`), edit flush on tab hide, **15s heartbeat / 60s stale timeout**, same-user reclaim with a `BroadcastChannel` multi-tab guard, revision conflict protection, and a serialized unlock queue.
-- **Architectural Spec Sheet UI & Unified Settings Panel:**
+- **Strong Visual Hierarchy & Granular 20-Color Customizer:**
+  - Bold title header banner, high-contrast canvas-to-card separation, prominent Data Card status header bands (or optional Full Card Color tint), and restrained inline remarks notes.
   - **Light & Dark Mode** (defaults to Light, persisted per-user in `localStorage`).
-  - **5 Project Color Schemes** (`Studio Graphite`, `Architectural Steel`, `Studio Terracotta`, `Sage & Pine`, `Drafting Indigo`) stored inside `DO_NOT_DELETE_Log_Data.json` (`project.colorScheme`) so every project has a distinct visual identity shared across teammates.
-  - Slim clickable status filter strip, decluttered topbar, sticky table headers **and** sticky first ID column, quiet resting table cells, Comfortable/Compact density, Clean/Classic row shading toggle, guided hover tooltips (`[data-tooltip]`), and an **Overall Settings** modal (`Appearance`, `User & File`, `Folder Links`, `Backups`).
-- **Integrated Data Cards View & Live Folder Link Scanner:**
-  - Switch between `Table` and `Cards` views on the same live shared JSON.
-  - **Shared Windows/UNC Folder Paths** (`project.paths.submittalsRoot` and `project.paths.rfisRoot`) live inside `DO_NOT_DELETE_Log_Data.json` so links stay consistent for all users.
-  - **Automatic + Manual `Refresh Links`:** Connect either a single project root folder (auto-detecting Submittals/RFIs subfolders) or separate Submittals and RFIs folders via the File System Access API to recursively match files and workflow stages into `row.files`.
-- **Zero-Chrome PDF Cover-Page Importer:** Drag and drop PDFs anywhere onto the window (a clean drop overlay appears only while dragging) or use the compact `Import PDF` button with duplicate resolution and raw text inspector.
-- **Landscape PDF & Styled Excel Export:** Exports 8.5"×11" landscape PDFs (with offline print fallback) and `.xlsx` workbooks with dynamic row ranges, live KPI formulas, dropdown validations, and 5-tier conditional formatting.
+  - **20 Customizable Colors** (Brand & Headers, Surfaces & Text, and all 5 Status Fill/Text pairs) saved in `DO_NOT_DELETE_Log_Data.json` (`project.palette`) with a **Primary Accent → Auto-Generate Complementary Palette** workflow plus per-color picker popouts and `#HEX` inputs.
+- **Excel-Style Column Header Checkbox Filters:**
+  - Every table column header includes a filter funnel popover with quick sort, value search, `(Select All)`, `(Blanks)`, and per-value counts (accessible from Cards view too via `Filter Columns…`).
+- **Excel-Style Bulk Selection & Bulk Editing:**
+  - Select multiple cells via **click-and-drag**, **`Shift+Click`** range selection, or **`Ctrl/Cmd+Click`** toggles, or select whole rows via the sticky checkbox gutter.
+  - Floating Bulk Edit Bar supports single-column inline updates, **`Ctrl+D` Fill Down**, **`Delete` Clear Cells**, **`Ctrl+C` TSV Copy**, multi-row **Bulk Edit Fields**, and **Bulk Delete** — all with **1-click Undo**.
+- **Frictionless Startup & Shared JSON Locking:**
+  - Returning users skip the full Connect modal (silent auto-reconnect when permission is granted, or a slim one-click/`Enter` reconnect bar after browser restart).
+  - 15s heartbeat / 60s stale timeout, `pagehide`/`beforeunload` best-effort unlock, same-user reclaim with `BroadcastChannel` multi-tab guard, revision conflict guard, and serialized unlock queue.
+- **Integrated Data Cards & Smart Folder Link Scanner:**
+  - Shared Windows/UNC folder paths (`project.paths`) live in the shared JSON.
+  - `Connect Project Root…` searches up to 3 levels deep for `Submittals`/`RFIs` folders (or scans the chosen folder directly for both if flat/combined), alongside separate `Submittals Folder…` and `RFIs Folder…` buttons and automatic + manual `Refresh Links`.
+- **Palette-Synced PDF & Excel Exports:**
+  - Landscape PDF, offline Print, and styled `.xlsx` exports all dynamically adopt your project's custom colors, title hierarchy, status strip, and active Clean/Classic row shading.
 
 ---
 
@@ -43,12 +47,7 @@ To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_
 Requires **Node.js 22+** (zero external npm packages).
 
 ```bash
-# Build single-file dist/Submittal_RFI_Log_Template.html
-npm run build
-
-# Run automated unit & build-integrity tests
-npm test
-
-# Build and test together
-npm run check
+npm run build   # Builds dist/Submittal_RFI_Log_Template.html
+npm test        # Runs all unit and build-integrity tests
+npm run check   # Build + test together
 ```

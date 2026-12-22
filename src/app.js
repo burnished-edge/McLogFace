@@ -1,5 +1,5 @@
 // =======================================================================
-// 9. Runtime State, Shared JSON Lock Engine, Scanner, Settings & Startup
+// 9. Runtime State, Granular Colors, Excel Filters, Bulk Edit & Startup
 // =======================================================================
 const sessionId = (crypto.randomUUID
   ? crypto.randomUUID()
@@ -9,22 +9,33 @@ const hasFsApi = typeof window.showOpenFilePicker === "function" && typeof windo
 const supportsFieldSizing = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
 
 const state = {
-  data: deepClone(SEED_DATA),
+  data: normalizeLoadedJson(deepClone(SEED_DATA)),
   activeTab: "submittals", // "submittals" | "rfis"
   intakeMode: "auto",      // "auto" | "submittal" | "rfi"
   kpiFilter: "",           // "" | "complete" | "overdue" | "soon" | "progress" | "open"
   search: "",
-  disciplineFilter: "",
-  bicFilter: "",
+  columnFilters: {},       // { [colKey]: Set<string> }
   sort: { key: null, dir: 1 },
 
-  // Local device preferences (stored in localStorage)
+  // Local device preferences (localStorage)
   themeMode: safeLocalGet("log_theme_mode", "light") === "dark" ? "dark" : "light",
   rowStyle: safeLocalGet("log_row_style", "clean") === "classic" ? "classic" : "clean",
   density: safeLocalGet("log_table_density", "comfortable") === "compact" ? "compact" : "comfortable",
   viewMode: safeLocalGet("log_view_mode", "table") === "cards" ? "cards" : "table",
   subfoldersExpanded: false,
   editingCardId: null,
+
+  // Excel-style multi-cell & multi-row bulk selection state
+  selectedRowIds: new Set(),
+  lastRowCheckIndex: null,
+  selectedCells: new Map(), // key: `${rowId}::${colKey}` -> { rowId, colKey, rowIndex, colIndex }
+  selectionAnchor: null,    // { rowId, colKey, rowIndex, colIndex }
+  isDraggingCells: false,
+  dragMoved: false,
+
+  // Active Excel column filter popover state
+  activeFilterCol: null,
+  draftFilterSet: null,
 
   // Connection & Lock state
   userName: "",
@@ -37,7 +48,7 @@ const state = {
   dirtySinceBackup: false,
   lastSavedLabel: "",
 
-  // Folder link scanner handles (cached in IndexedDB)
+  // Folder link scanner handles (IndexedDB)
   subDirHandle: null,
   storedSubDirHandle: null,
   rfiDirHandle: null,
@@ -51,7 +62,6 @@ const state = {
   lastBackupLabel: "",
   backupCount: 0,
 
-  // Ephemeral session PDF text cache (not saved into shared JSON)
   rawTextCache: {},
 };
 
@@ -64,7 +74,7 @@ let toastTimer = null;
 let connectModalEditIdentity = false;
 let dragDepth = 0;
 
-// BroadcastChannel guard so two open tabs for the same user don't silently steal locks from each other
+// BroadcastChannel multi-tab lock presence guard
 let presenceChannel = null;
 const pendingPresenceReplies = new Map();
 
@@ -136,7 +146,70 @@ function checkSameUserOtherTabActive(fileName, userName) {
 }
 
 // =======================================================================
-// Theme, Color Scheme & Project Paths Helpers
+// Floating Viewport-Clamped Tooltip Engine
+// =======================================================================
+const floatingTooltipEl = document.getElementById("floatingTooltip");
+let tooltipShowTimer = null;
+let tooltipTarget = null;
+
+function showFloatingTooltip(el) {
+  const text = el && el.getAttribute("data-tooltip");
+  if (!text) return;
+  tooltipTarget = el;
+  floatingTooltipEl.textContent = text;
+  floatingTooltipEl.setAttribute("aria-hidden", "false");
+
+  const rect = el.getBoundingClientRect();
+  floatingTooltipEl.style.left = "0px";
+  floatingTooltipEl.style.top = "0px";
+  floatingTooltipEl.classList.add("visible");
+
+  const tipRect = floatingTooltipEl.getBoundingClientRect();
+  const margin = 8;
+  let left = rect.left + (rect.width - tipRect.width) / 2;
+  left = Math.max(margin, Math.min(window.innerWidth - tipRect.width - margin, left));
+
+  let top = rect.top - tipRect.height - 8;
+  if (top < margin) {
+    top = rect.bottom + 8;
+  }
+  top = Math.max(margin, Math.min(window.innerHeight - tipRect.height - margin, top));
+
+  floatingTooltipEl.style.left = `${Math.round(left)}px`;
+  floatingTooltipEl.style.top = `${Math.round(top)}px`;
+}
+
+function hideFloatingTooltip() {
+  clearTimeout(tooltipShowTimer);
+  tooltipTarget = null;
+  floatingTooltipEl.classList.remove("visible");
+  floatingTooltipEl.setAttribute("aria-hidden", "true");
+}
+
+document.addEventListener("mouseover", e => {
+  const el = e.target && e.target.closest ? e.target.closest("[data-tooltip]") : null;
+  if (!el) {
+    if (tooltipTarget) hideFloatingTooltip();
+    return;
+  }
+  if (el === tooltipTarget) return;
+  clearTimeout(tooltipShowTimer);
+  tooltipShowTimer = setTimeout(() => showFloatingTooltip(el), 220);
+});
+document.addEventListener("mouseout", e => {
+  if (!tooltipTarget) return;
+  const related = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest("[data-tooltip]") : null;
+  if (related !== tooltipTarget) hideFloatingTooltip();
+});
+document.addEventListener("focusin", e => {
+  const el = e.target && e.target.closest ? e.target.closest("[data-tooltip]") : null;
+  if (el) showFloatingTooltip(el);
+});
+document.addEventListener("focusout", hideFloatingTooltip);
+window.addEventListener("scroll", hideFloatingTooltip, true);
+
+// =======================================================================
+// Granular Color Palette, Theme & Project Paths Helpers
 // =======================================================================
 function getProjectPaths() {
   if (!state.data.project.paths || typeof state.data.project.paths !== "object") {
@@ -145,11 +218,53 @@ function getProjectPaths() {
   return state.data.project.paths;
 }
 
-function applyThemeAndScheme() {
-  const scheme = (state.data.project && state.data.project.colorScheme) || "graphite";
-  document.documentElement.dataset.theme = state.themeMode;
-  document.documentElement.dataset.scheme = scheme;
+function getActiveModePalette() {
+  if (!state.data.project.palette) {
+    state.data.project.palette = normalizeProjectPalette(null);
+  }
+  return state.data.project.palette[state.themeMode];
+}
 
+function applyThemeAndPalette() {
+  const root = document.documentElement;
+  root.dataset.theme = state.themeMode;
+  const pal = getActiveModePalette();
+  const [pr, pg, pb] = hexToRgb(pal.primary);
+  const headerIsLight = relativeLuminance(pal.headerBg) > 0.45;
+
+  root.style.setProperty("--accent", pal.primary);
+  root.style.setProperty("--accent-ink", pickReadableInk(pal.primary));
+  root.style.setProperty("--accent-tint", `rgba(${pr}, ${pg}, ${pb}, ${state.themeMode === "dark" ? 0.22 : 0.12})`);
+  root.style.setProperty("--focus-ring", `rgba(${pr}, ${pg}, ${pb}, 0.30)`);
+
+  root.style.setProperty("--header-bg", pal.headerBg);
+  root.style.setProperty("--header-text", pal.headerText);
+  root.style.setProperty("--header-sub", headerIsLight ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.8)");
+  root.style.setProperty("--header-control-bg", headerIsLight ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.13)");
+  root.style.setProperty("--header-control-border", headerIsLight ? "rgba(15, 23, 42, 0.22)" : "rgba(255, 255, 255, 0.28)");
+
+  root.style.setProperty("--table-header-bg", pal.tableHeaderBg);
+  root.style.setProperty("--table-header-text", pal.tableHeaderText);
+
+  root.style.setProperty("--bg-canvas", pal.canvasBg);
+  root.style.setProperty("--bg-surface", pal.surfaceBg);
+  root.style.setProperty("--bg-elevated", pal.surfaceBg);
+  root.style.setProperty("--border-strong", pal.borderColor);
+  root.style.setProperty("--ink-primary", pal.textPrimary);
+  root.style.setProperty("--ink-muted", pal.textMuted);
+
+  root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
+  root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
+  root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
+  root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
+  root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
+  root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
+  root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
+  root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
+  root.style.setProperty("--st-open-bg", pal.statusOpenBg);
+  root.style.setProperty("--st-open-ink", pal.statusOpenInk);
+
+  // Sync segmented controls
   document.querySelectorAll("#themeModeGroup .seg-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.themeChoice === state.themeMode);
   });
@@ -159,20 +274,54 @@ function applyThemeAndScheme() {
   document.querySelectorAll("#densityGroup .seg-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.density === state.density);
   });
+  const cardMode = state.data.project.cardColorMode || "header";
+  document.querySelectorAll("#cardColorModeGroup .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.cardColor === cardMode);
+    btn.disabled = state.mode !== "editing";
+  });
 
-  renderColorSchemeGrid();
+  const primaryPicker = document.getElementById("primaryGenPicker");
+  const primaryHex = document.getElementById("primaryGenHex");
+  const genBtn = document.getElementById("generatePaletteBtn");
+  const resetBtn = document.getElementById("resetPaletteBtn");
+  const canEdit = state.mode === "editing";
+  if (primaryPicker) { primaryPicker.value = pal.primary; primaryPicker.disabled = !canEdit; }
+  if (primaryHex && document.activeElement !== primaryHex) { primaryHex.value = pal.primary; }
+  if (primaryHex) primaryHex.disabled = !canEdit;
+  if (genBtn) genBtn.disabled = !canEdit;
+  if (resetBtn) resetBtn.disabled = !canEdit;
+
+  renderGranularColorList();
 }
 
-function renderColorSchemeGrid() {
-  const grid = document.getElementById("colorSchemeGrid");
-  if (!grid) return;
-  const activeScheme = (state.data.project && state.data.project.colorScheme) || "graphite";
+function renderGranularColorList() {
+  const container = document.getElementById("granularColorList");
+  if (!container) return;
+  const pal = getActiveModePalette();
   const canEdit = state.mode === "editing";
-  grid.innerHTML = COLOR_SCHEMES.map(s => `
-    <button type="button" class="scheme-btn${activeScheme === s.id ? " active" : ""}" data-scheme-id="${escapeHtml(s.id)}"${canEdit ? "" : " disabled"} data-tooltip="${escapeHtml(canEdit ? s.desc : "Requires edit lock to change project color scheme")}">
-      <span class="scheme-swatch" style="background:${escapeHtml(s.swatch)}" aria-hidden="true"></span>
-      <span>${escapeHtml(s.label)}</span>
-    </button>`).join("");
+  const groups = ["Brand & Headers", "Surfaces & Text", "Status Colors"];
+
+  container.innerHTML = groups.map(groupName => {
+    const fields = PALETTE_FIELDS.filter(f => f.group === groupName);
+    const rowsHtml = fields.map(f => {
+      const hexVal = pal[f.key] || "#1B4D89";
+      return `
+        <div class="color-row">
+          <div class="color-row-meta">
+            <div class="color-row-label">${escapeHtml(f.label)}</div>
+            <div class="color-row-desc">${escapeHtml(f.desc)}</div>
+          </div>
+          <div class="color-row-inputs">
+            <input class="color-picker-input" type="color" value="${escapeHtml(hexVal)}" data-color-key="${f.key}" aria-label="${escapeHtml(f.label)} color picker"${canEdit ? "" : " disabled"} />
+            <input class="color-hex-input" type="text" value="${escapeHtml(hexVal)}" data-hex-key="${f.key}" aria-label="${escapeHtml(f.label)} hex code" autocomplete="off" spellcheck="false"${canEdit ? "" : " disabled"} />
+          </div>
+        </div>`;
+    }).join("");
+
+    return `
+      <div class="color-group-title">${escapeHtml(groupName)} (${state.themeMode === "dark" ? "Dark Mode" : "Light Mode"})</div>
+      <div class="color-table">${rowsHtml}</div>`;
+  }).join("");
 }
 
 function updatePathSummary() {
@@ -202,8 +351,8 @@ function updateScannerStatusUi() {
   const rfiLabel = state.rfiDirHandle
     ? `Connected (${state.rfiDirHandle.name}/)`
     : (state.storedRfiDirHandle ? `Remembered (${state.storedRfiDirHandle.name}/ — click Refresh Links)` : "Not connected");
-  const extra = state.lastScanSummary ? `  ·  ${state.lastScanSummary}` : "";
-  meta.textContent = `Submittals: ${subLabel}  |  RFIs: ${rfiLabel}${extra}`;
+  const extra = state.lastScanSummary ? `\n${state.lastScanSummary}` : "";
+  meta.textContent = `Submittals: ${subLabel}\nRFIs: ${rfiLabel}${extra}`;
 }
 
 // =======================================================================
@@ -240,14 +389,12 @@ function stopBackgroundTimers() {
 
 function startModeTimers() {
   stopBackgroundTimers();
-
   if (state.mode === "editing") {
     heartbeatTimer = setInterval(() => {
       if (state.mode === "editing" && state.fileHandle) {
         enqueueSave({ isHeartbeatOnly: true });
       }
     }, HEARTBEAT_MS);
-
     setupBackupInterval();
   } else if (state.mode === "readonly") {
     pollTimer = setInterval(() => {
@@ -313,7 +460,7 @@ async function requireUserName() {
 }
 
 // =======================================================================
-// Folder Link Scanner (Automatic on Connect + Manual Refresh Links)
+// Folder Link Scanner (Smart Project Root + Separate Folders)
 // =======================================================================
 async function connectFolderForLinks(target) {
   if (typeof window.showDirectoryPicker !== "function") {
@@ -329,11 +476,7 @@ async function connectFolderForLinks(target) {
     }
 
     if (target === "root") {
-      const { subHandle, rfiHandle } = await resolveRootSubfolders(dirHandle);
-      if (!subHandle && !rfiHandle) {
-        showToast(`No "Submittals" or "RFIs" subfolders found inside "${dirHandle.name}". Use the separate folder buttons instead.`);
-        return;
-      }
+      const { subHandle, rfiHandle, subRelPath, rfiRelPath, usedRootFallback } = await resolveRootSubfolders(dirHandle, 3);
       if (subHandle) {
         state.subDirHandle = subHandle;
         state.storedSubDirHandle = subHandle;
@@ -345,6 +488,14 @@ async function connectFolderForLinks(target) {
         await saveHandle(storageScope, "rfisDir", rfiHandle);
       }
       updateScannerStatusUi();
+      if (usedRootFallback) {
+        showToast(`Connected "${dirHandle.name}" directly for both Submittals & RFIs scanning.`);
+      } else {
+        const found = [];
+        if (subRelPath) found.push(`Submittals (${subRelPath})`);
+        if (rfiRelPath) found.push(`RFIs (${rfiRelPath})`);
+        showToast(`Connected from project root: ${found.join(" · ")}.`);
+      }
       await refreshLinkedFiles({ interactive: true, silent: false });
       return;
     }
@@ -388,7 +539,7 @@ async function refreshLinkedFiles({ interactive = true, silent = false } = {}) {
   if (!hasAnyHandle) {
     if (interactive && !silent) {
       openSettingsModal("folders");
-      showToast("Connect your project Submittals/RFIs folder(s) first, then click Refresh Links.");
+      showToast("Connect Project Root or separate Submittals/RFIs folders first, then click Refresh Links.");
     }
     return false;
   }
@@ -400,9 +551,7 @@ async function refreshLinkedFiles({ interactive = true, silent = false } = {}) {
 
   if (!subHandle && !rfiHandle) {
     updateScannerStatusUi();
-    if (interactive && !silent) {
-      showToast("Folder read permission was not granted.");
-    }
+    if (interactive && !silent) showToast("Folder read permission was not granted.");
     return false;
   }
 
@@ -455,11 +604,9 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
 
   let granted = false;
   try {
-    if (silentPrompt) {
-      granted = (await handle.queryPermission({ mode: "readwrite" })) === "granted";
-    } else {
-      granted = await ensurePermission(handle, "readwrite");
-    }
+    granted = silentPrompt
+      ? (await handle.queryPermission({ mode: "readwrite" })) === "granted"
+      : await ensurePermission(handle, "readwrite");
   } catch (_) {
     granted = false;
   }
@@ -500,6 +647,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
     state.lastSyncedRevision = diskData.meta.revision;
     state.mode = "readonly";
     state.hasPendingChanges = false;
+    clearBulkSelection();
     closeConnectModal();
     startModeTimers();
     renderAll();
@@ -528,6 +676,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
   state.hasPendingChanges = false;
   state.dirtySinceBackup = false;
   state.lastSavedLabel = `Saved ${formatClock()}`;
+  clearBulkSelection();
   closeConnectModal();
   startModeTimers();
   renderAll();
@@ -543,8 +692,6 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
   if (state.backupDirHandle && state.backupSchedule !== "manual") {
     takeBackupSnapshot("connect");
   }
-
-  // Automatically refresh linked files silently if folder handles already have read permission
   refreshLinkedFiles({ interactive: false, silent: true });
 }
 
@@ -553,7 +700,7 @@ async function createNewSharedJson() {
   if (!userName) return;
 
   if (!hasFsApi) {
-    const blob = new Blob([JSON.stringify(SEED_DATA, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(normalizeLoadedJson(SEED_DATA), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -576,7 +723,7 @@ async function createNewSharedJson() {
     return;
   }
 
-  const fresh = deepClone(SEED_DATA);
+  const fresh = normalizeLoadedJson(deepClone(SEED_DATA));
   const nowIso = new Date().toISOString();
   fresh.meta = {
     revision: 1,
@@ -639,6 +786,7 @@ async function performSafeWrite({ isHeartbeatOnly = false } = {}) {
     if (conflict.conflict) {
       state.mode = "conflict";
       stopBackgroundTimers();
+      clearBulkSelection();
       renderBannerAndStatus();
       renderTableOnly();
       const msg = conflict.reason === "revision_mismatch"
@@ -665,7 +813,6 @@ async function performSafeWrite({ isHeartbeatOnly = false } = {}) {
       state.hasPendingChanges = false;
       state.lastSavedLabel = `Saved ${formatClock()}`;
       updateTopStatus();
-
       if (state.backupDirHandle && state.backupSchedule === "save") {
         takeBackupSnapshot("save");
       }
@@ -721,6 +868,7 @@ async function releaseLock() {
   if (released) {
     state.mode = "readonly";
     state.hasPendingChanges = false;
+    clearBulkSelection();
     startModeTimers();
     renderAll();
     showToast("Edit lock released — switched to Read-Only mode.");
@@ -876,12 +1024,11 @@ async function restoreFromBackup() {
     );
     if (!ok) return;
 
-    if (state.backupDirHandle) {
-      await takeBackupSnapshot("pre-restore");
-    }
+    if (state.backupDirHandle) await takeBackupSnapshot("pre-restore");
     parsed.meta.lock = state.data.meta.lock;
     parsed.meta.revision = state.data.meta.revision;
     state.data = parsed;
+    clearBulkSelection();
     renderAll();
     await enqueueSave({ isHeartbeatOnly: false });
     showToast(`Restored backup from ${file.name}.`);
@@ -988,8 +1135,9 @@ async function handlePdfFiles(fileList) {
           }
           if (Array.isArray(parsed.files) && parsed.files.length) {
             existing.files = Array.isArray(existing.files) ? existing.files : [];
-            const already = existing.files.some(f => f.name === parsed.files[0].name);
-            if (!already) existing.files.push(parsed.files[0]);
+            if (!existing.files.some(f => f.name === parsed.files[0].name)) {
+              existing.files.push(parsed.files[0]);
+            }
           }
           state.rawTextCache[existing.id] = { filename: file.name, page1, page2 };
           merged++;
@@ -1027,10 +1175,10 @@ async function handlePdfFiles(fileList) {
 }
 
 // =======================================================================
-// Filtering, Sorting, In-Place Row Updates & Rendering
+// Filtering (Excel Column Checkboxes + Status Strip + Search) & Sorting
 // =======================================================================
 function hasActiveFilters() {
-  return Boolean(state.kpiFilter || state.search.trim() || state.disciplineFilter || state.bicFilter);
+  return Boolean(state.kpiFilter || state.search.trim() || countActiveColumnFilters(state.columnFilters) > 0);
 }
 
 function getVisibleColumns(tab) {
@@ -1038,15 +1186,17 @@ function getVisibleColumns(tab) {
 }
 
 function getFilteredRows(tab) {
-  const rows = state.data[tab] || [];
+  let rows = state.data[tab] || [];
   const cols = getVisibleColumns(tab);
   const searchKeys = cols.filter(c => c.type !== "computed").map(c => c.key);
   const q = state.search.trim().toLowerCase();
 
+  // Apply Excel-style per-column checkbox filters
+  rows = applyColumnFilters(rows, state.columnFilters);
+
+  // Apply Status Strip & Search
   let out = rows.filter(r => {
     if (state.kpiFilter && computeRowStatus(r) !== state.kpiFilter) return false;
-    if (state.disciplineFilter && r.discipline !== state.disciplineFilter) return false;
-    if (state.bicFilter && r.ballInCourt !== state.bicFilter) return false;
     if (q) {
       const fileTerms = Array.isArray(r.files) ? r.files.map(f => `${f.path || ""} ${f.name || ""}`) : [];
       const hay = [...searchKeys.map(k => r[k] ?? ""), ...fileTerms].join(" ").toLowerCase();
@@ -1081,11 +1231,444 @@ function getFilteredRows(tab) {
   return out;
 }
 
+// =======================================================================
+// Excel-Style Column Header Filter Popover Logic
+// =======================================================================
+const colFilterPopover = document.getElementById("colFilterPopover");
+const cfSearchInput = document.getElementById("cfSearchInput");
+const cfValueList = document.getElementById("cfValueList");
+
+function closeColFilterPopover() {
+  colFilterPopover.classList.remove("open");
+  state.activeFilterCol = null;
+  state.draftFilterSet = null;
+}
+
+function renderColFilterList() {
+  if (!state.activeFilterCol) return;
+  const allRows = state.data[state.activeTab] || [];
+  const uniqueItems = getUniqueColumnValues(allRows, state.activeFilterCol);
+  const search = cfSearchInput.value.trim().toLowerCase();
+  const visible = search
+    ? uniqueItems.filter(it => it.label.toLowerCase().includes(search))
+    : uniqueItems;
+
+  const allSelected = visible.length > 0 && visible.every(it => state.draftFilterSet.has(it.value));
+  const someSelected = visible.some(it => state.draftFilterSet.has(it.value));
+
+  cfValueList.innerHTML = `
+    <label class="cf-item select-all">
+      <input type="checkbox" id="cfSelectAllCheck"${allSelected ? " checked" : ""} />
+      <span class="cf-item-label">(Select All)</span>
+      <span class="cf-item-count">${visible.length}</span>
+    </label>
+    ${visible.map(it => `
+      <label class="cf-item">
+        <input type="checkbox" data-cf-val="${escapeHtml(it.value)}"${state.draftFilterSet.has(it.value) ? " checked" : ""} />
+        <span class="cf-item-label" title="${escapeHtml(it.label)}">${escapeHtml(it.label)}</span>
+        <span class="cf-item-count">${it.count}</span>
+      </label>`).join("")}`;
+
+  const selectAllEl = document.getElementById("cfSelectAllCheck");
+  if (selectAllEl) {
+    selectAllEl.indeterminate = !allSelected && someSelected;
+    selectAllEl.addEventListener("change", () => {
+      if (selectAllEl.checked) {
+        visible.forEach(it => state.draftFilterSet.add(it.value));
+      } else {
+        visible.forEach(it => state.draftFilterSet.delete(it.value));
+      }
+      renderColFilterList();
+    });
+  }
+}
+
+function openColFilterPopover(colKey, anchorEl) {
+  const cols = getVisibleColumns(state.activeTab);
+  const col = cols.find(c => c.key === colKey);
+  if (!col) return;
+
+  const allRows = state.data[state.activeTab] || [];
+  const allValues = getUniqueColumnValues(allRows, colKey).map(it => it.value);
+  const existing = state.columnFilters[colKey];
+
+  state.activeFilterCol = colKey;
+  state.draftFilterSet = existing instanceof Set ? new Set(existing) : new Set(allValues);
+
+  document.getElementById("cfColTitle").textContent = `Filter: ${col.label}`;
+  cfSearchInput.value = "";
+  renderColFilterList();
+
+  colFilterPopover.classList.add("open");
+  const rect = anchorEl.getBoundingClientRect();
+  const popRect = colFilterPopover.getBoundingClientRect();
+  const margin = 10;
+  let left = Math.min(window.innerWidth - popRect.width - margin, Math.max(margin, rect.left));
+  let top = rect.bottom + 4;
+  if (top + popRect.height > window.innerHeight - margin) {
+    top = Math.max(margin, rect.top - popRect.height - 4);
+  }
+  colFilterPopover.style.left = `${Math.round(left)}px`;
+  colFilterPopover.style.top = `${Math.round(top)}px`;
+  cfSearchInput.focus();
+}
+
+cfSearchInput.addEventListener("input", renderColFilterList);
+cfValueList.addEventListener("change", e => {
+  const cb = e.target;
+  if (!cb || cb.id === "cfSelectAllCheck" || !cb.hasAttribute("data-cf-val")) return;
+  const val = cb.getAttribute("data-cf-val");
+  if (cb.checked) state.draftFilterSet.add(val);
+  else state.draftFilterSet.delete(val);
+  renderColFilterList();
+});
+
+document.getElementById("cfCloseBtn").addEventListener("click", closeColFilterPopover);
+document.getElementById("cfSortAscBtn").addEventListener("click", () => {
+  if (!state.activeFilterCol) return;
+  state.sort = { key: state.activeFilterCol, dir: 1 };
+  closeColFilterPopover();
+  renderTableOnly();
+});
+document.getElementById("cfSortDescBtn").addEventListener("click", () => {
+  if (!state.activeFilterCol) return;
+  state.sort = { key: state.activeFilterCol, dir: -1 };
+  closeColFilterPopover();
+  renderTableOnly();
+});
+document.getElementById("cfClearBtn").addEventListener("click", () => {
+  if (!state.activeFilterCol) return;
+  delete state.columnFilters[state.activeFilterCol];
+  closeColFilterPopover();
+  renderTableOnly();
+});
+document.getElementById("cfApplyBtn").addEventListener("click", () => {
+  if (!state.activeFilterCol) return;
+  const allRows = state.data[state.activeTab] || [];
+  const allValues = getUniqueColumnValues(allRows, state.activeFilterCol).map(it => it.value);
+  const allChecked = allValues.every(v => state.draftFilterSet.has(v));
+  if (allChecked) {
+    delete state.columnFilters[state.activeFilterCol];
+  } else {
+    state.columnFilters[state.activeFilterCol] = new Set(state.draftFilterSet);
+  }
+  closeColFilterPopover();
+  renderTableOnly();
+});
+
+function renderCardsFilterMenu() {
+  const wrap = document.getElementById("cardsFilterButtons");
+  if (!wrap) return;
+  const cols = getVisibleColumns(state.activeTab);
+  wrap.innerHTML = cols.map(c => {
+    const active = state.columnFilters[c.key] instanceof Set;
+    return `<button type="button" class="btn ${active ? "btn-primary" : "btn-ghost"} btn-sm" data-cards-filter-col="${c.key}">${escapeHtml(c.label)}${active ? " ●" : ""}</button>`;
+  }).join("");
+}
+
+// =======================================================================
+// Excel-Style Multi-Cell & Multi-Row Bulk Selection & Bulk Editing
+// =======================================================================
+function clearBulkSelection() {
+  state.selectedRowIds.clear();
+  state.selectedCells.clear();
+  state.selectionAnchor = null;
+  state.lastRowCheckIndex = null;
+  state.isDraggingCells = false;
+  state.dragMoved = false;
+  updateSelectionVisuals();
+}
+
+function selectCellRange(from, to) {
+  const rows = getFilteredRows(state.activeTab);
+  const cols = getVisibleColumns(state.activeTab);
+  const rMin = Math.min(from.rowIndex, to.rowIndex);
+  const rMax = Math.max(from.rowIndex, to.rowIndex);
+  const cMin = Math.min(from.colIndex, to.colIndex);
+  const cMax = Math.max(from.colIndex, to.colIndex);
+
+  state.selectedCells.clear();
+  for (let ri = rMin; ri <= rMax; ri++) {
+    const row = rows[ri];
+    if (!row) continue;
+    for (let ci = cMin; ci <= cMax; ci++) {
+      const col = cols[ci];
+      if (!col || col.type === "computed") continue;
+      state.selectedCells.set(`${row.id}::${col.key}`, {
+        rowId: row.id,
+        colKey: col.key,
+        rowIndex: ri,
+        colIndex: ci,
+      });
+    }
+  }
+}
+
+function updateSelectionVisuals() {
+  // Update cell highlights
+  document.querySelectorAll("#tableContainer td[data-col-key]").forEach(td => {
+    const key = `${td.dataset.rowId}::${td.dataset.colKey}`;
+    const isSel = state.selectedCells.has(key);
+    const isAnchor = state.selectionAnchor &&
+      state.selectionAnchor.rowId === td.dataset.rowId &&
+      state.selectionAnchor.colKey === td.dataset.colKey &&
+      state.selectedCells.size >= 2;
+    td.classList.toggle("cell-selected", isSel && state.selectedCells.size >= 2);
+    td.classList.toggle("cell-selection-anchor", Boolean(isAnchor));
+  });
+
+  // Update row checkbox highlights
+  const rows = getFilteredRows(state.activeTab);
+  document.querySelectorAll("#tableContainer tbody tr[data-id]").forEach(tr => {
+    const sel = state.selectedRowIds.has(tr.dataset.id);
+    tr.classList.toggle("row-selected", sel);
+    const cb = tr.querySelector(".row-check");
+    if (cb) cb.checked = sel;
+  });
+
+  const selectAllCb = document.getElementById("selectAllRowsCheck");
+  if (selectAllCb) {
+    const selCount = rows.filter(r => state.selectedRowIds.has(r.id)).length;
+    selectAllCb.checked = rows.length > 0 && selCount === rows.length;
+    selectAllCb.indeterminate = selCount > 0 && selCount < rows.length;
+  }
+
+  updateBulkEditBar();
+}
+
+function updateBulkEditBar() {
+  const bar = document.getElementById("bulkEditBar");
+  const countEl = document.getElementById("bulkCountText");
+  const inlineWrap = document.getElementById("bulkInlineEditor");
+  const fillDownBtn = document.getElementById("bulkFillDownBtn");
+  const clearCellsBtn = document.getElementById("bulkClearCellsBtn");
+  const editFieldsBtn = document.getElementById("bulkEditFieldsBtn");
+  const deleteRowsBtn = document.getElementById("bulkDeleteRowsBtn");
+
+  const canEdit = state.mode === "editing" && state.viewMode === "table";
+  const cellCount = state.selectedCells.size >= 2 ? state.selectedCells.size : 0;
+  const rowCount = state.selectedRowIds.size;
+
+  if (!canEdit || (cellCount === 0 && rowCount === 0)) {
+    bar.classList.remove("visible");
+    inlineWrap.innerHTML = "";
+    return;
+  }
+
+  bar.classList.add("visible");
+  inlineWrap.innerHTML = "";
+
+  if (cellCount >= 2) {
+    const entries = Array.from(state.selectedCells.values());
+    const distinctCols = [...new Set(entries.map(e => e.colKey))];
+    const cols = getVisibleColumns(state.activeTab);
+
+    if (distinctCols.length === 1) {
+      const col = cols.find(c => c.key === distinctCols[0]);
+      countEl.textContent = `${cellCount} cells (${col ? col.label : distinctCols[0]})`;
+
+      if (col && col.type === "select") {
+        const opts = col.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
+        inlineWrap.innerHTML = `
+          <select id="bulkInlineVal" class="field-select" aria-label="Bulk value">${opts}</select>
+          <button id="bulkInlineApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>`;
+      } else {
+        const ph = col && col.type === "date" ? "MM/DD/YYYY" : "Set value…";
+        inlineWrap.innerHTML = `
+          <input id="bulkInlineVal" class="field-input" type="text" placeholder="${ph}" autocomplete="off" spellcheck="false" />
+          <button id="bulkInlineApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>`;
+      }
+
+      document.getElementById("bulkInlineApplyBtn").onclick = () => {
+        const val = document.getElementById("bulkInlineVal").value;
+        applyValueToSelectedCells(val);
+      };
+      document.getElementById("bulkInlineVal").addEventListener("keydown", e => {
+        if (e.key === "Enter") document.getElementById("bulkInlineApplyBtn").click();
+      });
+    } else {
+      countEl.textContent = `${cellCount} cells across ${distinctCols.length} columns`;
+    }
+
+    fillDownBtn.style.display = "inline-flex";
+    clearCellsBtn.style.display = "inline-flex";
+    editFieldsBtn.style.display = rowCount > 0 ? "inline-flex" : "none";
+    deleteRowsBtn.style.display = rowCount > 0 ? "inline-flex" : "none";
+  } else {
+    countEl.textContent = `${rowCount} row${rowCount === 1 ? "" : "s"} selected`;
+    fillDownBtn.style.display = "none";
+    clearCellsBtn.style.display = "none";
+    editFieldsBtn.style.display = "inline-flex";
+    deleteRowsBtn.style.display = "inline-flex";
+  }
+}
+
+function applyValueToSelectedCells(rawValue) {
+  if (state.mode !== "editing" || state.selectedCells.size === 0) return;
+  const tab = state.activeTab;
+  const list = state.data[tab];
+  const prevSnapshot = deepClone(list);
+  let count = 0;
+
+  for (const { rowId, colKey } of state.selectedCells.values()) {
+    const row = list.find(r => r.id === rowId);
+    if (!row) continue;
+    const val = DATE_KEYS.includes(colKey) ? normalizeDate(rawValue) : rawValue;
+    row[colKey] = val;
+    if (colKey === "returnedToCm" && val.trim() !== "" && row.ballInCourt === "Architect") {
+      row.ballInCourt = "Closed";
+    }
+    count++;
+  }
+
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Updated ${count} cell${count === 1 ? "" : "s"}.`, {
+    undo: () => {
+      state.data[tab] = prevSnapshot;
+      renderTableOnly();
+      scheduleAutoSave();
+    },
+  });
+}
+
+function fillDownSelectedCells() {
+  if (state.mode !== "editing" || state.selectedCells.size < 2) return;
+  const tab = state.activeTab;
+  const list = state.data[tab];
+  const prevSnapshot = deepClone(list);
+
+  // Group selected cells by colKey and sort by visible rowIndex
+  const byCol = new Map();
+  for (const entry of state.selectedCells.values()) {
+    if (!byCol.has(entry.colKey)) byCol.set(entry.colKey, []);
+    byCol.get(entry.colKey).push(entry);
+  }
+
+  let updated = 0;
+  for (const [colKey, entries] of byCol.entries()) {
+    entries.sort((a, b) => a.rowIndex - b.rowIndex);
+    const sourceRow = list.find(r => r.id === entries[0].rowId);
+    if (!sourceRow) continue;
+    const sourceVal = sourceRow[colKey] ?? "";
+    for (let i = 1; i < entries.length; i++) {
+      const targetRow = list.find(r => r.id === entries[i].rowId);
+      if (!targetRow) continue;
+      targetRow[colKey] = sourceVal;
+      if (colKey === "returnedToCm" && String(sourceVal).trim() !== "" && targetRow.ballInCourt === "Architect") {
+        targetRow.ballInCourt = "Closed";
+      }
+      updated++;
+    }
+  }
+
+  if (updated > 0) {
+    renderTableOnly();
+    scheduleAutoSave();
+    showToast(`Filled down into ${updated} cell${updated === 1 ? "" : "s"}.`, {
+      undo: () => {
+        state.data[tab] = prevSnapshot;
+        renderTableOnly();
+        scheduleAutoSave();
+      },
+    });
+  }
+}
+
+function openBulkEditModal() {
+  if (state.mode !== "editing" || state.selectedRowIds.size === 0) return;
+  const cols = getVisibleColumns(state.activeTab).filter(c => c.type !== "computed");
+  const select = document.getElementById("bulkFieldSelect");
+  select.innerHTML = cols.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join("");
+  document.getElementById("bulkEditModalTitle").textContent =
+    `Bulk Edit ${state.selectedRowIds.size} Selected Row${state.selectedRowIds.size === 1 ? "" : "s"}`;
+  renderBulkModalFieldInput();
+  document.getElementById("bulkEditModal").classList.add("open");
+}
+
+function renderBulkModalFieldInput() {
+  const key = document.getElementById("bulkFieldSelect").value;
+  const col = getVisibleColumns(state.activeTab).find(c => c.key === key);
+  const wrap = document.getElementById("bulkFieldValueWrap");
+  if (!col) return;
+  if (col.type === "select") {
+    const opts = col.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
+    wrap.innerHTML = `<select id="bulkModalValInput" class="field-select" style="width:100%;">${opts}</select>`;
+  } else if (col.type === "textarea") {
+    wrap.innerHTML = `<textarea id="bulkModalValInput" class="edit-textarea" placeholder="Enter value…"></textarea>`;
+  } else {
+    const ph = col.type === "date" ? "MM/DD/YYYY" : "Enter value…";
+    wrap.innerHTML = `<input id="bulkModalValInput" class="field-input${col.mono ? " mono-input" : ""}" style="width:100%;" type="text" placeholder="${ph}" autocomplete="off" spellcheck="false" />`;
+  }
+}
+
+function closeBulkEditModal() {
+  document.getElementById("bulkEditModal").classList.remove("open");
+}
+
+document.getElementById("bulkFieldSelect").addEventListener("change", renderBulkModalFieldInput);
+document.getElementById("closeBulkEditModalBtn").addEventListener("click", closeBulkEditModal);
+document.getElementById("cancelBulkEditBtn").addEventListener("click", closeBulkEditModal);
+document.getElementById("applyBulkEditBtn").addEventListener("click", () => {
+  if (state.mode !== "editing" || state.selectedRowIds.size === 0) return;
+  const key = document.getElementById("bulkFieldSelect").value;
+  const rawVal = document.getElementById("bulkModalValInput").value;
+  const tab = state.activeTab;
+  const list = state.data[tab];
+  const prevSnapshot = deepClone(list);
+  let count = 0;
+
+  for (const row of list) {
+    if (!state.selectedRowIds.has(row.id)) continue;
+    const val = DATE_KEYS.includes(key) ? normalizeDate(rawVal) : rawVal;
+    row[key] = val;
+    if (key === "returnedToCm" && val.trim() !== "" && row.ballInCourt === "Architect") {
+      row.ballInCourt = "Closed";
+    }
+    count++;
+  }
+
+  closeBulkEditModal();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Bulk updated ${count} row${count === 1 ? "" : "s"}.`, {
+    undo: () => {
+      state.data[tab] = prevSnapshot;
+      renderTableOnly();
+      scheduleAutoSave();
+    },
+  });
+});
+
+document.getElementById("bulkFillDownBtn").addEventListener("click", fillDownSelectedCells);
+document.getElementById("bulkClearCellsBtn").addEventListener("click", () => applyValueToSelectedCells(""));
+document.getElementById("bulkEditFieldsBtn").addEventListener("click", openBulkEditModal);
+document.getElementById("bulkClearSelBtn").addEventListener("click", clearBulkSelection);
+document.getElementById("bulkDeleteRowsBtn").addEventListener("click", () => {
+  if (state.mode !== "editing" || state.selectedRowIds.size === 0) return;
+  const tab = state.activeTab;
+  const prevSnapshot = deepClone(state.data[tab]);
+  const delCount = state.selectedRowIds.size;
+  state.data[tab] = state.data[tab].filter(r => !state.selectedRowIds.has(r.id));
+  clearBulkSelection();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Deleted ${delCount} selected row${delCount === 1 ? "" : "s"}.`, {
+    undo: () => {
+      state.data[tab] = prevSnapshot;
+      renderTableOnly();
+      scheduleAutoSave();
+    },
+  });
+});
+
+// =======================================================================
+// Rendering (Table + Cards + KPIs + Status)
+// =======================================================================
 function autoSizeAllTextareas() {
   if (supportsFieldSizing) return;
   const minH = state.density === "compact" ? 34 : 40;
   const nodes = Array.from(document.querySelectorAll("#tableContainer textarea.cell-textarea"));
-  // Batch writes then reads to avoid layout thrashing
   for (const ta of nodes) ta.style.height = "auto";
   const heights = nodes.map(ta => Math.max(minH, ta.scrollHeight));
   nodes.forEach((ta, i) => { ta.style.height = `${heights[i]}px`; });
@@ -1158,7 +1741,6 @@ function updateTopStatus() {
     meta.textContent = "";
     detail = `File: ${state.fileName}\nConflict detected — reload latest from server.`;
   } else if (state.mode === "reconnect_ready") {
-    pill.classList.add("reconnect");
     text.textContent = "Reconnect Ready";
     meta.textContent = "";
     detail = `Last file: ${state.storedFileHandle ? state.storedFileHandle.name : "—"}\nSigned in as: ${state.userName}`;
@@ -1175,7 +1757,7 @@ function updateTopStatus() {
   if (settingsFileStatus) settingsFileStatus.textContent = detail;
 
   const pName = state.data.project.name || "Submittal & RFI Log";
-  const pNum = state.data.project.number ? ` (${state.data.project.number})` : "";
+  const pNum = state.data.project.number ? ` (#${state.data.project.number})` : "";
   document.title = `${pName}${pNum} — Submittal & RFI Log`;
 }
 
@@ -1184,7 +1766,7 @@ function renderBannerAndStatus() {
   updateBackupUi();
   updateIdentityUi();
   updateScannerStatusUi();
-  applyThemeAndScheme();
+  applyThemeAndPalette();
 
   const reconnectBar = document.getElementById("reconnectBar");
   if (state.mode === "reconnect_ready" && state.storedFileHandle) {
@@ -1218,7 +1800,6 @@ function renderBannerAndStatus() {
         <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
         <button type="button" class="btn btn-primary btn-sm" id="bannerClaimBtn">Claim Edit Lock</button>`;
     }
-
     const refBtn = document.getElementById("bannerRefreshBtn");
     if (refBtn) refBtn.onclick = () => refreshReadOnlyFromDisk(false);
     const claimBtn = document.getElementById("bannerClaimBtn");
@@ -1266,6 +1847,7 @@ function renderTableOnly() {
   const canEdit = state.mode === "editing";
   const isCards = state.viewMode === "cards";
   const paths = getProjectPaths();
+  const activeColFilterCount = countActiveColumnFilters(state.columnFilters);
 
   updateKpiDisplay();
 
@@ -1281,7 +1863,11 @@ function renderTableOnly() {
   document.getElementById("tabSubmittals").setAttribute("aria-selected", String(isSub));
   document.getElementById("tabRfis").classList.toggle("active", !isSub);
   document.getElementById("tabRfis").setAttribute("aria-selected", String(!isSub));
-  document.getElementById("clearFiltersBtn").style.display = hasActiveFilters() ? "inline-flex" : "none";
+
+  const clearBtn = document.getElementById("clearFiltersBtn");
+  clearBtn.style.display = hasActiveFilters() ? "inline-flex" : "none";
+  clearBtn.textContent = activeColFilterCount ? `Clear Filters (${activeColFilterCount})` : "Clear Filters";
+
   document.getElementById("addRowBtn").disabled = !canEdit;
   document.getElementById("importPdfBtn").disabled = !canEdit;
   document.getElementById("projectNameInput").disabled = !canEdit;
@@ -1290,6 +1876,8 @@ function renderTableOnly() {
   document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.view === state.viewMode);
   });
+  document.getElementById("cardsFilterWrap").style.display = isCards ? "block" : "none";
+  document.getElementById("cardsFilterMenuBtn").textContent = activeColFilterCount ? `Filter Columns (${activeColFilterCount})` : "Filter Columns…";
   document.getElementById("cardsToolbar").style.display = isCards ? "flex" : "none";
   document.getElementById("tableContainer").style.display = isCards ? "none" : "block";
   document.getElementById("cardsContainer").style.display = isCards ? "block" : "none";
@@ -1299,10 +1887,11 @@ function renderTableOnly() {
     `Showing ${rows.length} of ${allRows.length} ${isSub ? "submittals" : "RFIs"}${state.fileName ? ` · ${state.fileName}` : ""}`;
 
   const emptyHtml = allRows.length
-    ? `<div class="empty-state"><p>No matching items for the current filters.</p><p class="empty-hint">Click "Clear" or click "All" in the status strip to view all ${allRows.length} items.</p></div>`
+    ? `<div class="empty-state"><p>No matching items for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click "All" in the status strip to view all ${allRows.length} items.</p></div>`
     : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drag PDF files anywhere onto this window or click "+ Add" to begin.</p></div>`;
 
   if (isCards) {
+    renderCardsFilterMenu();
     const cardsContainer = document.getElementById("cardsContainer");
     cardsContainer.innerHTML = rows.length
       ? renderDataCards({
@@ -1312,61 +1901,82 @@ function renderTableOnly() {
           subBase: paths.submittalsRoot,
           rfiBase: paths.rfisRoot,
           subfoldersExpanded: state.subfoldersExpanded,
+          cardColorMode: state.data.project.cardColorMode || "header",
           rawTextCache: state.rawTextCache,
         })
       : emptyHtml;
+    updateBulkEditBar();
     return;
   }
 
   const container = document.getElementById("tableContainer");
   if (!rows.length) {
     container.innerHTML = emptyHtml;
+    updateBulkEditBar();
     return;
   }
 
-  const headerCells = cols.map(c => {
+  const headerCells = cols.map((c, colIdx) => {
     const arrow = state.sort.key === c.key ? `<span class="sort-arrow">${state.sort.dir === 1 ? "▲" : "▼"}</span>` : "";
-    const alignCls = c.type === "computed" || c.key === "rev" ? "align-center" : "";
-    return `<th style="width:${c.width}" class="${alignCls}" data-sort="${c.key}">${escapeHtml(c.label)}${arrow}</th>`;
+    const isFiltered = state.columnFilters[c.key] instanceof Set;
+    const idCls = colIdx === 0 ? " id-col" : "";
+    return `
+      <th style="width:${c.width}" class="${idCls}">
+        <div class="th-inner">
+          <button type="button" class="th-sort-btn" data-sort="${c.key}" data-tooltip="Click to sort by ${escapeHtml(c.label)}">
+            <span>${escapeHtml(c.label)}</span>${arrow}
+          </button>
+          <button type="button" class="col-filter-btn${isFiltered ? " filtered" : ""}" data-filter-col="${c.key}" aria-label="Filter ${escapeHtml(c.label)}" data-tooltip="${isFiltered ? "Filtered — click to edit column filter" : `Filter ${escapeHtml(c.label)} (Excel checkboxes)`}">
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          </button>
+        </div>
+      </th>`;
   }).join("");
 
-  const bodyHtml = rows.map(row => {
+  const bodyHtml = rows.map((row, rowIdx) => {
     const status = computeRowStatus(row);
     const days = computeDaysLeft(row);
     const daysLabel = formatDaysLeft(days);
     const hasRaw = Boolean(state.rawTextCache[row.id]);
+    const isRowSel = state.selectedRowIds.has(row.id);
 
-    const cells = cols.map(col => {
+    const cells = cols.map((col, colIdx) => {
+      const idCls = colIdx === 0 ? " id-col" : "";
+      const dataAttrs = `data-row-id="${row.id}" data-col-key="${col.key}" data-row-index="${rowIdx}" data-col-index="${colIdx}"`;
+
       if (col.type === "computed") {
         const pill = daysLabel ? `<span class="status-pill">${escapeHtml(daysLabel)}</span>` : "";
-        return `<td><div class="cell-computed">${pill}</div></td>`;
+        return `<td class="${idCls}" ${dataAttrs}><div class="cell-computed">${pill}</div></td>`;
       }
       if (col.type === "select") {
         const opts = col.options.map(o =>
           `<option value="${escapeHtml(o)}"${row[col.key] === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
         ).join("");
-        return `<td><select class="cell-select" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${opts}</select></td>`;
+        return `<td class="${idCls}" ${dataAttrs}><select class="cell-select" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${opts}</select></td>`;
       }
       if (col.type === "textarea") {
-        return `<td><textarea class="cell-textarea" rows="1" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${escapeHtml(row[col.key] || "")}</textarea></td>`;
+        return `<td class="${idCls}" ${dataAttrs}><textarea class="cell-textarea" rows="1" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${escapeHtml(row[col.key] || "")}</textarea></td>`;
       }
       const ph = col.type === "date" ? "MM/DD/YYYY" : "";
       const centerCls = col.key === "rev" ? " align-center" : "";
-      return `<td><input class="cell-input${col.mono ? " mono" : ""}${centerCls}" type="text" value="${escapeHtml(row[col.key] || "")}" placeholder="${canEdit ? ph : ""}" aria-label="${escapeHtml(col.label)}" autocomplete="off" spellcheck="false" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
+      return `<td class="${idCls}" ${dataAttrs}><input class="cell-input${col.mono ? " mono" : ""}${centerCls}" type="text" value="${escapeHtml(row[col.key] || "")}" placeholder="${canEdit ? ph : ""}" aria-label="${escapeHtml(col.label)}" autocomplete="off" spellcheck="false" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
     }).join("");
 
     return `
-      <tr data-id="${row.id}" data-status="${status}">
+      <tr data-id="${row.id}" data-status="${status}" data-row-index="${rowIdx}" class="${isRowSel ? "row-selected" : ""}">
+        <td class="sel-col">
+          <input type="checkbox" class="row-check" data-row-id="${row.id}" data-row-index="${rowIdx}" aria-label="Select row ${rowIdx + 1}"${isRowSel ? " checked" : ""}${canEdit ? "" : " disabled"} />
+        </td>
         ${cells}
         <td>
           <div class="row-actions">
-            ${hasRaw ? `<button type="button" class="icon-btn" data-action="inspect" data-id="${row.id}" aria-label="Inspect imported PDF text" data-tooltip="Inspect PDF text" data-tooltip-align="right">
+            ${hasRaw ? `<button type="button" class="icon-btn" data-action="inspect" data-id="${row.id}" aria-label="Inspect imported PDF text" data-tooltip="Inspect PDF text">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             </button>` : ""}
-            <button type="button" class="icon-btn" data-action="duplicate" data-id="${row.id}" aria-label="Duplicate row"${canEdit ? "" : " disabled"} data-tooltip="Duplicate row" data-tooltip-align="right">
+            <button type="button" class="icon-btn" data-action="duplicate" data-id="${row.id}" aria-label="Duplicate row"${canEdit ? "" : " disabled"} data-tooltip="Duplicate row">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
-            <button type="button" class="icon-btn danger" data-action="delete" data-id="${row.id}" aria-label="Delete row"${canEdit ? "" : " disabled"} data-tooltip="Delete row" data-tooltip-align="right">
+            <button type="button" class="icon-btn danger" data-action="delete" data-id="${row.id}" aria-label="Delete row"${canEdit ? "" : " disabled"} data-tooltip="Delete row">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
             </button>
           </div>
@@ -1384,14 +1994,28 @@ function renderTableOnly() {
     <table class="${tableClasses}">
       <thead>
         <tr>
+          <th class="sel-col">
+            <input type="checkbox" id="selectAllRowsCheck" class="row-check" aria-label="Select all visible rows"${canEdit ? "" : " disabled"} data-tooltip="Select or deselect all visible rows for bulk editing" />
+          </th>
           ${headerCells}
-          <th class="no-sort align-center" style="width:92px;">Actions</th>
+          <th style="width:92px;"><div class="th-inner" style="justify-content:center;">Actions</div></th>
         </tr>
       </thead>
       <tbody>${bodyHtml}</tbody>
     </table>`;
 
+  const selectAllCb = document.getElementById("selectAllRowsCheck");
+  if (selectAllCb) {
+    selectAllCb.addEventListener("change", () => {
+      const visible = getFilteredRows(state.activeTab);
+      if (selectAllCb.checked) visible.forEach(r => state.selectedRowIds.add(r.id));
+      else visible.forEach(r => state.selectedRowIds.delete(r.id));
+      updateSelectionVisuals();
+    });
+  }
+
   autoSizeAllTextareas();
+  updateSelectionVisuals();
 }
 
 function renderAll() {
@@ -1429,12 +2053,14 @@ function showToast(msg, { undo = null } = {}) {
   }
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), undo ? 6000 : 3800);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), undo ? 6500 : 3800);
 }
 
 function closeAllPopovers() {
   document.getElementById("sessionPopover").classList.remove("open");
   document.getElementById("importPopover").classList.remove("open");
+  document.getElementById("cardsFilterMenu").classList.remove("open");
+  closeColFilterPopover();
 }
 
 function openConnectModal() {
@@ -1474,7 +2100,7 @@ function switchSettingsTab(tabName) {
 function openSettingsModal(initialTab = "appearance") {
   closeAllPopovers();
   switchSettingsTab(initialTab);
-  applyThemeAndScheme();
+  applyThemeAndPalette();
   updateIdentityUi();
   updatePathSummary();
   updateScannerStatusUi();
@@ -1487,19 +2113,35 @@ function closeSettingsModal() {
   document.getElementById("settingsModal").classList.remove("open");
 }
 
-// Topbar Popovers (Session / Import PDF)
+// Topbar & Filter Popovers
 const sessionPopover = document.getElementById("sessionPopover");
 const importPopover = document.getElementById("importPopover");
+const cardsFilterMenu = document.getElementById("cardsFilterMenu");
 
 document.getElementById("lockPill").addEventListener("click", e => {
   e.stopPropagation();
   importPopover.classList.remove("open");
+  cardsFilterMenu.classList.remove("open");
   sessionPopover.classList.toggle("open");
 });
 document.getElementById("importPdfBtn").addEventListener("click", e => {
   e.stopPropagation();
   sessionPopover.classList.remove("open");
+  cardsFilterMenu.classList.remove("open");
   importPopover.classList.toggle("open");
+});
+document.getElementById("cardsFilterMenuBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  sessionPopover.classList.remove("open");
+  importPopover.classList.remove("open");
+  renderCardsFilterMenu();
+  cardsFilterMenu.classList.toggle("open");
+});
+document.getElementById("cardsFilterButtons").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-cards-filter-col]");
+  if (!btn) return;
+  cardsFilterMenu.classList.remove("open");
+  openColFilterPopover(btn.dataset.cardsFilterCol, document.getElementById("cardsFilterMenuBtn"));
 });
 document.addEventListener("click", e => {
   if (!sessionPopover.contains(e.target) && !document.getElementById("lockPill").contains(e.target)) {
@@ -1507,6 +2149,17 @@ document.addEventListener("click", e => {
   }
   if (!importPopover.contains(e.target) && !document.getElementById("importPdfBtn").contains(e.target)) {
     importPopover.classList.remove("open");
+  }
+  if (!cardsFilterMenu.contains(e.target) && !document.getElementById("cardsFilterMenuBtn").contains(e.target)) {
+    cardsFilterMenu.classList.remove("open");
+  }
+  if (
+    colFilterPopover.classList.contains("open") &&
+    !colFilterPopover.contains(e.target) &&
+    !e.target.closest("button[data-filter-col]") &&
+    !e.target.closest("button[data-cards-filter-col]")
+  ) {
+    closeColFilterPopover();
   }
 });
 
@@ -1525,33 +2178,30 @@ document.querySelectorAll(".settings-tab-btn").forEach(btn => {
   btn.addEventListener("click", () => switchSettingsTab(btn.dataset.settingsTab));
 });
 
-// Appearance Settings (Light/Dark, Color Scheme, Row Style, Density)
+// Settings -> Appearance & Granular Palette
 document.querySelectorAll("#themeModeGroup .seg-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     state.themeMode = btn.dataset.themeChoice === "dark" ? "dark" : "light";
     safeLocalSet("log_theme_mode", state.themeMode);
-    applyThemeAndScheme();
+    applyThemeAndPalette();
   });
 });
 
-document.getElementById("colorSchemeGrid").addEventListener("click", e => {
-  const btn = e.target.closest("button[data-scheme-id]");
-  if (!btn || btn.disabled) return;
-  if (state.mode !== "editing") {
-    showToast("You need the edit lock to change the project's shared color scheme.");
-    return;
-  }
-  state.data.project.colorScheme = btn.dataset.schemeId;
-  applyThemeAndScheme();
-  scheduleAutoSave();
-  showToast(`Updated project color scheme.`);
+document.querySelectorAll("#cardColorModeGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (state.mode !== "editing") return;
+    state.data.project.cardColorMode = btn.dataset.cardColor === "full" ? "full" : "header";
+    applyThemeAndPalette();
+    renderTableOnly();
+    scheduleAutoSave();
+  });
 });
 
 document.querySelectorAll("#rowStyleGroup .seg-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     state.rowStyle = btn.dataset.rowStyle === "classic" ? "classic" : "clean";
     safeLocalSet("log_row_style", state.rowStyle);
-    applyThemeAndScheme();
+    applyThemeAndPalette();
     renderTableOnly();
   });
 });
@@ -1560,10 +2210,107 @@ document.querySelectorAll("#densityGroup .seg-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     state.density = btn.dataset.density === "compact" ? "compact" : "comfortable";
     safeLocalSet("log_table_density", state.density);
-    applyThemeAndScheme();
+    applyThemeAndPalette();
     renderTableOnly();
   });
 });
+
+// Step 1: Primary Accent Auto-Generator
+const primaryGenPicker = document.getElementById("primaryGenPicker");
+const primaryGenHex = document.getElementById("primaryGenHex");
+primaryGenPicker.addEventListener("input", e => {
+  primaryGenHex.value = e.target.value.toUpperCase();
+});
+primaryGenHex.addEventListener("input", e => {
+  const valid = normalizeHex(e.target.value, null);
+  if (valid) primaryGenPicker.value = valid;
+});
+document.getElementById("generatePaletteBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") {
+    showToast("Hold the edit lock to update the shared project palette.");
+    return;
+  }
+  const primary = normalizeHex(primaryGenHex.value, primaryGenPicker.value);
+  state.data.project.palette[state.themeMode] = generatePaletteFromPrimary(primary, state.themeMode);
+  applyThemeAndPalette();
+  scheduleAutoSave();
+  showToast(`Generated complementary ${state.themeMode} palette from ${primary}.`);
+});
+document.getElementById("resetPaletteBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") {
+    showToast("Hold the edit lock to reset the shared project palette.");
+    return;
+  }
+  state.data.project.palette[state.themeMode] = state.themeMode === "dark"
+    ? { ...DEFAULT_DARK_PALETTE }
+    : { ...DEFAULT_LIGHT_PALETTE };
+  applyThemeAndPalette();
+  scheduleAutoSave();
+  showToast(`Restored default ${state.themeMode} palette.`);
+});
+
+// Step 2: Granular Per-Color Picker & Hex Input Sync
+const granularColorList = document.getElementById("granularColorList");
+granularColorList.addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  const target = e.target;
+  const pal = getActiveModePalette();
+
+  if (target.dataset.colorKey) {
+    const key = target.dataset.colorKey;
+    const hex = normalizeHex(target.value, null);
+    if (!hex) return;
+    pal[key] = hex;
+    const hexInput = granularColorList.querySelector(`input[data-hex-key="${key}"]`);
+    if (hexInput) hexInput.value = hex;
+    applyPaletteCssVarsOnly();
+    scheduleAutoSave();
+  } else if (target.dataset.hexKey) {
+    const key = target.dataset.hexKey;
+    const hex = normalizeHex(target.value, null);
+    if (!hex) return;
+    pal[key] = hex;
+    const colorInput = granularColorList.querySelector(`input[data-color-key="${key}"]`);
+    if (colorInput) colorInput.value = hex;
+    applyPaletteCssVarsOnly();
+    scheduleAutoSave();
+  }
+});
+
+function applyPaletteCssVarsOnly() {
+  const root = document.documentElement;
+  const pal = getActiveModePalette();
+  const [pr, pg, pb] = hexToRgb(pal.primary);
+  const headerIsLight = relativeLuminance(pal.headerBg) > 0.45;
+
+  root.style.setProperty("--accent", pal.primary);
+  root.style.setProperty("--accent-ink", pickReadableInk(pal.primary));
+  root.style.setProperty("--accent-tint", `rgba(${pr}, ${pg}, ${pb}, ${state.themeMode === "dark" ? 0.22 : 0.12})`);
+  root.style.setProperty("--focus-ring", `rgba(${pr}, ${pg}, ${pb}, 0.30)`);
+  root.style.setProperty("--header-bg", pal.headerBg);
+  root.style.setProperty("--header-text", pal.headerText);
+  root.style.setProperty("--header-sub", headerIsLight ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.8)");
+  root.style.setProperty("--header-control-bg", headerIsLight ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.13)");
+  root.style.setProperty("--header-control-border", headerIsLight ? "rgba(15, 23, 42, 0.22)" : "rgba(255, 255, 255, 0.28)");
+  root.style.setProperty("--table-header-bg", pal.tableHeaderBg);
+  root.style.setProperty("--table-header-text", pal.tableHeaderText);
+  root.style.setProperty("--bg-canvas", pal.canvasBg);
+  root.style.setProperty("--bg-surface", pal.surfaceBg);
+  root.style.setProperty("--bg-elevated", pal.surfaceBg);
+  root.style.setProperty("--border-strong", pal.borderColor);
+  root.style.setProperty("--ink-primary", pal.textPrimary);
+  root.style.setProperty("--ink-muted", pal.textMuted);
+  root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
+  root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
+  root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
+  root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
+  root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
+  root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
+  root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
+  root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
+  root.style.setProperty("--st-open-bg", pal.statusOpenBg);
+  root.style.setProperty("--st-open-ink", pal.statusOpenInk);
+}
 
 // Settings -> User & File
 document.getElementById("settingsSaveUserBtn").addEventListener("click", async () => {
@@ -1586,7 +2333,7 @@ document.getElementById("settingsReleaseLockBtn").addEventListener("click", () =
   releaseLock();
 });
 
-// Settings -> Shared Folder Paths (saved inside shared JSON!) & Folder Scanner
+// Settings -> Shared Folder Paths & Folder Scanner
 const subBaseInput = document.getElementById("subBaseInput");
 const rfiBaseInput = document.getElementById("rfiBaseInput");
 
@@ -1738,8 +2485,8 @@ document.querySelectorAll('input[name="exportFormat"]').forEach(r => {
   r.addEventListener("change", () => {
     const isPdf = document.querySelector('input[name="exportFormat"]:checked').value === "pdf";
     document.getElementById("exportHintBox").innerHTML = isPdf
-      ? 'Fits onto <strong>8.5" &times; 11" Landscape</strong> with Project Name header, KPI summary strip, 5-tier row colors, and Submittals &amp; RFIs starting on their own pages.'
-      : 'Creates a styled <strong>.xlsx workbook</strong> with live KPI &amp; Days Left formulas, real Excel dates, leading-zero preservation, dropdown validations, conditional formatting, and dynamic row heights.';
+      ? 'Exports <strong>8.5" &times; 11" Landscape</strong> using your custom project colors, stronger title banner, status summary strip, and active Clean/Classic row shading.'
+      : 'Creates a styled <strong>.xlsx workbook</strong> using your custom project palette, live KPI &amp; Days Left formulas, real Excel dates, dropdown validations, and conditional formatting.';
   });
 });
 
@@ -1751,9 +2498,24 @@ document.getElementById("runExportBtn").addEventListener("click", async () => {
     : "all";
   closeExport();
   if (format === "pdf") {
-    exportPdfLandscape({ data: state.data, activeTab: state.activeTab, scope, rowScope, getExportRows, showToast });
+    exportPdfLandscape({
+      data: state.data,
+      activeTab: state.activeTab,
+      scope,
+      rowScope,
+      rowStyle: state.rowStyle,
+      getExportRows,
+      showToast,
+    });
   } else {
-    await exportExcelWorkbook({ data: state.data, userName: state.userName, scope, rowScope, getExportRows, showToast });
+    await exportExcelWorkbook({
+      data: state.data,
+      userName: state.userName,
+      scope,
+      rowScope,
+      getExportRows,
+      showToast,
+    });
   }
 });
 
@@ -1763,28 +2525,39 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
     ? document.querySelector('input[name="exportRowScope"]:checked').value
     : "all";
   closeExport();
-  exportViaBrowserPrint({ data: state.data, scope, rowScope, getExportRows });
+  exportViaBrowserPrint({
+    data: state.data,
+    scope,
+    rowScope,
+    rowStyle: state.rowStyle,
+    getExportRows,
+  });
 });
 
 // Status Strip Click Filtering
 document.querySelectorAll(".status-chip").forEach(chip => {
   chip.addEventListener("click", () => {
     const k = chip.dataset.kpi;
-    if (k === "total") state.kpiFilter = "";
-    else state.kpiFilter = (state.kpiFilter === k) ? "" : k;
+    state.kpiFilter = k === "total" ? "" : (state.kpiFilter === k ? "" : k);
     renderTableOnly();
   });
 });
 
-// Tabs, View Mode & Filter Controls
+// Tabs, View Mode & Search Controls
 document.getElementById("tabSubmittals").addEventListener("click", () => {
   state.activeTab = "submittals";
   state.sort = { key: null, dir: 1 };
+  state.columnFilters = {};
+  clearBulkSelection();
+  closeColFilterPopover();
   renderTableOnly();
 });
 document.getElementById("tabRfis").addEventListener("click", () => {
   state.activeTab = "rfis";
   state.sort = { key: null, dir: 1 };
+  state.columnFilters = {};
+  clearBulkSelection();
+  closeColFilterPopover();
   renderTableOnly();
 });
 document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
@@ -1793,6 +2566,7 @@ document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
     if (!nextView || nextView === state.viewMode) return;
     state.viewMode = nextView;
     safeLocalSet("log_view_mode", state.viewMode);
+    closeColFilterPopover();
     renderTableOnly();
   });
 });
@@ -1805,22 +2579,12 @@ document.getElementById("searchInput").addEventListener("input", e => {
   state.search = e.target.value;
   renderTableOnly();
 });
-document.getElementById("disciplineFilter").addEventListener("change", e => {
-  state.disciplineFilter = e.target.value;
-  renderTableOnly();
-});
-document.getElementById("bicFilter").addEventListener("change", e => {
-  state.bicFilter = e.target.value;
-  renderTableOnly();
-});
 document.getElementById("clearFiltersBtn").addEventListener("click", () => {
   state.kpiFilter = "";
   state.search = "";
-  state.disciplineFilter = "";
-  state.bicFilter = "";
+  state.columnFilters = {};
   document.getElementById("searchInput").value = "";
-  document.getElementById("disciplineFilter").value = "";
-  document.getElementById("bicFilter").value = "";
+  closeColFilterPopover();
   renderTableOnly();
 });
 
@@ -1841,37 +2605,142 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   };
   state.data[state.activeTab].push(newRow);
   if (hasActiveFilters()) {
-    state.kpiFilter = ""; state.search = ""; state.disciplineFilter = ""; state.bicFilter = "";
+    state.kpiFilter = ""; state.search = ""; state.columnFilters = {};
     document.getElementById("searchInput").value = "";
-    document.getElementById("disciplineFilter").value = "";
-    document.getElementById("bicFilter").value = "";
   }
   renderTableOnly();
   scheduleAutoSave();
   if (state.viewMode === "cards") {
     openEditItemModal(newRow.id);
   } else {
-    const firstInput = document.querySelector(`tr[data-id="${newRow.id}"] input`);
+    const firstInput = document.querySelector(`tr[data-id="${newRow.id}"] input.cell-input`);
     if (firstInput) firstInput.focus();
   }
 });
 
-// Table Delegation: Sort, Inline Edits (preserving Tab focus!), Row Actions
+// Table Delegation: Sort, Excel Header Filter, Row Checkboxes, Drag/Shift/Ctrl Cell Selection, Inline Edits
 const tableContainer = document.getElementById("tableContainer");
 
 tableContainer.addEventListener("click", e => {
-  const th = e.target.closest("th[data-sort]");
-  if (th) {
-    const key = th.dataset.sort;
+  const filterBtn = e.target.closest("button[data-filter-col]");
+  if (filterBtn) {
+    e.stopPropagation();
+    const colKey = filterBtn.dataset.filterCol;
+    if (colFilterPopover.classList.contains("open") && state.activeFilterCol === colKey) {
+      closeColFilterPopover();
+    } else {
+      openColFilterPopover(colKey, filterBtn);
+    }
+    return;
+  }
+
+  const sortBtn = e.target.closest("button[data-sort]");
+  if (sortBtn) {
+    const key = sortBtn.dataset.sort;
     if (state.sort.key === key) state.sort.dir *= -1;
     else state.sort = { key, dir: 1 };
     renderTableOnly();
     return;
   }
 
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  handleRowAction(btn.dataset.action, btn.dataset.id);
+  const rowCheck = e.target.closest("input.row-check[data-row-id]");
+  if (rowCheck) {
+    const rowId = rowCheck.dataset.rowId;
+    const rowIndex = parseInt(rowCheck.dataset.rowIndex, 10);
+    const visible = getFilteredRows(state.activeTab);
+
+    if (e.shiftKey && state.lastRowCheckIndex !== null) {
+      const lo = Math.min(state.lastRowCheckIndex, rowIndex);
+      const hi = Math.max(state.lastRowCheckIndex, rowIndex);
+      for (let i = lo; i <= hi; i++) {
+        if (visible[i]) state.selectedRowIds.add(visible[i].id);
+      }
+    } else if (rowCheck.checked) {
+      state.selectedRowIds.add(rowId);
+    } else {
+      state.selectedRowIds.delete(rowId);
+    }
+    state.lastRowCheckIndex = rowIndex;
+    updateSelectionVisuals();
+    return;
+  }
+
+  const actionBtn = e.target.closest("button[data-action]");
+  if (actionBtn) {
+    handleRowAction(actionBtn.dataset.action, actionBtn.dataset.id);
+  }
+});
+
+// Excel-Style Shift/Ctrl Click & Drag Cell Selection
+tableContainer.addEventListener("mousedown", e => {
+  if (e.button !== 0 || state.mode !== "editing") return;
+  const td = e.target.closest("tbody td[data-col-key]");
+  if (!td) return;
+  const colKey = td.dataset.colKey;
+  const col = getVisibleColumns(state.activeTab).find(c => c.key === colKey);
+  if (!col || col.type === "computed") return;
+
+  const cellInfo = {
+    rowId: td.dataset.rowId,
+    colKey,
+    rowIndex: parseInt(td.dataset.rowIndex, 10),
+    colIndex: parseInt(td.dataset.colIndex, 10),
+  };
+
+  if (e.shiftKey && state.selectionAnchor) {
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    selectCellRange(state.selectionAnchor, cellInfo);
+    updateSelectionVisuals();
+    return;
+  }
+
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const mapKey = `${cellInfo.rowId}::${cellInfo.colKey}`;
+    if (state.selectedCells.has(mapKey)) state.selectedCells.delete(mapKey);
+    else state.selectedCells.set(mapKey, cellInfo);
+    state.selectionAnchor = cellInfo;
+    updateSelectionVisuals();
+    return;
+  }
+
+  // Plain mousedown: anchor here and enable drag-select if pointer crosses into another cell
+  state.selectionAnchor = cellInfo;
+  state.isDraggingCells = true;
+  state.dragMoved = false;
+  if (state.selectedCells.size >= 2) {
+    state.selectedCells.clear();
+    updateSelectionVisuals();
+  }
+});
+
+tableContainer.addEventListener("mouseover", e => {
+  if (!state.isDraggingCells || !state.selectionAnchor) return;
+  const td = e.target.closest("tbody td[data-col-key]");
+  if (!td) return;
+  const rowIndex = parseInt(td.dataset.rowIndex, 10);
+  const colIndex = parseInt(td.dataset.colIndex, 10);
+  if (rowIndex === state.selectionAnchor.rowIndex && colIndex === state.selectionAnchor.colIndex && !state.dragMoved) {
+    return;
+  }
+  state.dragMoved = true;
+  tableContainer.classList.add("selecting");
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  selectCellRange(state.selectionAnchor, {
+    rowId: td.dataset.rowId,
+    colKey: td.dataset.colKey,
+    rowIndex,
+    colIndex,
+  });
+  updateSelectionVisuals();
+});
+
+window.addEventListener("mouseup", () => {
+  if (!state.isDraggingCells) return;
+  state.isDraggingCells = false;
+  tableContainer.classList.remove("selecting");
 });
 
 tableContainer.addEventListener("input", e => {
@@ -1906,11 +2775,8 @@ tableContainer.addEventListener("change", e => {
     row.ballInCourt = "Closed";
   }
 
-  if (hasActiveFilters() || state.sort.key) {
-    renderTableOnly();
-  } else {
-    updateRowInPlace(row);
-  }
+  if (hasActiveFilters() || state.sort.key) renderTableOnly();
+  else updateRowInPlace(row);
   scheduleAutoSave();
 });
 
@@ -1946,6 +2812,7 @@ function handleRowAction(action, id) {
   } else if (action === "delete") {
     const removed = list.splice(idx, 1)[0];
     const savedTab = state.activeTab;
+    state.selectedRowIds.delete(id);
     renderTableOnly();
     scheduleAutoSave();
     showToast(`Deleted ${removed.submittalNo || removed.rfiNo || "item"}.`, {
@@ -1959,8 +2826,8 @@ function handleRowAction(action, id) {
 }
 
 // Cards Actions & Copy Path
-function copyTextToClipboard(text) {
-  const done = () => showToast(`Copied path: ${text}`);
+function copyTextToClipboard(text, toastPrefix = "Copied path: ") {
+  const done = () => showToast(`${toastPrefix}${text}`);
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyText(text, done));
   } else {
@@ -2111,7 +2978,7 @@ window.addEventListener("drop", e => {
   }
 });
 
-// Inspector Drawer & Keyboard Shortcuts
+// Inspector Drawer & Keyboard Shortcuts (Escape, Ctrl+D Fill Down, Delete Clear, Ctrl+C Copy, Enter Reconnect)
 const closeDrawer = () => document.getElementById("inspectorBackdrop").classList.remove("open");
 document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
 document.getElementById("inspectorBackdrop").addEventListener("click", e => {
@@ -2119,20 +2986,51 @@ document.getElementById("inspectorBackdrop").addEventListener("click", e => {
 });
 
 document.addEventListener("keydown", e => {
+  const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+
   if (e.key === "Escape") {
     closeDrawer();
     closeAllPopovers();
     closeExport();
     closeSettingsModal();
     closeEditItemModal();
+    closeBulkEditModal();
+    if (state.selectedCells.size > 0 || state.selectedRowIds.size > 0) clearBulkSelection();
     if (state.mode !== "disconnected") closeConnectModal();
-  } else if (
+    return;
+  }
+
+  if (
     e.key === "Enter" &&
     state.mode === "reconnect_ready" &&
     state.storedFileHandle &&
     document.activeElement === document.body
   ) {
     connectToFileHandle(state.storedFileHandle);
+    return;
+  }
+
+  if (state.mode === "editing" && state.viewMode === "table" && state.selectedCells.size >= 2 && !isTyping) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      fillDownSelectedCells();
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      applyValueToSelectedCells("");
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+      e.preventDefault();
+      const rows = getFilteredRows(state.activeTab);
+      const cols = getVisibleColumns(state.activeTab);
+      const entries = Array.from(state.selectedCells.values());
+      const rIndices = [...new Set(entries.map(x => x.rowIndex))].sort((a, b) => a - b);
+      const cIndices = [...new Set(entries.map(x => x.colIndex))].sort((a, b) => a - b);
+      const tsv = rIndices.map(ri => cIndices.map(ci => {
+        const r = rows[ri];
+        const c = cols[ci];
+        return (r && c && state.selectedCells.has(`${r.id}::${c.key}`)) ? String(r[c.key] ?? "").replace(/\t|\r?\n/g, " ") : "";
+      }).join("\t")).join("\n");
+      copyTextToClipboard(tsv, `Copied ${entries.length} selected cells to clipboard. `);
+    }
   }
 });
 
@@ -2164,7 +3062,7 @@ window.addEventListener("beforeunload", e => {
 // =======================================================================
 window.addEventListener("DOMContentLoaded", async () => {
   initPresenceChannel();
-  applyThemeAndScheme();
+  applyThemeAndPalette();
 
   state.userName = await loadPersistedUserName();
   state.storedFileHandle = await loadHandle(storageScope, "sharedJson");
@@ -2172,7 +3070,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   state.storedSubDirHandle = await loadHandle(storageScope, "submittalsDir");
   state.storedRfiDirHandle = await loadHandle(storageScope, "rfisDir");
 
-  // Returning user with saved initials + saved shared JSON file: never bother with startup popup
   if (hasFsApi && state.userName && state.storedFileHandle) {
     let perm = "prompt";
     try {
@@ -2187,7 +3084,6 @@ window.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    // Browser restarted — Chromium requires 1 click; show slim reconnect bar instead of full modal
     state.mode = "reconnect_ready";
     renderAll();
     return;

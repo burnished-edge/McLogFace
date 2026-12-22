@@ -1,78 +1,76 @@
 /* =======================================================================
-   Design Tokens — Light Mode (Default), Dark Mode, and 5 Project Schemes
+   Design Tokens — High-Hierarchy Defaults Driven Dynamically by project.palette
    ======================================================================= */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Warm architectural paper surfaces */
-  --bg-canvas: #F6F6F3;
+  /* Granular Customizable Tokens (overridden dynamically by project.palette) */
+  --accent: #1B4D89;
+  --accent-hover: #143A68;
+  --accent-ink: #FFFFFF;
+  --accent-tint: rgba(27, 77, 137, 0.11);
+  --focus-ring: rgba(27, 77, 137, 0.28);
+
+  --header-bg: #13294B;
+  --header-text: #FFFFFF;
+  --header-sub: rgba(255, 255, 255, 0.8);
+  --header-control-bg: rgba(255, 255, 255, 0.12);
+  --header-control-border: rgba(255, 255, 255, 0.26);
+
+  --table-header-bg: #243B53;
+  --table-header-text: #FFFFFF;
+
+  --bg-canvas: #E5E8EE;
   --bg-surface: #FFFFFF;
   --bg-elevated: #FFFFFF;
-  --bg-subtle: #F0F0EC;
-  --bg-hover: #EAEAE4;
-  --bg-zebra: #FAF9F7;
-  --bg-table-head: #F3F3EF;
-  --ink-table-head: #27272A;
+  --bg-subtle: #F1F4F8;
+  --bg-hover: #E6ECF4;
+  --bg-zebra: #F8FAFC;
 
-  --border-hairline: #E6E5E0;
-  --border-strong: #D2D0C8;
-  --border-subtle-grid: #ECEBE6;
+  --border-hairline: #D4DBE4;
+  --border-strong: #B6C0CE;
 
-  --ink-primary: #141413;
-  --ink-secondary: #484742;
-  --ink-muted: #6C6B64;
-  --ink-inverse: #FFFFFF;
+  --ink-primary: #0F172A;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
 
-  /* Default Scheme: Studio Graphite */
-  --accent: #18181B;
-  --accent-hover: #2E2E33;
-  --accent-ink: #FFFFFF;
-  --accent-tint: #F1F1EE;
-  --accent-border: #C8C7C0;
-  --focus-ring: rgba(24, 24, 27, 0.24);
+  /* 5-Tier Status Tokens (individually customizable in Settings) */
+  --st-complete-bg: #D7F3E0;
+  --st-complete-ink: #115129;
 
-  /* Semantic Status Tokens (Light — WCAG AA+) */
-  --st-complete-bg: #E7F5EC;
-  --st-complete-ink: #14532D;
-  --st-complete-dot: #16A34A;
+  --st-overdue-bg: #FCDADA;
+  --st-overdue-ink: #8A1414;
 
-  --st-overdue-bg: #FDECEC;
-  --st-overdue-ink: #881313;
-  --st-overdue-dot: #DC2626;
+  --st-soon-bg: #FDECC4;
+  --st-soon-ink: #7A4206;
 
-  --st-soon-bg: #FEF5DF;
-  --st-soon-ink: #7C4408;
-  --st-soon-dot: #D97706;
+  --st-progress-bg: #D8E9FC;
+  --st-progress-ink: #163F7A;
 
-  --st-progress-bg: #EBF2FC;
-  --st-progress-ink: #1E3A6E;
-  --st-progress-dot: #2563EB;
+  --st-open-bg: #E8ECF1;
+  --st-open-ink: #2C3A4B;
 
-  --st-open-bg: #F0F0EC;
-  --st-open-ink: #3F3F3A;
-  --st-open-dot: #78776F;
-
-  --warn-bg: #FEF7E4;
-  --warn-border: #E2B857;
+  /* System Banner & File Stage Tokens */
+  --warn-bg: #FEF6E0;
+  --warn-border: #D99B26;
   --warn-ink: #6B3F05;
-  --err-bg: #FDF0F0;
-  --err-border: #E5A0A0;
-  --err-ink: #881313;
-  --ok-bg: #EBF7EF;
-  --ok-border: #96CFA8;
-  --ok-ink: #14532D;
+  --err-bg: #FDECEC;
+  --err-border: #DC2626;
+  --err-ink: #8A1414;
+  --ok-bg: #E6F7EC;
+  --ok-border: #16A34A;
+  --ok-ink: #115129;
 
-  /* Stage Tag Tokens (Light) */
-  --tag-rec-bg: #ECECE7;      --tag-rec-ink: #33332E;
-  --tag-done-bg: #E8EAEF;     --tag-done-ink: #3B4252;
-  --tag-work-bg: #E7F0FA;     --tag-work-ink: #1E3A6E;
-  --tag-cons-bg: #F1ECFA;     --tag-cons-ink: #4C1D95;
-  --tag-sub-bg: #FDF3DA;      --tag-sub-ink: #78350F;
-  --tag-ret-bg: #E5F5EB;      --tag-ret-ink: #14532D;
+  --tag-rec-bg: #E5E8EE;  --tag-rec-ink: #2C3A4B;
+  --tag-done-bg: #E2E7EE; --tag-done-ink: #334155;
+  --tag-work-bg: #DBEAFE; --tag-work-ink: #1E3A8A;
+  --tag-cons-bg: #EDE9FE; --tag-cons-ink: #4C1D95;
+  --tag-sub-bg: #FEF3C7;  --tag-sub-ink: #78350F;
+  --tag-ret-bg: #DCFCE7;  --tag-ret-ink: #14532D;
 
-  --tooltip-bg: #18181B;
-  --tooltip-ink: #FAFAFA;
+  --tooltip-bg: #0F172A;
+  --tooltip-ink: #F8FAFC;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -82,206 +80,83 @@
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
 
-  --shadow-xs: 0 1px 2px rgba(20, 20, 19, 0.04);
-  --shadow-sm: 0 2px 6px rgba(20, 20, 19, 0.06);
-  --shadow-popover: 0 12px 32px rgba(20, 20, 19, 0.14), 0 2px 6px rgba(20, 20, 19, 0.06);
-  --backdrop-scrim: rgba(20, 20, 19, 0.44);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card-hover: 0 6px 16px rgba(15, 23, 42, 0.13), 0 2px 4px rgba(15, 23, 42, 0.06);
+  --shadow-popover: 0 14px 36px rgba(15, 23, 42, 0.2), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --backdrop-scrim: rgba(15, 23, 42, 0.5);
 }
 
-/* =======================================================================
-   Project Color Schemes — Light Mode
-   ======================================================================= */
-:root[data-theme="light"][data-scheme="blueprint"] {
-  --bg-canvas: #F4F6F8;
-  --bg-subtle: #EDF1F5;
-  --bg-hover: #E3E9F0;
-  --bg-table-head: #EEF2F6;
-  --accent: #1E3A5F;
-  --accent-hover: #152B47;
-  --accent-ink: #FFFFFF;
-  --accent-tint: #EAF1F8;
-  --accent-border: #B6CBE0;
-  --focus-ring: rgba(30, 58, 95, 0.25);
-}
-
-:root[data-theme="light"][data-scheme="terracotta"] {
-  --bg-canvas: #F7F5F1;
-  --bg-subtle: #F1ECE4;
-  --bg-hover: #E9E2D7;
-  --bg-table-head: #F3EFE9;
-  --accent: #9A3412;
-  --accent-hover: #7C2D12;
-  --accent-ink: #FFFFFF;
-  --accent-tint: #FDF2EC;
-  --accent-border: #E5B9A3;
-  --focus-ring: rgba(154, 52, 18, 0.24);
-}
-
-:root[data-theme="light"][data-scheme="forest"] {
-  --bg-canvas: #F4F6F4;
-  --bg-subtle: #ECF0EC;
-  --bg-hover: #E1E8E1;
-  --bg-table-head: #EEF2EE;
-  --accent: #1B4332;
-  --accent-hover: #133124;
-  --accent-ink: #FFFFFF;
-  --accent-tint: #EBF4EE;
-  --accent-border: #B4D1BF;
-  --focus-ring: rgba(27, 67, 50, 0.24);
-}
-
-:root[data-theme="light"][data-scheme="slate"] {
-  --bg-canvas: #F5F5F8;
-  --bg-subtle: #EEEEF4;
-  --bg-hover: #E4E4EE;
-  --bg-table-head: #EFEFF5;
-  --accent: #312E81;
-  --accent-hover: #242164;
-  --accent-ink: #FFFFFF;
-  --accent-tint: #EEF0FA;
-  --accent-border: #C1C3E6;
-  --focus-ring: rgba(49, 46, 129, 0.24);
-}
-
-/* =======================================================================
-   Dark Mode — Calibrated High-Contrast Charcoal Surfaces
-   ======================================================================= */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #111110;
-  --bg-surface: #181817;
-  --bg-elevated: #20201E;
-  --bg-subtle: #222220;
-  --bg-hover: #2A2A27;
-  --bg-zebra: #1B1B19;
-  --bg-table-head: #1E1E1C;
-  --ink-table-head: #E4E4E0;
-
-  --border-hairline: #2A2A27;
-  --border-strong: #3A3A36;
-  --border-subtle-grid: #252522;
-
-  --ink-primary: #F2F2EE;
-  --ink-secondary: #BEBEB7;
-  --ink-muted: #93928A;
-  --ink-inverse: #111110;
-
-  /* Default Scheme (Dark): Studio Graphite */
-  --accent: #EAEAE4;
-  --accent-hover: #FFFFFF;
-  --accent-ink: #111110;
-  --accent-tint: #282825;
-  --accent-border: #4A4A44;
-  --focus-ring: rgba(234, 234, 228, 0.32);
-
-  /* Semantic Status Tokens (Dark — WCAG AA+) */
-  --st-complete-bg: #142B1E;
-  --st-complete-ink: #86EFAC;
-  --st-complete-dot: #22C55E;
-
-  --st-overdue-bg: #321617;
-  --st-overdue-ink: #FCA5A5;
-  --st-overdue-dot: #EF4444;
-
-  --st-soon-bg: #302411;
-  --st-soon-ink: #FCD34D;
-  --st-soon-dot: #F59E0B;
-
-  --st-progress-bg: #16243A;
-  --st-progress-ink: #93C5FD;
-  --st-progress-dot: #60A5FA;
-
-  --st-open-bg: #242422;
-  --st-open-ink: #D4D4CE;
-  --st-open-dot: #8F8E86;
-
-  --warn-bg: #2E2210;
-  --warn-border: #7A5416;
-  --warn-ink: #FDE68A;
-  --err-bg: #331617;
-  --err-border: #8B2B2D;
-  --err-ink: #FECACA;
-  --ok-bg: #132A1D;
-  --ok-border: #276942;
-  --ok-ink: #BBF7D0;
-
-  /* Stage Tag Tokens (Dark) */
-  --tag-rec-bg: #2A2A27;      --tag-rec-ink: #D4D4CE;
-  --tag-done-bg: #262A32;     --tag-done-ink: #CBD5E1;
-  --tag-work-bg: #182942;     --tag-work-ink: #93C5FD;
-  --tag-cons-bg: #281E3E;     --tag-cons-ink: #D8B4FE;
-  --tag-sub-bg: #332612;      --tag-sub-ink: #FCD34D;
-  --tag-ret-bg: #142C1E;      --tag-ret-ink: #86EFAC;
-
-  --tooltip-bg: #F2F2EE;
-  --tooltip-ink: #111110;
-
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
-  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
-  --backdrop-scrim: rgba(0, 0, 0, 0.65);
-}
-
-/* =======================================================================
-   Project Color Schemes — Dark Mode
-   ======================================================================= */
-:root[data-theme="dark"][data-scheme="blueprint"] {
-  --bg-canvas: #0E1318;
-  --bg-surface: #141B22;
-  --bg-elevated: #1B242D;
-  --bg-subtle: #1A222B;
-  --bg-hover: #222D38;
-  --bg-table-head: #182028;
   --accent: #60A5FA;
   --accent-hover: #93C5FD;
   --accent-ink: #0B192C;
-  --accent-tint: #17273C;
-  --accent-border: #2C486B;
-  --focus-ring: rgba(96, 165, 250, 0.34);
-}
+  --accent-tint: rgba(96, 165, 250, 0.18);
+  --focus-ring: rgba(96, 165, 250, 0.36);
 
-:root[data-theme="dark"][data-scheme="terracotta"] {
-  --bg-canvas: #141110;
-  --bg-surface: #1C1816;
-  --bg-elevated: #241F1C;
-  --bg-subtle: #241E1B;
-  --bg-hover: #2E2723;
-  --bg-table-head: #201B19;
-  --accent: #EA7A47;
-  --accent-hover: #F59A6E;
-  --accent-ink: #1B0D06;
-  --accent-tint: #311D14;
-  --accent-border: #683621;
-  --focus-ring: rgba(234, 122, 71, 0.34);
-}
+  --header-bg: #0F172A;
+  --header-text: #F8FAFC;
+  --header-sub: rgba(248, 250, 252, 0.78);
+  --header-control-bg: rgba(255, 255, 255, 0.1);
+  --header-control-border: rgba(255, 255, 255, 0.22);
 
-:root[data-theme="dark"][data-scheme="forest"] {
-  --bg-canvas: #0F1411;
-  --bg-surface: #151C18;
-  --bg-elevated: #1C2520;
-  --bg-subtle: #1B241F;
-  --bg-hover: #232F28;
-  --bg-table-head: #19211C;
-  --accent: #52B788;
-  --accent-hover: #74C69D;
-  --accent-ink: #091E13;
-  --accent-tint: #162B20;
-  --accent-border: #2A5740;
-  --focus-ring: rgba(82, 183, 136, 0.34);
-}
+  --table-header-bg: #1E293B;
+  --table-header-text: #F1F5F9;
 
-:root[data-theme="dark"][data-scheme="slate"] {
-  --bg-canvas: #101016;
-  --bg-surface: #171720;
-  --bg-elevated: #1F1F2B;
-  --bg-subtle: #1E1E29;
-  --bg-hover: #272736;
-  --bg-table-head: #1B1B26;
-  --accent: #818CF8;
-  --accent-hover: #A5B4FC;
-  --accent-ink: #121036;
-  --accent-tint: #1E1F3A;
-  --accent-border: #3A3D75;
-  --focus-ring: rgba(129, 140, 248, 0.34);
+  --bg-canvas: #0B0E14;
+  --bg-surface: #161B22;
+  --bg-elevated: #1D232D;
+  --bg-subtle: #1D2430;
+  --bg-hover: #252E3D;
+  --bg-zebra: #1A2029;
+
+  --border-hairline: #2B3442;
+  --border-strong: #3C4759;
+
+  --ink-primary: #F1F5F9;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+
+  --st-complete-bg: #133220;
+  --st-complete-ink: #86EFAC;
+
+  --st-overdue-bg: #3B1518;
+  --st-overdue-ink: #FCA5A5;
+
+  --st-soon-bg: #38280E;
+  --st-soon-ink: #FCD34D;
+
+  --st-progress-bg: #152A47;
+  --st-progress-ink: #93C5FD;
+
+  --st-open-bg: #232934;
+  --st-open-ink: #CBD5E1;
+
+  --warn-bg: #33250D;
+  --warn-border: #8B6016;
+  --warn-ink: #FDE68A;
+  --err-bg: #381518;
+  --err-border: #992B2E;
+  --err-ink: #FECACA;
+  --ok-bg: #132F1F;
+  --ok-border: #257044;
+  --ok-ink: #BBF7D0;
+
+  --tag-rec-bg: #27303D;  --tag-rec-ink: #CBD5E1;
+  --tag-done-bg: #242C38; --tag-done-ink: #CBD5E1;
+  --tag-work-bg: #172B47; --tag-work-ink: #93C5FD;
+  --tag-cons-bg: #2A1E42; --tag-cons-ink: #D8B4FE;
+  --tag-sub-bg: #382910;  --tag-sub-ink: #FCD34D;
+  --tag-ret-bg: #143321;  --tag-ret-ink: #86EFAC;
+
+  --tooltip-bg: #F1F5F9;
+  --tooltip-ink: #0F172A;
+
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 8px 22px rgba(0, 0, 0, 0.55);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.65);
+  --backdrop-scrim: rgba(0, 0, 0, 0.68);
 }
