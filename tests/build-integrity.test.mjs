@@ -8,14 +8,14 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_PATH = path.resolve(__dirname, "../dist/Submittal_RFI_Log_Template.html");
 
-test("dist/Submittal_RFI_Log_Template.html exists and passes v3.1.0 integrity checks", () => {
+test("dist/Submittal_RFI_Log_Template.html exists and passes v3.2.0 integrity checks", () => {
   assert.ok(fs.existsSync(DIST_PATH), "Built HTML artifact must exist");
   const html = fs.readFileSync(DIST_PATH, "utf8");
 
   assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved template placeholders allowed");
   assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary or sample project terms allowed in built HTML");
 
-  // v3.1.0 architecture & UX elements
+  // v3.2.0 UI/UX & architecture elements
   assert.ok(html.includes('id="settingsModal"'), "Overall Settings modal must exist");
   assert.ok(html.includes('id="granularColorList"'), "Granular 20-color palette editor must exist");
   assert.ok(html.includes('id="generatePaletteBtn"'), "Primary-based complementary palette generator must exist");
@@ -29,6 +29,12 @@ test("dist/Submittal_RFI_Log_Template.html exists and passes v3.1.0 integrity ch
   assert.ok(html.includes('id="viewModeToggle"'), "Table/Cards view switcher must exist");
   assert.ok(html.includes('id="cardsContainer"'), "Data Cards container must exist");
   assert.ok(html.includes('id="refreshLinksBtn"'), "Manual Refresh Links button must exist");
+  assert.ok(html.includes("Proj. No."), "Compact Project Number label must exist");
+  assert.ok(html.includes('class="header-seg-group"'), "Topbar Light/Dark toggle must exist");
+  assert.ok(html.indexOf('id="themeModeGroup"') < html.indexOf('id="addRowBtn"'), "Light/Dark toggle must appear immediately left of + Add button");
+  assert.ok(html.includes('card-remarks-input'), "Directly editable Card Remarks textarea must exist");
+  assert.ok(html.includes('"Helvetica Neue", Helvetica, Arial, sans-serif'), "Clean Helvetica/Arial font stack must be set");
+  assert.ok(html.includes("#4A8FE8") && html.includes("#142F52"), "Updated default palette colors must be present");
   assert.equal(html.includes('id="disciplineFilter"'), false, "Standalone Discipline dropdown should be replaced by Excel column filters");
   assert.equal(html.includes('id="bicFilter"'), false, "Standalone Ball in Court dropdown should be replaced by Excel column filters");
   assert.ok(html.includes("prefers-reduced-motion"), "Reduced-motion accessibility rule must exist");

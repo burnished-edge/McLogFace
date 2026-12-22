@@ -20,25 +20,25 @@ To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_
 
 ---
 
-## Key Features (`v3.1.0`)
+## Key Features (`v3.2.0`)
 
-- **Strong Visual Hierarchy & Granular 20-Color Customizer:**
-  - Bold title header banner, high-contrast canvas-to-card separation, prominent Data Card status header bands (or optional Full Card Color tint), and restrained inline remarks notes.
-  - **Light & Dark Mode** (defaults to Light, persisted per-user in `localStorage`).
+- **Refined Visual Hierarchy, Typography & Granular 20-Color Customizer:**
+  - Clean Helvetica/Arial typography, bold title header banner with labeled `Proj. No.` field, upper-right Light/Dark toggle right next to `+ Add`, high-contrast canvas-to-card separation, and full body-size (`14px`) bottom status legend.
   - **20 Customizable Colors** (Brand & Headers, Surfaces & Text, and all 5 Status Fill/Text pairs) saved in `DO_NOT_DELETE_Log_Data.json` (`project.palette`) with a **Primary Accent → Auto-Generate Complementary Palette** workflow plus per-color picker popouts and `#HEX` inputs.
-- **Excel-Style Column Header Checkbox Filters:**
+- **Halftoned Closed Items & Positive Multi-Select Status Filtering:**
+  - Completed (closed) items are subtly halftoned and desaturated in both Table and Cards views (snapping to full clarity on hover/focus) so open and urgent items stand out immediately.
+  - Status pills (`All`, `Overdue`, `Due Soon`, `In Progress`, `Open`, `Complete`) feature matching `1px` text-colored borders and support positive multi-select toggling of any status combination.
+- **Excel-Style Column Header Checkbox Filters & Bulk Editing:**
   - Every table column header includes a filter funnel popover with quick sort, value search, `(Select All)`, `(Blanks)`, and per-value counts (accessible from Cards view too via `Filter Columns…`).
-- **Excel-Style Bulk Selection & Bulk Editing:**
-  - Select multiple cells via **click-and-drag**, **`Shift+Click`** range selection, or **`Ctrl/Cmd+Click`** toggles, or select whole rows via the sticky checkbox gutter.
-  - Floating Bulk Edit Bar supports single-column inline updates, **`Ctrl+D` Fill Down**, **`Delete` Clear Cells**, **`Ctrl+C` TSV Copy**, multi-row **Bulk Edit Fields**, and **Bulk Delete** — all with **1-click Undo**.
+  - Select multiple cells via **click-and-drag**, **`Shift+Click`** range selection, or **`Ctrl/Cmd+Click`** toggles, or select whole rows via the sticky checkbox gutter. Floating Bulk Edit Bar supports inline single-column edits, **`Ctrl+D` Fill Down**, **`Delete` Clear Cells**, **`Ctrl+C` TSV Copy**, multi-row **Bulk Edit Fields**, and **Bulk Delete** — all with **1-click Undo**.
+- **Integrated Data Cards with Inline Editable Remarks & Smart Folder Scanner:**
+  - Edit item **Remarks** directly inside any Data Card without opening a modal.
+  - Shared Windows/UNC folder paths (`project.paths`) live in the shared JSON. `Connect Project Root…` searches up to 3 levels deep for `Submittals`/`RFIs` folders (or scans the chosen folder directly for both if flat/combined), alongside separate folder pickers and automatic + manual `Refresh Links`.
 - **Frictionless Startup & Shared JSON Locking:**
   - Returning users skip the full Connect modal (silent auto-reconnect when permission is granted, or a slim one-click/`Enter` reconnect bar after browser restart).
   - 15s heartbeat / 60s stale timeout, `pagehide`/`beforeunload` best-effort unlock, same-user reclaim with `BroadcastChannel` multi-tab guard, revision conflict guard, and serialized unlock queue.
-- **Integrated Data Cards & Smart Folder Link Scanner:**
-  - Shared Windows/UNC folder paths (`project.paths`) live in the shared JSON.
-  - `Connect Project Root…` searches up to 3 levels deep for `Submittals`/`RFIs` folders (or scans the chosen folder directly for both if flat/combined), alongside separate `Submittals Folder…` and `RFIs Folder…` buttons and automatic + manual `Refresh Links`.
 - **Palette-Synced PDF & Excel Exports:**
-  - Landscape PDF, offline Print, and styled `.xlsx` exports all dynamically adopt your project's custom colors, title hierarchy, status strip, and active Clean/Classic row shading.
+  - Landscape PDF, offline Print, and styled `.xlsx` exports dynamically adopt your project's custom colors, title hierarchy, status strip borders, muted closed items, and active Clean/Classic row shading.
 
 ---
 

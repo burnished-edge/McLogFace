@@ -53,3 +53,27 @@ export function countActiveColumnFilters(columnFilters) {
   if (!columnFilters || typeof columnFilters !== "object") return 0;
   return Object.values(columnFilters).filter(v => v instanceof Set).length;
 }
+
+export const ALL_STATUS_KEYS = ["overdue", "soon", "progress", "open", "complete"];
+
+export function isAllStatusesSelected(activeStatuses) {
+  if (!(activeStatuses instanceof Set)) return true;
+  return ALL_STATUS_KEYS.every(k => activeStatuses.has(k));
+}
+
+export function toggleStatusSelection(activeStatuses, clickedKey) {
+  const next = activeStatuses instanceof Set ? new Set(activeStatuses) : new Set(ALL_STATUS_KEYS);
+  if (clickedKey === "total") {
+    return isAllStatusesSelected(next) ? new Set() : new Set(ALL_STATUS_KEYS);
+  }
+  if (!ALL_STATUS_KEYS.includes(clickedKey)) return next;
+  if (next.has(clickedKey)) next.delete(clickedKey);
+  else next.add(clickedKey);
+  return next;
+}
+
+export function applyStatusFilter(rows, activeStatuses, getStatusFn) {
+  if (isAllStatusesSelected(activeStatuses)) return rows;
+  if (activeStatuses.size === 0) return [];
+  return rows.filter(row => activeStatuses.has(getStatusFn(row)));
+}

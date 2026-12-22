@@ -6,22 +6,22 @@
   color-scheme: light;
 
   /* Granular Customizable Tokens (overridden dynamically by project.palette) */
-  --accent: #1B4D89;
-  --accent-hover: #143A68;
+  --accent: #4A8FE8;
+  --accent-hover: #3577CF;
   --accent-ink: #FFFFFF;
-  --accent-tint: rgba(27, 77, 137, 0.11);
-  --focus-ring: rgba(27, 77, 137, 0.28);
+  --accent-tint: rgba(74, 143, 232, 0.12);
+  --focus-ring: rgba(74, 143, 232, 0.30);
 
-  --header-bg: #13294B;
+  --header-bg: #142F52;
   --header-text: #FFFFFF;
-  --header-sub: rgba(255, 255, 255, 0.8);
+  --header-sub: rgba(255, 255, 255, 0.82);
   --header-control-bg: rgba(255, 255, 255, 0.12);
   --header-control-border: rgba(255, 255, 255, 0.26);
 
-  --table-header-bg: #243B53;
+  --table-header-bg: #243E61;
   --table-header-text: #FFFFFF;
 
-  --bg-canvas: #E5E8EE;
+  --bg-canvas: #E4E8EC;
   --bg-surface: #FFFFFF;
   --bg-elevated: #FFFFFF;
   --bg-subtle: #F1F4F8;
@@ -29,11 +29,11 @@
   --bg-zebra: #F8FAFC;
 
   --border-hairline: #D4DBE4;
-  --border-strong: #B6C0CE;
+  --border-strong: #C0C8D3;
 
   --ink-primary: #0F172A;
   --ink-secondary: #334155;
-  --ink-muted: #475569;
+  --ink-muted: #495769;
 
   /* 5-Tier Status Tokens (individually customizable in Settings) */
   --st-complete-bg: #D7F3E0;
@@ -77,7 +77,7 @@
   --radius-md: 8px;
   --radius-lg: 10px;
 
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
 
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
@@ -90,19 +90,19 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --accent: #60A5FA;
-  --accent-hover: #93C5FD;
+  --accent: #5EA0F0;
+  --accent-hover: #83B8F7;
   --accent-ink: #0B192C;
-  --accent-tint: rgba(96, 165, 250, 0.18);
-  --focus-ring: rgba(96, 165, 250, 0.36);
+  --accent-tint: rgba(94, 160, 240, 0.2);
+  --focus-ring: rgba(94, 160, 240, 0.36);
 
-  --header-bg: #0F172A;
+  --header-bg: #0E1F38;
   --header-text: #F8FAFC;
   --header-sub: rgba(248, 250, 252, 0.78);
   --header-control-bg: rgba(255, 255, 255, 0.1);
   --header-control-border: rgba(255, 255, 255, 0.22);
 
-  --table-header-bg: #1E293B;
+  --table-header-bg: #1A304E;
   --table-header-text: #F1F5F9;
 
   --bg-canvas: #0B0E14;

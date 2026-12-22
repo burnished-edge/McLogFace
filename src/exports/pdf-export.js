@@ -58,7 +58,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.2);
-    const rightMeta = `${projNum ? `Project #${projNum}   |   ` : ""}As of ${todayStr}${rowScope === "filtered" && tab === activeTab ? "   (Filtered)" : ""}`;
+    const rightMeta = `${projNum ? `Proj. No. ${projNum}   |   ` : ""}As of ${todayStr}${rowScope === "filtered" && tab === activeTab ? "   (Filtered)" : ""}`;
     doc.text(rightMeta, 10.52, 0.56, { align: "right" });
 
     // Slim Status Summary Strip matching UI status chips
@@ -75,8 +75,8 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
     chipDefs.forEach((k, i) => {
       const x = 0.35 + i * (chipW + gap);
       doc.setFillColor(...k.bg);
-      doc.setDrawColor(...borderRgb);
-      doc.setLineWidth(0.006);
+      doc.setDrawColor(...(i === 0 ? borderRgb : k.ink));
+      doc.setLineWidth(0.008);
       doc.roundedRect(x, 0.80, chipW, 0.30, 0.03, 0.03, "FD");
       doc.setTextColor(...k.ink);
       doc.setFont("helvetica", "bold");
@@ -173,8 +173,9 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
             cellData.cell.styles.textColor = c.ink;
           } else {
             // Clean View: crisp white/zebra rows + high-contrast status fill on Days Left & Item #
+            // Closed (complete) rows use muted body ink so open & urgent items stand out
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
-            cellData.cell.styles.textColor = textPrimaryRgb;
+            cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
             if (cellData.column.index === daysColIdx || cellData.column.index === 0) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
@@ -195,7 +196,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
     doc.setFontSize(7);
     doc.setTextColor(...textMutedRgb);
     doc.text(
-      `${projName}${projNum ? ` (#${projNum})` : ""}  ·  Priority: Complete > Overdue > Due Soon (<=3d) > In Progress > Open`,
+      `${projName}${projNum ? ` (Proj. No. ${projNum})` : ""}  ·  Priority: Complete > Overdue > Due Soon (<=3d) > In Progress > Open`,
       0.35,
       8.32
     );
@@ -231,7 +232,7 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
       const st = computeRowStatus(r);
       const c = getPdfStatusStyle(pal, st);
       const rowBg = rowStyle === "classic" ? c.hexBg : (rIdx % 2 === 1 ? "#F8FAFC" : "#FFFFFF");
-      const rowFg = rowStyle === "classic" ? c.hexInk : pal.textPrimary;
+      const rowFg = rowStyle === "classic" ? c.hexInk : (st === "complete" ? pal.textMuted : pal.textPrimary);
 
       const tds = cols.map((col, idx) => {
         const val = col.type === "computed" ? formatDaysLeft(computeDaysLeft(r)) : (r[col.key] || "");
@@ -241,22 +242,22 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};">${escapeHtml(val)}</td>`;
       }).join("");
-      return `<tr>${tds}</tr>`;
+      return `<tr${st === "complete" ? ' style="opacity:0.7;"' : ""}>${tds}</tr>`;
     }).join("");
 
     return `
       <div class="print-section">
         <div class="print-banner" style="background:${pal.headerBg};color:${pal.headerText};">
           <h1>${escapeHtml(projName)} — ${isSub ? "Submittal Log" : "RFI Log"}</h1>
-          <span>${projNum ? `Project #${escapeHtml(projNum)} | ` : ""}As of ${todayStr}</span>
+          <span>${projNum ? `Proj. No. ${escapeHtml(projNum)} | ` : ""}As of ${todayStr}</span>
         </div>
         <div class="print-strip">
-          <div class="print-chip" style="background:#F1F4F8;color:${pal.textPrimary};border:0.5pt solid ${pal.borderColor};"><span>ALL</span><span class="print-chip-val">${kpis.total}</span></div>
-          <div class="print-chip" style="background:${pal.statusOverdueBg};color:${pal.statusOverdueInk};"><span>OVERDUE</span><span class="print-chip-val">${kpis.overdue}</span></div>
-          <div class="print-chip" style="background:${pal.statusSoonBg};color:${pal.statusSoonInk};"><span>DUE SOON</span><span class="print-chip-val">${kpis.soon}</span></div>
-          <div class="print-chip" style="background:${pal.statusProgressBg};color:${pal.statusProgressInk};"><span>IN PROGRESS</span><span class="print-chip-val">${kpis.progress}</span></div>
-          <div class="print-chip" style="background:${pal.statusOpenBg};color:${pal.statusOpenInk};"><span>OPEN</span><span class="print-chip-val">${kpis.open}</span></div>
-          <div class="print-chip" style="background:${pal.statusCompleteBg};color:${pal.statusCompleteInk};"><span>COMPLETE</span><span class="print-chip-val">${kpis.complete}</span></div>
+          <div class="print-chip" style="background:#F1F4F8;color:${pal.textPrimary};border:0.75pt solid ${pal.borderColor};"><span>ALL</span><span class="print-chip-val">${kpis.total}</span></div>
+          <div class="print-chip" style="background:${pal.statusOverdueBg};color:${pal.statusOverdueInk};border:0.75pt solid ${pal.statusOverdueInk};"><span>OVERDUE</span><span class="print-chip-val">${kpis.overdue}</span></div>
+          <div class="print-chip" style="background:${pal.statusSoonBg};color:${pal.statusSoonInk};border:0.75pt solid ${pal.statusSoonInk};"><span>DUE SOON</span><span class="print-chip-val">${kpis.soon}</span></div>
+          <div class="print-chip" style="background:${pal.statusProgressBg};color:${pal.statusProgressInk};border:0.75pt solid ${pal.statusProgressInk};"><span>IN PROGRESS</span><span class="print-chip-val">${kpis.progress}</span></div>
+          <div class="print-chip" style="background:${pal.statusOpenBg};color:${pal.statusOpenInk};border:0.75pt solid ${pal.statusOpenInk};"><span>OPEN</span><span class="print-chip-val">${kpis.open}</span></div>
+          <div class="print-chip" style="background:${pal.statusCompleteBg};color:${pal.statusCompleteInk};border:0.75pt solid ${pal.statusCompleteInk};"><span>COMPLETE</span><span class="print-chip-val">${kpis.complete}</span></div>
         </div>
         <table class="print-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>
       </div>`;

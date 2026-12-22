@@ -30,16 +30,16 @@ export const PALETTE_FIELDS = [
 ];
 
 export const DEFAULT_LIGHT_PALETTE = {
-  primary:           "#1B4D89",
-  headerBg:          "#13294B",
+  primary:           "#4A8FE8",
+  headerBg:          "#142F52",
   headerText:        "#FFFFFF",
-  tableHeaderBg:     "#243B53",
+  tableHeaderBg:     "#243E61",
   tableHeaderText:   "#FFFFFF",
-  canvasBg:          "#E5E8EE",
+  canvasBg:          "#E4E8EC",
   surfaceBg:         "#FFFFFF",
-  borderColor:       "#C5CCD6",
+  borderColor:       "#C0C8D3",
   textPrimary:       "#0F172A",
-  textMuted:         "#475569",
+  textMuted:         "#495769",
   statusCompleteBg:  "#D7F3E0",
   statusCompleteInk: "#115129",
   statusOverdueBg:   "#FCDADA",
@@ -53,10 +53,10 @@ export const DEFAULT_LIGHT_PALETTE = {
 };
 
 export const DEFAULT_DARK_PALETTE = {
-  primary:           "#60A5FA",
-  headerBg:          "#0F172A",
+  primary:           "#5EA0F0",
+  headerBg:          "#0E1F38",
   headerText:        "#F8FAFC",
-  tableHeaderBg:     "#1E293B",
+  tableHeaderBg:     "#1A304E",
   tableHeaderText:   "#F1F5F9",
   canvasBg:          "#0B0E14",
   surfaceBg:         "#161B22",
@@ -221,7 +221,6 @@ export function normalizePaletteObject(raw, fallback) {
 export function normalizeProjectPalette(rawPalette, legacyScheme = "") {
   const schemePrimaryMap = {
     graphite: "#18181B",
-    blueprint: "#1E3A5F",
     terracotta: "#9A3412",
     forest: "#1B4332",
     slate: "#312E81",

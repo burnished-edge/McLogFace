@@ -31,22 +31,22 @@
   color-scheme: light;
 
   /* Granular Customizable Tokens (overridden dynamically by project.palette) */
-  --accent: #1B4D89;
-  --accent-hover: #143A68;
+  --accent: #4A8FE8;
+  --accent-hover: #3577CF;
   --accent-ink: #FFFFFF;
-  --accent-tint: rgba(27, 77, 137, 0.11);
-  --focus-ring: rgba(27, 77, 137, 0.28);
+  --accent-tint: rgba(74, 143, 232, 0.12);
+  --focus-ring: rgba(74, 143, 232, 0.30);
 
-  --header-bg: #13294B;
+  --header-bg: #142F52;
   --header-text: #FFFFFF;
-  --header-sub: rgba(255, 255, 255, 0.8);
+  --header-sub: rgba(255, 255, 255, 0.82);
   --header-control-bg: rgba(255, 255, 255, 0.12);
   --header-control-border: rgba(255, 255, 255, 0.26);
 
-  --table-header-bg: #243B53;
+  --table-header-bg: #243E61;
   --table-header-text: #FFFFFF;
 
-  --bg-canvas: #E5E8EE;
+  --bg-canvas: #E4E8EC;
   --bg-surface: #FFFFFF;
   --bg-elevated: #FFFFFF;
   --bg-subtle: #F1F4F8;
@@ -54,11 +54,11 @@
   --bg-zebra: #F8FAFC;
 
   --border-hairline: #D4DBE4;
-  --border-strong: #B6C0CE;
+  --border-strong: #C0C8D3;
 
   --ink-primary: #0F172A;
   --ink-secondary: #334155;
-  --ink-muted: #475569;
+  --ink-muted: #495769;
 
   /* 5-Tier Status Tokens (individually customizable in Settings) */
   --st-complete-bg: #D7F3E0;
@@ -102,7 +102,7 @@
   --radius-md: 8px;
   --radius-lg: 10px;
 
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
 
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
@@ -115,19 +115,19 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --accent: #60A5FA;
-  --accent-hover: #93C5FD;
+  --accent: #5EA0F0;
+  --accent-hover: #83B8F7;
   --accent-ink: #0B192C;
-  --accent-tint: rgba(96, 165, 250, 0.18);
-  --focus-ring: rgba(96, 165, 250, 0.36);
+  --accent-tint: rgba(94, 160, 240, 0.2);
+  --focus-ring: rgba(94, 160, 240, 0.36);
 
-  --header-bg: #0F172A;
+  --header-bg: #0E1F38;
   --header-text: #F8FAFC;
   --header-sub: rgba(248, 250, 252, 0.78);
   --header-control-bg: rgba(255, 255, 255, 0.1);
   --header-control-border: rgba(255, 255, 255, 0.22);
 
-  --table-header-bg: #1E293B;
+  --table-header-bg: #1A304E;
   --table-header-text: #F1F5F9;
 
   --bg-canvas: #0B0E14;
@@ -322,9 +322,10 @@ button, input, select, textarea {
 }
 
 .proj-name-input {
+  font-family: var(--font-sans);
   font-size: 21px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--header-text);
   border: 1px solid transparent;
@@ -347,25 +348,33 @@ button, input, select, textarea {
 }
 .proj-name-input::placeholder {
   color: var(--header-sub);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .proj-num-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-family: var(--font-mono);
+  gap: 6px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--header-sub);
   background: var(--header-control-bg);
   border: 1px solid var(--header-control-border);
   border-radius: var(--radius-xs);
-  padding: 0 8px;
+  padding: 0 9px;
   height: 30px;
 }
 .proj-num-wrap:focus-within {
   border-color: var(--header-text);
+}
+.proj-num-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--header-sub);
+  white-space: nowrap;
+  padding-right: 6px;
+  border-right: 1px solid var(--header-control-border);
 }
 .proj-num-input {
   font-family: var(--font-mono);
@@ -374,7 +383,7 @@ button, input, select, textarea {
   color: var(--header-text);
   border: none;
   background: transparent;
-  width: 92px;
+  width: 90px;
   outline: none;
 }
 .proj-num-input::placeholder { color: var(--header-sub); }
@@ -386,7 +395,7 @@ button, input, select, textarea {
   flex-wrap: wrap;
 }
 
-/* Header-adapted buttons */
+/* Header-adapted buttons & Light/Dark Toggle */
 .btn-header {
   background: var(--header-control-bg);
   color: var(--header-text);
@@ -395,6 +404,34 @@ button, input, select, textarea {
 .btn-header:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.22);
   border-color: rgba(255, 255, 255, 0.42);
+}
+
+.header-seg-group {
+  display: inline-flex;
+  align-items: center;
+  height: 29px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--header-control-bg);
+  border: 1px solid var(--header-control-border);
+}
+.header-seg-group .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--header-sub);
+  border-radius: var(--radius-xs);
+}
+.header-seg-group .seg-btn:hover {
+  color: var(--header-text);
+}
+.header-seg-group .seg-btn.active {
+  background: var(--header-text);
+  color: var(--header-bg);
 }
 
 /* Clickable Lock / Connection Pill */
@@ -576,25 +613,40 @@ button, input, select, textarea {
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--ink-primary);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow-xs);
-  transition: transform 90ms ease, border-color 110ms ease, box-shadow 110ms ease;
+  transition: transform 90ms ease, border-color 110ms ease, box-shadow 110ms ease, opacity 120ms ease, background-color 120ms ease;
 }
 .status-chip:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-card);
 }
-.status-chip.active {
+.status-chip[data-kpi="total"].active {
+  background: var(--accent);
+  color: var(--accent-ink);
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
-.status-chip[data-kpi="complete"] { background: var(--st-complete-bg); color: var(--st-complete-ink); border-color: transparent; }
-.status-chip[data-kpi="overdue"]  { background: var(--st-overdue-bg);  color: var(--st-overdue-ink);  border-color: transparent; }
-.status-chip[data-kpi="soon"]     { background: var(--st-soon-bg);     color: var(--st-soon-ink);     border-color: transparent; }
-.status-chip[data-kpi="progress"] { background: var(--st-progress-bg); color: var(--st-progress-ink); border-color: transparent; }
-.status-chip[data-kpi="open"]     { background: var(--st-open-bg);     color: var(--st-open-ink);     border-color: transparent; }
+.status-chip[data-kpi="complete"] { background: var(--st-complete-bg); color: var(--st-complete-ink); border-color: currentColor; }
+.status-chip[data-kpi="overdue"]  { background: var(--st-overdue-bg);  color: var(--st-overdue-ink);  border-color: currentColor; }
+.status-chip[data-kpi="soon"]     { background: var(--st-soon-bg);     color: var(--st-soon-ink);     border-color: currentColor; }
+.status-chip[data-kpi="progress"] { background: var(--st-progress-bg); color: var(--st-progress-ink); border-color: currentColor; }
+.status-chip[data-kpi="open"]     { background: var(--st-open-bg);     color: var(--st-open-ink);     border-color: currentColor; }
+
+.status-chip.inactive {
+  background: var(--bg-surface);
+  opacity: 0.48;
+  box-shadow: none;
+}
+.status-chip.inactive:hover {
+  opacity: 0.85;
+}
+.status-chip.inactive .status-chip-dot {
+  background: transparent;
+  border: 1.5px solid currentColor;
+}
 
 .status-chip-dot {
   width: 8px;
@@ -606,14 +658,16 @@ button, input, select, textarea {
 .status-chip-val {
   font-family: var(--font-mono);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .status-strip-hint {
   margin-left: auto;
-  font-size: 12px;
-  color: var(--ink-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  line-height: 1.35;
 }
 
 /* Global Window PDF Drag Overlay */
@@ -806,7 +860,7 @@ table.log-grid thead th:last-child { border-right: none; }
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 8px 6px 8px 10px;
+  padding: 8px 6px 8px 8px;
   min-height: 38px;
 }
 .th-sort-btn {
@@ -937,6 +991,25 @@ table.log-grid.classic-rows tbody tr[data-status="soon"]     { background: var(-
 table.log-grid.classic-rows tbody tr[data-status="progress"] { background: var(--st-progress-bg); color: var(--st-progress-ink); }
 table.log-grid.classic-rows tbody tr[data-status="open"]     { background: var(--st-open-bg);     color: var(--st-open-ink); }
 
+/* Halftone / De-emphasize Closed (Complete) Items so Open & Urgent Items Stand Out */
+table.log-grid tbody tr[data-status="complete"] {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.065) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+:root[data-theme="dark"] table.log-grid tbody tr[data-status="complete"] {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+}
+table.log-grid tbody tr[data-status="complete"] td > * {
+  opacity: 0.56;
+  filter: saturate(0.55);
+  transition: opacity 120ms ease, filter 120ms ease;
+}
+table.log-grid tbody tr[data-status="complete"]:hover td > *,
+table.log-grid tbody tr[data-status="complete"]:focus-within td > * {
+  opacity: 1;
+  filter: none;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -966,7 +1039,7 @@ tr[data-status="open"]     .status-pill { background: var(--st-open-bg);     col
 }
 .cell-input, .cell-select {
   height: 40px;
-  padding: 0 10px;
+  padding: 0 8px;
   text-align: left;
 }
 .cell-input.mono {
@@ -980,14 +1053,16 @@ tr[data-status="open"]     .status-pill { background: var(--st-open-bg);     col
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 22px;
+  padding: 0 8px;
+  text-overflow: ellipsis;
 }
 tr:hover .cell-select:not(:disabled),
 .cell-select:focus {
+  padding-right: 18px;
   background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%),
                     linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%);
-  background-position: calc(100% - 12px) center, calc(100% - 7px) center;
-  background-size: 5px 5px, 5px 5px;
+  background-position: calc(100% - 9px) center, calc(100% - 5px) center;
+  background-size: 4px 4px, 4px 4px;
   background-repeat: no-repeat;
 }
 .cell-select option { background: var(--bg-surface); color: var(--ink-primary); }
@@ -1236,13 +1311,29 @@ tr:hover .row-actions, tr:focus-within .row-actions { opacity: 1; }
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: transform 110ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  transition: transform 110ms ease, box-shadow 120ms ease, border-color 120ms ease, opacity 120ms ease, filter 120ms ease;
   break-inside: avoid;
   page-break-inside: avoid;
 }
 .data-card:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-card-hover);
+}
+.data-card[data-status="complete"] {
+  opacity: 0.62;
+  filter: saturate(0.55);
+}
+.data-card[data-status="complete"] .card-body {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+:root[data-theme="dark"] .data-card[data-status="complete"] .card-body {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+}
+.data-card[data-status="complete"]:hover,
+.data-card[data-status="complete"]:focus-within {
+  opacity: 1;
+  filter: none;
 }
 
 /* Prominent Full-Width Top Status Banner on Every Card */
@@ -1269,7 +1360,9 @@ tr:hover .row-actions, tr:focus-within .row-actions { opacity: 1; }
 .cards-grid.full-card-color .data-card[data-status="open"]     { background: var(--st-open-bg);     border-color: var(--st-open-ink); }
 .cards-grid.full-card-color .card-body { background: transparent; }
 .cards-grid.full-card-color .file-item { background: rgba(255, 255, 255, 0.55); }
-:root[data-theme="dark"] .cards-grid.full-card-color .file-item { background: rgba(0, 0, 0, 0.28); }
+.cards-grid.full-card-color .card-remarks { background: rgba(255, 255, 255, 0.55); }
+:root[data-theme="dark"] .cards-grid.full-card-color .file-item,
+:root[data-theme="dark"] .cards-grid.full-card-color .card-remarks { background: rgba(0, 0, 0, 0.28); }
 
 .card-id-group {
   display: flex;
@@ -1295,7 +1388,7 @@ tr:hover .row-actions, tr:focus-within .row-actions { opacity: 1; }
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -1347,29 +1440,62 @@ tr:hover .row-actions, tr:focus-within .row-actions { opacity: 1; }
   color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
 }
-.fact-val.overdue-date { color: var(--st-overdue-ink); font-weight: 800; }
+.fact-val.overdue-date { color: var(--st-overdue-ink); font-weight: 700; }
 
-/* Restrained Remarks Note (Never visually bigger or louder than card status!) */
+/* Restrained, Directly Editable Remarks Block */
 .card-remarks {
-  padding: 7px 10px;
+  padding: 6px 9px;
   border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
-  font-size: 12.5px;
-  color: var(--ink-secondary);
-  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 110ms ease, background-color 110ms ease;
+}
+.card-remarks:focus-within {
+  border-color: var(--accent);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.card-remarks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 .card-remarks-flag {
   display: inline-block;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: 3px;
-  margin-right: 6px;
   background: var(--st-soon-bg);
   color: var(--st-soon-ink);
+}
+.card-remarks-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 0;
+  min-height: 22px;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+.card-remarks-input::placeholder {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.card-remarks-input:disabled {
+  cursor: default;
+  opacity: 1;
 }
 
 .card-files { flex: 1; display: flex; flex-direction: column; gap: 6px; }
@@ -1571,24 +1697,31 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 9px 14px;
+  gap: 12px;
+  padding: 11px 16px;
   border-top: 1px solid var(--border-strong);
   background: var(--bg-subtle);
-  font-size: 12px;
-  color: var(--ink-secondary);
+  font-size: 14px;
+  color: var(--ink-primary);
 }
-.legend-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.legend-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
-.legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.legend-inline { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.legend-item { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--ink-primary); }
+.legend-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 2px solid currentColor;
+  flex-shrink: 0;
+}
 .version-tag {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-secondary);
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-xs);
 }
 
@@ -1650,6 +1783,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 .modal-card.wide { width: min(760px, 96vw); }
 
 .modal-head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1662,6 +1796,8 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 .modal-head .icon-btn:hover { background: rgba(255, 255, 255, 0.16); color: var(--header-text); }
 
 .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -1670,6 +1806,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   overscroll-behavior: contain;
 }
 .modal-foot {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1680,12 +1817,15 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 }
 
 .settings-tabs {
+  flex-shrink: 0;
   display: flex;
+  align-items: stretch;
   gap: 4px;
   padding: 0 18px;
   border-bottom: 1px solid var(--border-hairline);
   background: var(--bg-surface);
   overflow-x: auto;
+  overflow-y: hidden;
 }
 .settings-tab-btn {
   position: relative;
@@ -1914,7 +2054,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 @media (max-width: 680px) {
   .cards-grid { grid-template-columns: 1fr; }
   .edit-grid { grid-template-columns: 1fr; }
-  .status-strip-hint { display: none; }
+  .status-strip-hint { margin-left: 0; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2017,8 +2157,8 @@ details.sub-group .file-list { padding: 0 6px 6px; }
         <div class="project-fields">
           <input id="projectNameInput" class="proj-name-input" type="text" placeholder="Enter Project Name…" aria-label="Project Name" autocomplete="off" />
           <label class="proj-num-wrap" data-tooltip="Project Number (saved in shared JSON)">
-            <span>#</span>
-            <input id="projectNumberInput" class="proj-num-input" type="text" placeholder="Project No." aria-label="Project Number" autocomplete="off" spellcheck="false" />
+            <span class="proj-num-label">Proj. No.</span>
+            <input id="projectNumberInput" class="proj-num-input" type="text" placeholder="Enter #" aria-label="Project Number" autocomplete="off" spellcheck="false" />
           </label>
 
           <!-- Clickable Session / Edit Lock Pill -->
@@ -2041,6 +2181,11 @@ details.sub-group .file-list { padding: 0 6px 6px; }
       </div>
 
       <div class="topbar-controls">
+        <div id="themeModeGroup" class="header-seg-group" role="radiogroup" aria-label="Theme Mode" data-tooltip="Switch Light or Dark mode (saved on this device)">
+          <button type="button" class="seg-btn active" data-theme-choice="light">Light</button>
+          <button type="button" class="seg-btn" data-theme-choice="dark">Dark</button>
+        </div>
+
         <button id="addRowBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Add a new Submittal or RFI row">+ Add</button>
 
         <div class="popover-anchor">
@@ -2068,7 +2213,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
         <button id="exportBtn" type="button" class="btn btn-header btn-sm" data-tooltip="Export styled landscape PDF or Excel workbook matching your custom palette">Export</button>
 
-        <button id="settingsBtn" type="button" class="btn btn-header btn-sm" aria-label="Open Settings" data-tooltip="Customize every color, Light/Dark mode, User, Folder Links &amp; Backups">
+        <button id="settingsBtn" type="button" class="btn btn-header btn-sm" aria-label="Open Settings" data-tooltip="Customize every color, Card mode, User, Folder Links &amp; Backups">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -2098,33 +2243,33 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <!-- High-Contrast Clickable Status Strip -->
+      <!-- High-Contrast Positive Multi-Select Status Filter Strip -->
       <section class="status-strip" aria-label="Status Filter Summary">
-        <button type="button" class="status-chip active" data-kpi="total" data-tooltip="Show all items on this tab">
+        <button type="button" class="status-chip active" data-kpi="total" aria-pressed="true" data-tooltip="Select all statuses (click again to clear and pick any combination)">
           <span>All</span>
           <span class="status-chip-val" id="kpiTotal">0</span>
         </button>
-        <button type="button" class="status-chip" data-kpi="overdue" data-tooltip="Filter items past their due date">
+        <button type="button" class="status-chip active" data-kpi="overdue" aria-pressed="true" data-tooltip="Toggle Overdue items on/off">
           <span class="status-chip-dot" aria-hidden="true"></span>
           <span>Overdue</span>
           <span class="status-chip-val" id="kpiOverdue">0</span>
         </button>
-        <button type="button" class="status-chip" data-kpi="soon" data-tooltip="Filter items due within 3 days">
+        <button type="button" class="status-chip active" data-kpi="soon" aria-pressed="true" data-tooltip="Toggle Due Soon (≤3d) items on/off">
           <span class="status-chip-dot" aria-hidden="true"></span>
           <span>Due Soon</span>
           <span class="status-chip-val" id="kpiSoon">0</span>
         </button>
-        <button type="button" class="status-chip" data-kpi="progress" data-tooltip="Filter active items in review or with consultants">
+        <button type="button" class="status-chip active" data-kpi="progress" aria-pressed="true" data-tooltip="Toggle In Progress items on/off">
           <span class="status-chip-dot" aria-hidden="true"></span>
           <span>In Progress</span>
           <span class="status-chip-val" id="kpiProgress">0</span>
         </button>
-        <button type="button" class="status-chip" data-kpi="open" data-tooltip="Filter items not yet started">
+        <button type="button" class="status-chip active" data-kpi="open" aria-pressed="true" data-tooltip="Toggle Open (Not Started) items on/off">
           <span class="status-chip-dot" aria-hidden="true"></span>
           <span>Open</span>
           <span class="status-chip-val" id="kpiOpen">0</span>
         </button>
-        <button type="button" class="status-chip" data-kpi="complete" data-tooltip="Filter completed items returned to CM">
+        <button type="button" class="status-chip active" data-kpi="complete" aria-pressed="true" data-tooltip="Toggle Complete (closed) items on/off">
           <span class="status-chip-dot" aria-hidden="true"></span>
           <span>Complete</span>
           <span class="status-chip-val" id="kpiComplete">0</span>
@@ -2178,15 +2323,15 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
         <div class="sheet-footer">
           <div class="legend-inline">
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-complete-ink)"></span>Complete</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-overdue-ink)"></span>Overdue</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-soon-ink)"></span>Due Soon (&le;3d)</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-progress-ink)"></span>In Progress</span>
-            <span class="legend-item"><span class="legend-dot" style="background:var(--st-open-ink)"></span>Open</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-complete-bg);color:var(--st-complete-ink)"></span>Complete</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-overdue-bg);color:var(--st-overdue-ink)"></span>Overdue</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-soon-bg);color:var(--st-soon-ink)"></span>Due Soon (&le;3d)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-progress-bg);color:var(--st-progress-ink)"></span>In Progress</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--st-open-bg);color:var(--st-open-ink)"></span>Open</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
-            <span id="footerCountText" style="font-family:var(--font-mono);font-size:11.5px;"></span>
-            <span class="version-tag" data-tooltip="Standalone template build version">v3.1.0</span>
+            <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
+            <span class="version-tag" data-tooltip="Standalone template build version">v3.2.0</span>
           </div>
         </div>
       </section>
@@ -2269,17 +2414,6 @@ details.sub-group .file-list { padding: 0 6px 6px; }
         <div id="settingsPane_appearance" class="settings-pane active">
           <div class="settings-row">
             <div class="settings-row-info">
-              <div class="settings-row-title">Theme Mode <span class="scope-badge" data-tooltip="Saved locally on this device in localStorage">This Device</span></div>
-              <div class="settings-row-desc">Switch between default Light mode and Dark mode. Custom colors below apply to the active mode.</div>
-            </div>
-            <div id="themeModeGroup" class="seg-group" role="radiogroup" aria-label="Theme Mode">
-              <button type="button" class="seg-btn active" data-theme-choice="light">Light</button>
-              <button type="button" class="seg-btn" data-theme-choice="dark">Dark</button>
-            </div>
-          </div>
-
-          <div class="settings-row">
-            <div class="settings-row-info">
               <div class="settings-row-title">Card Status Color Coding <span class="scope-badge" data-tooltip="Saved in shared JSON">Shared JSON</span></div>
               <div class="settings-row-desc">Choose between a prominent colored status header band or coloring the entire card surface.</div>
             </div>
@@ -2309,13 +2443,13 @@ details.sub-group .file-list { padding: 0 6px 6px; }
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
               <div class="settings-row-title">Granular Project Color Palette <span class="scope-badge" data-tooltip="Saved in DO_NOT_DELETE_Log_Data.json and mirrored in PDF & Excel exports">Shared JSON</span></div>
-              <div class="settings-row-desc">Step 1: Pick a Primary Accent color and auto-generate a balanced complementary palette. Step 2: Fine-tune any individual color below by hex code or color picker.</div>
+              <div class="settings-row-desc">Editing colors for the active mode (use the Light/Dark toggle in the top header to switch modes). Step 1: Pick a Primary Accent color and auto-generate a balanced complementary palette. Step 2: Fine-tune any individual color below by hex code or color picker.</div>
 
               <div class="palette-gen-box" style="margin-top:10px;">
                 <div class="palette-gen-controls">
                   <label for="primaryGenPicker" style="font-size:12.5px;font-weight:700;">Primary Accent:</label>
-                  <input id="primaryGenPicker" class="color-picker-input" type="color" value="#1B4D89" aria-label="Primary Accent Color Picker" />
-                  <input id="primaryGenHex" class="color-hex-input" type="text" value="#1B4D89" aria-label="Primary Accent Hex Code" autocomplete="off" spellcheck="false" />
+                  <input id="primaryGenPicker" class="color-picker-input" type="color" value="#4A8FE8" aria-label="Primary Accent Color Picker" />
+                  <input id="primaryGenHex" class="color-hex-input" type="text" value="#4A8FE8" aria-label="Primary Accent Hex Code" autocomplete="off" spellcheck="false" />
                   <button id="generatePaletteBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Derive complementary header, table header, canvas, border, and accent colors from this primary color">Auto-Generate Palette</button>
                 </div>
                 <button id="resetPaletteBtn" type="button" class="btn btn-subtle btn-sm" data-tooltip="Restore factory default colors for the active Light/Dark mode">Reset Defaults</button>
@@ -2615,7 +2749,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   <script>
 (() => {
   "use strict";
-  const APP_VERSION = "3.1.0";
+  const APP_VERSION = "3.2.0";
 
       // --- src/core/config.js ---
 // =======================================================================
@@ -2642,7 +2776,7 @@ const SEED_DATA = {
   project: {
     name: "",
     number: "",
-    colorScheme: "graphite",
+    colorScheme: "blueprint",
     paths: { ...DEFAULT_PROJECT_PATHS },
   },
   meta: {
@@ -2672,7 +2806,7 @@ const SUBMITTAL_COLUMNS = [
   { key: "rev",            label: "Rev",               width: "58px",  type: "text",     mono: true },
   { key: "description",    label: "Description",       width: "260px", type: "textarea", alignLeft: true },
   { key: "discipline",     label: "Discipline",        width: "120px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",        width: "138px", type: "select",   options: WORK_STAGES },
+  { key: "workStage",      label: "Work Stage",        width: "122px", type: "select",   options: WORK_STAGES },
   { key: "ballInCourt",    label: "Ball in Court",     width: "114px", type: "select",   options: BALL_IN_COURT },
   { key: "receivedFromCm", label: "Received from CM",  width: "112px", type: "date",     mono: true },
   { key: "dueDate",        label: "Due Date",          width: "112px", type: "date",     mono: true },
@@ -2688,7 +2822,7 @@ const RFI_COLUMNS = [
   { key: "rfiNo",          label: "RFI #",                 width: "96px",  type: "text",     mono: true },
   { key: "subject",        label: "Subject / Description", width: "280px", type: "textarea", alignLeft: true },
   { key: "discipline",     label: "Discipline",            width: "122px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",            width: "140px", type: "select",   options: WORK_STAGES },
+  { key: "workStage",      label: "Work Stage",            width: "122px", type: "select",   options: WORK_STAGES },
   { key: "ballInCourt",    label: "Ball in Court",         width: "116px", type: "select",   options: BALL_IN_COURT },
   { key: "receivedFromCm", label: "Received from CM",      width: "114px", type: "date",     mono: true },
   { key: "dueDate",        label: "Due Date",              width: "114px", type: "date",     mono: true },
@@ -2866,16 +3000,16 @@ const PALETTE_FIELDS = [
 ];
 
 const DEFAULT_LIGHT_PALETTE = {
-  primary:           "#1B4D89",
-  headerBg:          "#13294B",
+  primary:           "#4A8FE8",
+  headerBg:          "#142F52",
   headerText:        "#FFFFFF",
-  tableHeaderBg:     "#243B53",
+  tableHeaderBg:     "#243E61",
   tableHeaderText:   "#FFFFFF",
-  canvasBg:          "#E5E8EE",
+  canvasBg:          "#E4E8EC",
   surfaceBg:         "#FFFFFF",
-  borderColor:       "#C5CCD6",
+  borderColor:       "#C0C8D3",
   textPrimary:       "#0F172A",
-  textMuted:         "#475569",
+  textMuted:         "#495769",
   statusCompleteBg:  "#D7F3E0",
   statusCompleteInk: "#115129",
   statusOverdueBg:   "#FCDADA",
@@ -2889,10 +3023,10 @@ const DEFAULT_LIGHT_PALETTE = {
 };
 
 const DEFAULT_DARK_PALETTE = {
-  primary:           "#60A5FA",
-  headerBg:          "#0F172A",
+  primary:           "#5EA0F0",
+  headerBg:          "#0E1F38",
   headerText:        "#F8FAFC",
-  tableHeaderBg:     "#1E293B",
+  tableHeaderBg:     "#1A304E",
   tableHeaderText:   "#F1F5F9",
   canvasBg:          "#0B0E14",
   surfaceBg:         "#161B22",
@@ -3057,7 +3191,6 @@ function normalizePaletteObject(raw, fallback) {
 function normalizeProjectPalette(rawPalette, legacyScheme = "") {
   const schemePrimaryMap = {
     graphite: "#18181B",
-    blueprint: "#1E3A5F",
     terracotta: "#9A3412",
     forest: "#1B4332",
     slate: "#312E81",
@@ -3143,6 +3276,30 @@ function applyColumnFilters(rows, columnFilters) {
 function countActiveColumnFilters(columnFilters) {
   if (!columnFilters || typeof columnFilters !== "object") return 0;
   return Object.values(columnFilters).filter(v => v instanceof Set).length;
+}
+
+const ALL_STATUS_KEYS = ["overdue", "soon", "progress", "open", "complete"];
+
+function isAllStatusesSelected(activeStatuses) {
+  if (!(activeStatuses instanceof Set)) return true;
+  return ALL_STATUS_KEYS.every(k => activeStatuses.has(k));
+}
+
+function toggleStatusSelection(activeStatuses, clickedKey) {
+  const next = activeStatuses instanceof Set ? new Set(activeStatuses) : new Set(ALL_STATUS_KEYS);
+  if (clickedKey === "total") {
+    return isAllStatusesSelected(next) ? new Set() : new Set(ALL_STATUS_KEYS);
+  }
+  if (!ALL_STATUS_KEYS.includes(clickedKey)) return next;
+  if (next.has(clickedKey)) next.delete(clickedKey);
+  else next.add(clickedKey);
+  return next;
+}
+
+function applyStatusFilter(rows, activeStatuses, getStatusFn) {
+  if (isAllStatusesSelected(activeStatuses)) return rows;
+  if (activeStatuses.size === 0) return [];
+  return rows.filter(row => activeStatuses.has(getStatusFn(row)));
 }
 
       // --- src/core/schema.js ---
@@ -3990,7 +4147,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.2);
-    const rightMeta = `${projNum ? `Project #${projNum}   |   ` : ""}As of ${todayStr}${rowScope === "filtered" && tab === activeTab ? "   (Filtered)" : ""}`;
+    const rightMeta = `${projNum ? `Proj. No. ${projNum}   |   ` : ""}As of ${todayStr}${rowScope === "filtered" && tab === activeTab ? "   (Filtered)" : ""}`;
     doc.text(rightMeta, 10.52, 0.56, { align: "right" });
 
     // Slim Status Summary Strip matching UI status chips
@@ -4007,8 +4164,8 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
     chipDefs.forEach((k, i) => {
       const x = 0.35 + i * (chipW + gap);
       doc.setFillColor(...k.bg);
-      doc.setDrawColor(...borderRgb);
-      doc.setLineWidth(0.006);
+      doc.setDrawColor(...(i === 0 ? borderRgb : k.ink));
+      doc.setLineWidth(0.008);
       doc.roundedRect(x, 0.80, chipW, 0.30, 0.03, 0.03, "FD");
       doc.setTextColor(...k.ink);
       doc.setFont("helvetica", "bold");
@@ -4105,8 +4262,9 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
             cellData.cell.styles.textColor = c.ink;
           } else {
             // Clean View: crisp white/zebra rows + high-contrast status fill on Days Left & Item #
+            // Closed (complete) rows use muted body ink so open & urgent items stand out
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
-            cellData.cell.styles.textColor = textPrimaryRgb;
+            cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
             if (cellData.column.index === daysColIdx || cellData.column.index === 0) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
@@ -4127,7 +4285,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
     doc.setFontSize(7);
     doc.setTextColor(...textMutedRgb);
     doc.text(
-      `${projName}${projNum ? ` (#${projNum})` : ""}  ·  Priority: Complete > Overdue > Due Soon (<=3d) > In Progress > Open`,
+      `${projName}${projNum ? ` (Proj. No. ${projNum})` : ""}  ·  Priority: Complete > Overdue > Due Soon (<=3d) > In Progress > Open`,
       0.35,
       8.32
     );
@@ -4163,7 +4321,7 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
       const st = computeRowStatus(r);
       const c = getPdfStatusStyle(pal, st);
       const rowBg = rowStyle === "classic" ? c.hexBg : (rIdx % 2 === 1 ? "#F8FAFC" : "#FFFFFF");
-      const rowFg = rowStyle === "classic" ? c.hexInk : pal.textPrimary;
+      const rowFg = rowStyle === "classic" ? c.hexInk : (st === "complete" ? pal.textMuted : pal.textPrimary);
 
       const tds = cols.map((col, idx) => {
         const val = col.type === "computed" ? formatDaysLeft(computeDaysLeft(r)) : (r[col.key] || "");
@@ -4173,22 +4331,22 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};">${escapeHtml(val)}</td>`;
       }).join("");
-      return `<tr>${tds}</tr>`;
+      return `<tr${st === "complete" ? ' style="opacity:0.7;"' : ""}>${tds}</tr>`;
     }).join("");
 
     return `
       <div class="print-section">
         <div class="print-banner" style="background:${pal.headerBg};color:${pal.headerText};">
           <h1>${escapeHtml(projName)} — ${isSub ? "Submittal Log" : "RFI Log"}</h1>
-          <span>${projNum ? `Project #${escapeHtml(projNum)} | ` : ""}As of ${todayStr}</span>
+          <span>${projNum ? `Proj. No. ${escapeHtml(projNum)} | ` : ""}As of ${todayStr}</span>
         </div>
         <div class="print-strip">
-          <div class="print-chip" style="background:#F1F4F8;color:${pal.textPrimary};border:0.5pt solid ${pal.borderColor};"><span>ALL</span><span class="print-chip-val">${kpis.total}</span></div>
-          <div class="print-chip" style="background:${pal.statusOverdueBg};color:${pal.statusOverdueInk};"><span>OVERDUE</span><span class="print-chip-val">${kpis.overdue}</span></div>
-          <div class="print-chip" style="background:${pal.statusSoonBg};color:${pal.statusSoonInk};"><span>DUE SOON</span><span class="print-chip-val">${kpis.soon}</span></div>
-          <div class="print-chip" style="background:${pal.statusProgressBg};color:${pal.statusProgressInk};"><span>IN PROGRESS</span><span class="print-chip-val">${kpis.progress}</span></div>
-          <div class="print-chip" style="background:${pal.statusOpenBg};color:${pal.statusOpenInk};"><span>OPEN</span><span class="print-chip-val">${kpis.open}</span></div>
-          <div class="print-chip" style="background:${pal.statusCompleteBg};color:${pal.statusCompleteInk};"><span>COMPLETE</span><span class="print-chip-val">${kpis.complete}</span></div>
+          <div class="print-chip" style="background:#F1F4F8;color:${pal.textPrimary};border:0.75pt solid ${pal.borderColor};"><span>ALL</span><span class="print-chip-val">${kpis.total}</span></div>
+          <div class="print-chip" style="background:${pal.statusOverdueBg};color:${pal.statusOverdueInk};border:0.75pt solid ${pal.statusOverdueInk};"><span>OVERDUE</span><span class="print-chip-val">${kpis.overdue}</span></div>
+          <div class="print-chip" style="background:${pal.statusSoonBg};color:${pal.statusSoonInk};border:0.75pt solid ${pal.statusSoonInk};"><span>DUE SOON</span><span class="print-chip-val">${kpis.soon}</span></div>
+          <div class="print-chip" style="background:${pal.statusProgressBg};color:${pal.statusProgressInk};border:0.75pt solid ${pal.statusProgressInk};"><span>IN PROGRESS</span><span class="print-chip-val">${kpis.progress}</span></div>
+          <div class="print-chip" style="background:${pal.statusOpenBg};color:${pal.statusOpenInk};border:0.75pt solid ${pal.statusOpenInk};"><span>OPEN</span><span class="print-chip-val">${kpis.open}</span></div>
+          <div class="print-chip" style="background:${pal.statusCompleteBg};color:${pal.statusCompleteInk};border:0.75pt solid ${pal.statusCompleteInk};"><span>COMPLETE</span><span class="print-chip-val">${kpis.complete}</span></div>
         </div>
         <table class="print-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>
       </div>`;
@@ -4568,10 +4726,13 @@ function renderDataCards({
                 </div>`).join("")}
             </div>` : ""}
 
-          ${row.remarks ? `
+          ${(canEdit || row.remarks) ? `
             <div class="card-remarks">
-              ${hasAlertRemark ? `<span class="card-remarks-flag">Note</span>` : ""}
-              <span>${escapeHtml(row.remarks)}</span>
+              <div class="card-remarks-head">
+                <span class="fact-label">Remarks</span>
+                ${hasAlertRemark ? `<span class="card-remarks-flag">Note</span>` : ""}
+              </div>
+              <textarea class="card-remarks-input" rows="1" data-card-remarks-id="${escapeHtml(row.id)}" placeholder="${canEdit ? "Add remarks…" : ""}" aria-label="Remarks for ${escapeHtml(num)}"${canEdit ? "" : " disabled"}>${escapeHtml(row.remarks || "")}</textarea>
             </div>` : ""}
 
           <div class="card-files">
@@ -4619,7 +4780,7 @@ const state = {
   data: normalizeLoadedJson(deepClone(SEED_DATA)),
   activeTab: "submittals", // "submittals" | "rfis"
   intakeMode: "auto",      // "auto" | "submittal" | "rfi"
-  kpiFilter: "",           // "" | "complete" | "overdue" | "soon" | "progress" | "open"
+  activeStatuses: new Set(ALL_STATUS_KEYS), // Positive multi-select status filter
   search: "",
   columnFilters: {},       // { [colKey]: Set<string> }
   sort: { key: null, dir: 1 },
@@ -4911,7 +5072,7 @@ function renderGranularColorList() {
   container.innerHTML = groups.map(groupName => {
     const fields = PALETTE_FIELDS.filter(f => f.group === groupName);
     const rowsHtml = fields.map(f => {
-      const hexVal = pal[f.key] || "#1B4D89";
+      const hexVal = pal[f.key] || "#4A8FE8";
       return `
         <div class="color-row">
           <div class="color-row-meta">
@@ -5785,7 +5946,11 @@ async function handlePdfFiles(fileList) {
 // Filtering (Excel Column Checkboxes + Status Strip + Search) & Sorting
 // =======================================================================
 function hasActiveFilters() {
-  return Boolean(state.kpiFilter || state.search.trim() || countActiveColumnFilters(state.columnFilters) > 0);
+  return Boolean(
+    !isAllStatusesSelected(state.activeStatuses) ||
+    state.search.trim() ||
+    countActiveColumnFilters(state.columnFilters) > 0
+  );
 }
 
 function getVisibleColumns(tab) {
@@ -5801,16 +5966,15 @@ function getFilteredRows(tab) {
   // Apply Excel-style per-column checkbox filters
   rows = applyColumnFilters(rows, state.columnFilters);
 
-  // Apply Status Strip & Search
-  let out = rows.filter(r => {
-    if (state.kpiFilter && computeRowStatus(r) !== state.kpiFilter) return false;
-    if (q) {
-      const fileTerms = Array.isArray(r.files) ? r.files.map(f => `${f.path || ""} ${f.name || ""}`) : [];
-      const hay = [...searchKeys.map(k => r[k] ?? ""), ...fileTerms].join(" ").toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
+  // Apply positive multi-select Status Strip filter
+  rows = applyStatusFilter(rows, state.activeStatuses, computeRowStatus);
+
+  // Apply Search
+  let out = q ? rows.filter(r => {
+    const fileTerms = Array.isArray(r.files) ? r.files.map(f => `${f.path || ""} ${f.name || ""}`) : [];
+    const hay = [...searchKeys.map(k => r[k] ?? ""), ...fileTerms].join(" ").toLowerCase();
+    return hay.includes(q);
+  }) : rows;
 
   if (state.sort.key) {
     const { key, dir } = state.sort;
@@ -6279,6 +6443,11 @@ function autoSizeAllTextareas() {
   for (const ta of nodes) ta.style.height = "auto";
   const heights = nodes.map(ta => Math.max(minH, ta.scrollHeight));
   nodes.forEach((ta, i) => { ta.style.height = `${heights[i]}px`; });
+
+  const cardNodes = Array.from(document.querySelectorAll("#cardsContainer textarea.card-remarks-input"));
+  for (const ta of cardNodes) ta.style.height = "auto";
+  const cardHeights = cardNodes.map(ta => Math.max(22, ta.scrollHeight));
+  cardNodes.forEach((ta, i) => { ta.style.height = `${cardHeights[i]}px`; });
 }
 
 function updateKpiDisplay() {
@@ -6458,10 +6627,13 @@ function renderTableOnly() {
 
   updateKpiDisplay();
 
+  const allStatusesOn = isAllStatusesSelected(state.activeStatuses);
   document.querySelectorAll(".status-chip").forEach(chip => {
     const k = chip.dataset.kpi;
-    const isActive = k === "total" ? !state.kpiFilter : state.kpiFilter === k;
+    const isActive = k === "total" ? allStatusesOn : state.activeStatuses.has(k);
     chip.classList.toggle("active", isActive);
+    chip.classList.toggle("inactive", k !== "total" && !isActive);
+    chip.setAttribute("aria-pressed", String(isActive));
   });
 
   document.getElementById("countSubmittals").textContent = state.data.submittals.length;
@@ -6493,8 +6665,11 @@ function renderTableOnly() {
   document.getElementById("footerCountText").textContent =
     `Showing ${rows.length} of ${allRows.length} ${isSub ? "submittals" : "RFIs"}${state.fileName ? ` · ${state.fileName}` : ""}`;
 
+  const noStatusSelected = state.activeStatuses.size === 0;
   const emptyHtml = allRows.length
-    ? `<div class="empty-state"><p>No matching items for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click "All" in the status strip to view all ${allRows.length} items.</p></div>`
+    ? (noStatusSelected
+        ? `<div class="empty-state"><p>No status categories selected.</p><p class="empty-hint">Click one or more status pills above (Overdue, Due Soon, In Progress, Open, Complete) or click "All" to show all ${allRows.length} items.</p></div>`
+        : `<div class="empty-state"><p>No matching items for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click "All" in the status strip to view all ${allRows.length} items.</p></div>`)
     : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drag PDF files anywhere onto this window or click "+ Add" to begin.</p></div>`;
 
   if (isCards) {
@@ -6512,6 +6687,7 @@ function renderTableOnly() {
           rawTextCache: state.rawTextCache,
         })
       : emptyHtml;
+    autoSizeAllTextareas();
     updateBulkEditBar();
     return;
   }
@@ -7141,11 +7317,11 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
   });
 });
 
-// Status Strip Click Filtering
+// Positive Multi-Select Status Strip Filtering
 document.querySelectorAll(".status-chip").forEach(chip => {
   chip.addEventListener("click", () => {
     const k = chip.dataset.kpi;
-    state.kpiFilter = k === "total" ? "" : (state.kpiFilter === k ? "" : k);
+    state.activeStatuses = toggleStatusSelection(state.activeStatuses, k);
     renderTableOnly();
   });
 });
@@ -7187,7 +7363,7 @@ document.getElementById("searchInput").addEventListener("input", e => {
   renderTableOnly();
 });
 document.getElementById("clearFiltersBtn").addEventListener("click", () => {
-  state.kpiFilter = "";
+  state.activeStatuses = new Set(ALL_STATUS_KEYS);
   state.search = "";
   state.columnFilters = {};
   document.getElementById("searchInput").value = "";
@@ -7212,7 +7388,9 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   };
   state.data[state.activeTab].push(newRow);
   if (hasActiveFilters()) {
-    state.kpiFilter = ""; state.search = ""; state.columnFilters = {};
+    state.activeStatuses = new Set(ALL_STATUS_KEYS);
+    state.search = "";
+    state.columnFilters = {};
     document.getElementById("searchInput").value = "";
   }
   renderTableOnly();
@@ -7452,7 +7630,9 @@ function fallbackCopyText(text, cb) {
   if (cb) cb();
 }
 
-document.getElementById("cardsContainer").addEventListener("click", e => {
+const cardsContainerEl = document.getElementById("cardsContainer");
+
+cardsContainerEl.addEventListener("click", e => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
   if (btn.dataset.action === "copy-path") {
@@ -7460,6 +7640,20 @@ document.getElementById("cardsContainer").addEventListener("click", e => {
     return;
   }
   handleRowAction(btn.dataset.action, btn.dataset.id);
+});
+
+cardsContainerEl.addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  const ta = e.target.closest("textarea[data-card-remarks-id]");
+  if (!ta) return;
+  const row = (state.data[state.activeTab] || []).find(r => r.id === ta.dataset.cardRemarksId);
+  if (!row) return;
+  row.remarks = ta.value;
+  if (!supportsFieldSizing) {
+    ta.style.height = "auto";
+    ta.style.height = `${Math.max(22, ta.scrollHeight)}px`;
+  }
+  scheduleAutoSave();
 });
 
 // Quick-Edit Modal (used in Cards view)

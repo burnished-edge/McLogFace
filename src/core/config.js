@@ -22,7 +22,7 @@ export const SEED_DATA = {
   project: {
     name: "",
     number: "",
-    colorScheme: "graphite",
+    colorScheme: "blueprint",
     paths: { ...DEFAULT_PROJECT_PATHS },
   },
   meta: {
@@ -52,7 +52,7 @@ export const SUBMITTAL_COLUMNS = [
   { key: "rev",            label: "Rev",               width: "58px",  type: "text",     mono: true },
   { key: "description",    label: "Description",       width: "260px", type: "textarea", alignLeft: true },
   { key: "discipline",     label: "Discipline",        width: "120px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",        width: "138px", type: "select",   options: WORK_STAGES },
+  { key: "workStage",      label: "Work Stage",        width: "122px", type: "select",   options: WORK_STAGES },
   { key: "ballInCourt",    label: "Ball in Court",     width: "114px", type: "select",   options: BALL_IN_COURT },
   { key: "receivedFromCm", label: "Received from CM",  width: "112px", type: "date",     mono: true },
   { key: "dueDate",        label: "Due Date",          width: "112px", type: "date",     mono: true },
@@ -68,7 +68,7 @@ export const RFI_COLUMNS = [
   { key: "rfiNo",          label: "RFI #",                 width: "96px",  type: "text",     mono: true },
   { key: "subject",        label: "Subject / Description", width: "280px", type: "textarea", alignLeft: true },
   { key: "discipline",     label: "Discipline",            width: "122px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",            width: "140px", type: "select",   options: WORK_STAGES },
+  { key: "workStage",      label: "Work Stage",            width: "122px", type: "select",   options: WORK_STAGES },
   { key: "ballInCourt",    label: "Ball in Court",         width: "116px", type: "select",   options: BALL_IN_COURT },
   { key: "receivedFromCm", label: "Received from CM",      width: "114px", type: "date",     mono: true },
   { key: "dueDate",        label: "Due Date",              width: "114px", type: "date",     mono: true },

@@ -12,7 +12,7 @@ const state = {
   data: normalizeLoadedJson(deepClone(SEED_DATA)),
   activeTab: "submittals", // "submittals" | "rfis"
   intakeMode: "auto",      // "auto" | "submittal" | "rfi"
-  kpiFilter: "",           // "" | "complete" | "overdue" | "soon" | "progress" | "open"
+  activeStatuses: new Set(ALL_STATUS_KEYS), // Positive multi-select status filter
   search: "",
   columnFilters: {},       // { [colKey]: Set<string> }
   sort: { key: null, dir: 1 },
@@ -304,7 +304,7 @@ function renderGranularColorList() {
   container.innerHTML = groups.map(groupName => {
     const fields = PALETTE_FIELDS.filter(f => f.group === groupName);
     const rowsHtml = fields.map(f => {
-      const hexVal = pal[f.key] || "#1B4D89";
+      const hexVal = pal[f.key] || "#4A8FE8";
       return `
         <div class="color-row">
           <div class="color-row-meta">
@@ -1178,7 +1178,11 @@ async function handlePdfFiles(fileList) {
 // Filtering (Excel Column Checkboxes + Status Strip + Search) & Sorting
 // =======================================================================
 function hasActiveFilters() {
-  return Boolean(state.kpiFilter || state.search.trim() || countActiveColumnFilters(state.columnFilters) > 0);
+  return Boolean(
+    !isAllStatusesSelected(state.activeStatuses) ||
+    state.search.trim() ||
+    countActiveColumnFilters(state.columnFilters) > 0
+  );
 }
 
 function getVisibleColumns(tab) {
@@ -1194,16 +1198,15 @@ function getFilteredRows(tab) {
   // Apply Excel-style per-column checkbox filters
   rows = applyColumnFilters(rows, state.columnFilters);
 
-  // Apply Status Strip & Search
-  let out = rows.filter(r => {
-    if (state.kpiFilter && computeRowStatus(r) !== state.kpiFilter) return false;
-    if (q) {
-      const fileTerms = Array.isArray(r.files) ? r.files.map(f => `${f.path || ""} ${f.name || ""}`) : [];
-      const hay = [...searchKeys.map(k => r[k] ?? ""), ...fileTerms].join(" ").toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
+  // Apply positive multi-select Status Strip filter
+  rows = applyStatusFilter(rows, state.activeStatuses, computeRowStatus);
+
+  // Apply Search
+  let out = q ? rows.filter(r => {
+    const fileTerms = Array.isArray(r.files) ? r.files.map(f => `${f.path || ""} ${f.name || ""}`) : [];
+    const hay = [...searchKeys.map(k => r[k] ?? ""), ...fileTerms].join(" ").toLowerCase();
+    return hay.includes(q);
+  }) : rows;
 
   if (state.sort.key) {
     const { key, dir } = state.sort;
@@ -1672,6 +1675,11 @@ function autoSizeAllTextareas() {
   for (const ta of nodes) ta.style.height = "auto";
   const heights = nodes.map(ta => Math.max(minH, ta.scrollHeight));
   nodes.forEach((ta, i) => { ta.style.height = `${heights[i]}px`; });
+
+  const cardNodes = Array.from(document.querySelectorAll("#cardsContainer textarea.card-remarks-input"));
+  for (const ta of cardNodes) ta.style.height = "auto";
+  const cardHeights = cardNodes.map(ta => Math.max(22, ta.scrollHeight));
+  cardNodes.forEach((ta, i) => { ta.style.height = `${cardHeights[i]}px`; });
 }
 
 function updateKpiDisplay() {
@@ -1851,10 +1859,13 @@ function renderTableOnly() {
 
   updateKpiDisplay();
 
+  const allStatusesOn = isAllStatusesSelected(state.activeStatuses);
   document.querySelectorAll(".status-chip").forEach(chip => {
     const k = chip.dataset.kpi;
-    const isActive = k === "total" ? !state.kpiFilter : state.kpiFilter === k;
+    const isActive = k === "total" ? allStatusesOn : state.activeStatuses.has(k);
     chip.classList.toggle("active", isActive);
+    chip.classList.toggle("inactive", k !== "total" && !isActive);
+    chip.setAttribute("aria-pressed", String(isActive));
   });
 
   document.getElementById("countSubmittals").textContent = state.data.submittals.length;
@@ -1886,8 +1897,11 @@ function renderTableOnly() {
   document.getElementById("footerCountText").textContent =
     `Showing ${rows.length} of ${allRows.length} ${isSub ? "submittals" : "RFIs"}${state.fileName ? ` · ${state.fileName}` : ""}`;
 
+  const noStatusSelected = state.activeStatuses.size === 0;
   const emptyHtml = allRows.length
-    ? `<div class="empty-state"><p>No matching items for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click "All" in the status strip to view all ${allRows.length} items.</p></div>`
+    ? (noStatusSelected
+        ? `<div class="empty-state"><p>No status categories selected.</p><p class="empty-hint">Click one or more status pills above (Overdue, Due Soon, In Progress, Open, Complete) or click "All" to show all ${allRows.length} items.</p></div>`
+        : `<div class="empty-state"><p>No matching items for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click "All" in the status strip to view all ${allRows.length} items.</p></div>`)
     : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drag PDF files anywhere onto this window or click "+ Add" to begin.</p></div>`;
 
   if (isCards) {
@@ -1905,6 +1919,7 @@ function renderTableOnly() {
           rawTextCache: state.rawTextCache,
         })
       : emptyHtml;
+    autoSizeAllTextareas();
     updateBulkEditBar();
     return;
   }
@@ -2534,11 +2549,11 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
   });
 });
 
-// Status Strip Click Filtering
+// Positive Multi-Select Status Strip Filtering
 document.querySelectorAll(".status-chip").forEach(chip => {
   chip.addEventListener("click", () => {
     const k = chip.dataset.kpi;
-    state.kpiFilter = k === "total" ? "" : (state.kpiFilter === k ? "" : k);
+    state.activeStatuses = toggleStatusSelection(state.activeStatuses, k);
     renderTableOnly();
   });
 });
@@ -2580,7 +2595,7 @@ document.getElementById("searchInput").addEventListener("input", e => {
   renderTableOnly();
 });
 document.getElementById("clearFiltersBtn").addEventListener("click", () => {
-  state.kpiFilter = "";
+  state.activeStatuses = new Set(ALL_STATUS_KEYS);
   state.search = "";
   state.columnFilters = {};
   document.getElementById("searchInput").value = "";
@@ -2605,7 +2620,9 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   };
   state.data[state.activeTab].push(newRow);
   if (hasActiveFilters()) {
-    state.kpiFilter = ""; state.search = ""; state.columnFilters = {};
+    state.activeStatuses = new Set(ALL_STATUS_KEYS);
+    state.search = "";
+    state.columnFilters = {};
     document.getElementById("searchInput").value = "";
   }
   renderTableOnly();
@@ -2845,7 +2862,9 @@ function fallbackCopyText(text, cb) {
   if (cb) cb();
 }
 
-document.getElementById("cardsContainer").addEventListener("click", e => {
+const cardsContainerEl = document.getElementById("cardsContainer");
+
+cardsContainerEl.addEventListener("click", e => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
   if (btn.dataset.action === "copy-path") {
@@ -2853,6 +2872,20 @@ document.getElementById("cardsContainer").addEventListener("click", e => {
     return;
   }
   handleRowAction(btn.dataset.action, btn.dataset.id);
+});
+
+cardsContainerEl.addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  const ta = e.target.closest("textarea[data-card-remarks-id]");
+  if (!ta) return;
+  const row = (state.data[state.activeTab] || []).find(r => r.id === ta.dataset.cardRemarksId);
+  if (!row) return;
+  row.remarks = ta.value;
+  if (!supportsFieldSizing) {
+    ta.style.height = "auto";
+    ta.style.height = `${Math.max(22, ta.scrollHeight)}px`;
+  }
+  scheduleAutoSave();
 });
 
 // Quick-Edit Modal (used in Cards view)

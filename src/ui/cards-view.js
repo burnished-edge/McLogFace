@@ -125,10 +125,13 @@ export function renderDataCards({
                 </div>`).join("")}
             </div>` : ""}
 
-          ${row.remarks ? `
+          ${(canEdit || row.remarks) ? `
             <div class="card-remarks">
-              ${hasAlertRemark ? `<span class="card-remarks-flag">Note</span>` : ""}
-              <span>${escapeHtml(row.remarks)}</span>
+              <div class="card-remarks-head">
+                <span class="fact-label">Remarks</span>
+                ${hasAlertRemark ? `<span class="card-remarks-flag">Note</span>` : ""}
+              </div>
+              <textarea class="card-remarks-input" rows="1" data-card-remarks-id="${escapeHtml(row.id)}" placeholder="${canEdit ? "Add remarks…" : ""}" aria-label="Remarks for ${escapeHtml(num)}"${canEdit ? "" : " disabled"}>${escapeHtml(row.remarks || "")}</textarea>
             </div>` : ""}
 
           <div class="card-files">

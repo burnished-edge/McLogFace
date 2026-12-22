@@ -20,6 +20,16 @@ test("PALETTE_FIELDS defines all 20 granular customizable colors with descriptio
     assert.ok(normalizeHex(DEFAULT_LIGHT_PALETTE[field.key], null), `Missing default light color for ${field.key}`);
     assert.ok(normalizeHex(DEFAULT_DARK_PALETTE[field.key], null), `Missing default dark color for ${field.key}`);
   }
+  assert.equal(DEFAULT_LIGHT_PALETTE.primary, "#4A8FE8");
+  assert.equal(DEFAULT_LIGHT_PALETTE.headerBg, "#142F52");
+  assert.equal(DEFAULT_LIGHT_PALETTE.headerText, "#FFFFFF");
+  assert.equal(DEFAULT_LIGHT_PALETTE.tableHeaderBg, "#243E61");
+  assert.equal(DEFAULT_LIGHT_PALETTE.tableHeaderText, "#FFFFFF");
+  assert.equal(DEFAULT_LIGHT_PALETTE.canvasBg, "#E4E8EC");
+  assert.equal(DEFAULT_LIGHT_PALETTE.surfaceBg, "#FFFFFF");
+  assert.equal(DEFAULT_LIGHT_PALETTE.borderColor, "#C0C8D3");
+  assert.equal(DEFAULT_LIGHT_PALETTE.textPrimary, "#0F172A");
+  assert.equal(DEFAULT_LIGHT_PALETTE.textMuted, "#495769");
 });
 
 test("normalizeHex, hexToRgb, hexToArgb, and pickReadableInk behave cleanly", () => {
