@@ -95,6 +95,142 @@ let toastTimer = null;
 let connectModalEditIdentity = false;
 let dragDepth = 0;
 
+// =======================================================================
+// Global Multi-Step Undo / Redo Stack (25-Step In-Memory History)
+// =======================================================================
+const MAX_HISTORY_STEPS = 25;
+const undoStack = [];
+const redoStack = [];
+
+function clearHistoryStacks() {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  pendingCellSnapshot = null;
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons() {
+  const undoBtn = document.getElementById("undoBtn");
+  const redoBtn = document.getElementById("redoBtn");
+  const canEdit = state.mode === "editing";
+  if (undoBtn) {
+    undoBtn.disabled = !canEdit || undoStack.length === 0;
+    undoBtn.setAttribute(
+      "data-tooltip",
+      undoStack.length ? `Undo: ${undoStack[undoStack.length - 1].label} (Ctrl+Z)` : "Nothing to undo (Ctrl+Z)"
+    );
+  }
+  if (redoBtn) {
+    redoBtn.disabled = !canEdit || redoStack.length === 0;
+    redoBtn.setAttribute(
+      "data-tooltip",
+      redoStack.length ? `Redo: ${redoStack[redoStack.length - 1].label} (Ctrl+Y)` : "Nothing to redo (Ctrl+Y)"
+    );
+  }
+}
+
+function pushUndoSnapshot(label) {
+  if (state.mode !== "editing") return;
+  undoStack.push({
+    label: label || "Edit",
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  });
+  if (undoStack.length > MAX_HISTORY_STEPS) undoStack.shift();
+  redoStack.length = 0;
+  updateHistoryButtons();
+}
+
+let pendingCellSnapshot = null;
+
+function capturePendingCellSnapshot(el, label) {
+  if (state.mode !== "editing" || !el) return;
+  pendingCellSnapshot = {
+    el,
+    label: label || "Edit Cell",
+    committed: false,
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  };
+}
+
+function commitPendingCellSnapshot(el, fallbackLabel) {
+  if (state.mode !== "editing") return;
+  if (pendingCellSnapshot && pendingCellSnapshot.el === el) {
+    if (pendingCellSnapshot.committed) return;
+    pendingCellSnapshot.committed = true;
+    undoStack.push({
+      label: pendingCellSnapshot.label,
+      submittals: pendingCellSnapshot.submittals,
+      rfis: pendingCellSnapshot.rfis,
+    });
+    if (undoStack.length > MAX_HISTORY_STEPS) undoStack.shift();
+    redoStack.length = 0;
+    updateHistoryButtons();
+  } else {
+    pushUndoSnapshot(fallbackLabel || "Edit Cell");
+  }
+}
+
+function clearPendingCellSnapshot(el) {
+  if (pendingCellSnapshot && (!el || pendingCellSnapshot.el === el)) {
+    pendingCellSnapshot = null;
+  }
+}
+
+function performUndo() {
+  if (state.mode !== "editing" || undoStack.length === 0) return;
+  const entry = undoStack.pop();
+  redoStack.push({
+    label: entry.label,
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  });
+  state.data.submittals = entry.submittals;
+  state.data.rfis = entry.rfis;
+  clearBulkSelection();
+  updateHistoryButtons();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Undid: ${entry.label}`);
+}
+
+function performRedo() {
+  if (state.mode !== "editing" || redoStack.length === 0) return;
+  const entry = redoStack.pop();
+  undoStack.push({
+    label: entry.label,
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  });
+  state.data.submittals = entry.submittals;
+  state.data.rfis = entry.rfis;
+  clearBulkSelection();
+  updateHistoryButtons();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Redid: ${entry.label}`);
+}
+
+function getProjectLists() {
+  if (!state.data.project.lists || typeof state.data.project.lists !== "object") {
+    state.data.project.lists = normalizeProjectLists(null);
+  }
+  return state.data.project.lists;
+}
+
+function getColumnOptions(col, currentVal = "") {
+  const lists = getProjectLists();
+  let opts;
+  if (col.key === "discipline") opts = [...lists.disciplines];
+  else if (col.key === "workStage") opts = ["", ...lists.workStages];
+  else if (col.key === "ballInCourt") opts = [...lists.ballInCourt];
+  else if (col.key === "disposition") opts = ["", ...lists.dispositions];
+  else opts = Array.isArray(col.options) ? [...col.options] : [];
+  if (currentVal && !opts.includes(currentVal)) opts.push(currentVal);
+  return opts;
+}
+
 // BroadcastChannel multi-tab lock presence guard
 let presenceChannel = null;
 const pendingPresenceReplies = new Map();
@@ -669,6 +805,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
     state.mode = "readonly";
     state.hasPendingChanges = false;
     clearBulkSelection();
+    clearHistoryStacks();
     closeConnectModal();
     startModeTimers();
     renderAll();
@@ -698,6 +835,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
   state.dirtySinceBackup = false;
   state.lastSavedLabel = `Saved ${formatClock()}`;
   clearBulkSelection();
+  clearHistoryStacks();
   closeConnectModal();
   startModeTimers();
   renderAll();
@@ -771,6 +909,8 @@ async function createNewSharedJson() {
   state.dirtySinceBackup = false;
   state.lastSavedLabel = `Saved ${formatClock()}`;
   await saveHandle(storageScope, "sharedJson", handle);
+  clearBulkSelection();
+  clearHistoryStacks();
   closeConnectModal();
   startModeTimers();
   renderAll();
@@ -1050,6 +1190,7 @@ async function restoreFromBackup() {
     parsed.meta.revision = state.data.meta.revision;
     state.data = parsed;
     clearBulkSelection();
+    clearHistoryStacks();
     renderAll();
     await enqueueSave({ isHeartbeatOnly: false });
     showToast(`Restored backup from ${file.name}.`);
@@ -1143,7 +1284,7 @@ function reviewImportedPdf({ filename, page1, page2, fileIndex, totalFiles, init
         const val = curParsed[col.key] ?? "";
         const spanCls = col.type === "textarea" ? " span-2" : "";
         if (col.type === "select") {
-          const opts = col.options.map(o =>
+          const opts = getColumnOptions(col, val).map(o =>
             `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
           ).join("");
           return `<div class="field-group${spanCls}"><label for="revField_${col.key}">${escapeHtml(col.label)}</label><select id="revField_${col.key}" class="field-select" data-rev-key="${col.key}">${opts}</select></div>`;
@@ -1273,6 +1414,13 @@ async function handlePdfFiles(fileList) {
   document.getElementById("parsingBar").classList.add("active");
   let addedSub = 0, addedRfi = 0, merged = 0, skipped = 0, failed = 0;
   let reviewRemaining = state.reviewBeforeImport;
+  let pushedPdfUndo = false;
+  const ensurePdfUndo = () => {
+    if (!pushedPdfUndo) {
+      pushUndoSnapshot(`Import PDF${files.length > 1 ? "s" : ""}`);
+      pushedPdfUndo = true;
+    }
+  };
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -1320,6 +1468,7 @@ async function handlePdfFiles(fileList) {
           skipped++;
           continue;
         } else if (choice === "merge") {
+          ensurePdfUndo();
           for (const k of Object.keys(parsed)) {
             if (k === "id" || k === "files") continue;
             if ((!existing[k] || String(existing[k]).trim() === "") && parsed[k]) {
@@ -1338,6 +1487,7 @@ async function handlePdfFiles(fileList) {
         }
       }
 
+      ensurePdfUndo();
       list.push(parsed);
       state.rawTextCache[parsed.id] = { filename: file.name, page1, page2 };
       if (target === "submittals") addedSub++;
@@ -1696,7 +1846,7 @@ function updateBulkEditBar() {
       countEl.textContent = `${cellCount} cells (${col ? col.label : distinctCols[0]})`;
 
       if (col && col.type === "select") {
-        const opts = col.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
+        const opts = getColumnOptions(col).map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
         inlineWrap.innerHTML = `
           <select id="bulkInlineVal" class="field-select" aria-label="Bulk value">${opts}</select>
           <button id="bulkInlineApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>`;
@@ -1735,7 +1885,7 @@ function applyValueToSelectedCells(rawValue) {
   if (state.mode !== "editing" || state.selectedCells.size === 0) return;
   const tab = state.activeTab;
   const list = state.data[tab];
-  const prevSnapshot = deepClone(list);
+  pushUndoSnapshot(rawValue === "" ? "Clear Selected Cells" : "Bulk Update Cells");
   let count = 0;
 
   for (const { rowId, colKey } of state.selectedCells.values()) {
@@ -1751,20 +1901,14 @@ function applyValueToSelectedCells(rawValue) {
 
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Updated ${count} cell${count === 1 ? "" : "s"}.`, {
-    undo: () => {
-      state.data[tab] = prevSnapshot;
-      renderTableOnly();
-      scheduleAutoSave();
-    },
-  });
+  showToast(`Updated ${count} cell${count === 1 ? "" : "s"}.`, { undo: performUndo });
 }
 
 function fillDownSelectedCells() {
   if (state.mode !== "editing" || state.selectedCells.size < 2) return;
   const tab = state.activeTab;
   const list = state.data[tab];
-  const prevSnapshot = deepClone(list);
+  pushUndoSnapshot("Fill Down");
 
   // Group selected cells by colKey and sort by visible rowIndex
   const byCol = new Map();
@@ -1793,13 +1937,10 @@ function fillDownSelectedCells() {
   if (updated > 0) {
     renderTableOnly();
     scheduleAutoSave();
-    showToast(`Filled down into ${updated} cell${updated === 1 ? "" : "s"}.`, {
-      undo: () => {
-        state.data[tab] = prevSnapshot;
-        renderTableOnly();
-        scheduleAutoSave();
-      },
-    });
+    showToast(`Filled down into ${updated} cell${updated === 1 ? "" : "s"}.`, { undo: performUndo });
+  } else {
+    undoStack.pop();
+    updateHistoryButtons();
   }
 }
 
@@ -1820,7 +1961,7 @@ function renderBulkModalFieldInput() {
   const wrap = document.getElementById("bulkFieldValueWrap");
   if (!col) return;
   if (col.type === "select") {
-    const opts = col.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
+    const opts = getColumnOptions(col).map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
     wrap.innerHTML = `<select id="bulkModalValInput" class="field-select" style="width:100%;">${opts}</select>`;
   } else if (col.type === "textarea") {
     wrap.innerHTML = `<textarea id="bulkModalValInput" class="edit-textarea" placeholder="Enter value…"></textarea>`;
@@ -1843,7 +1984,7 @@ document.getElementById("applyBulkEditBtn").addEventListener("click", () => {
   const rawVal = document.getElementById("bulkModalValInput").value;
   const tab = state.activeTab;
   const list = state.data[tab];
-  const prevSnapshot = deepClone(list);
+  pushUndoSnapshot(`Bulk Edit ${key}`);
   let count = 0;
 
   for (const row of list) {
@@ -1859,13 +2000,7 @@ document.getElementById("applyBulkEditBtn").addEventListener("click", () => {
   closeBulkEditModal();
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Bulk updated ${count} row${count === 1 ? "" : "s"}.`, {
-    undo: () => {
-      state.data[tab] = prevSnapshot;
-      renderTableOnly();
-      scheduleAutoSave();
-    },
-  });
+  showToast(`Bulk updated ${count} row${count === 1 ? "" : "s"}.`, { undo: performUndo });
 });
 
 document.getElementById("bulkFillDownBtn").addEventListener("click", fillDownSelectedCells);
@@ -1875,19 +2010,13 @@ document.getElementById("bulkClearSelBtn").addEventListener("click", clearBulkSe
 document.getElementById("bulkDeleteRowsBtn").addEventListener("click", () => {
   if (state.mode !== "editing" || state.selectedRowIds.size === 0) return;
   const tab = state.activeTab;
-  const prevSnapshot = deepClone(state.data[tab]);
   const delCount = state.selectedRowIds.size;
+  pushUndoSnapshot(`Delete ${delCount} Row${delCount === 1 ? "" : "s"}`);
   state.data[tab] = state.data[tab].filter(r => !state.selectedRowIds.has(r.id));
   clearBulkSelection();
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Deleted ${delCount} selected row${delCount === 1 ? "" : "s"}.`, {
-    undo: () => {
-      state.data[tab] = prevSnapshot;
-      renderTableOnly();
-      scheduleAutoSave();
-    },
-  });
+  showToast(`Deleted ${delCount} selected row${delCount === 1 ? "" : "s"}.`, { undo: performUndo });
 });
 
 // =======================================================================
@@ -2134,6 +2263,7 @@ function renderTableOnly() {
 
   document.getElementById("addRowBtn").disabled = !canEdit;
   document.getElementById("importPdfBtn").disabled = !canEdit;
+  document.getElementById("openCsvImportBtn").disabled = !canEdit;
   document.getElementById("projectNameInput").disabled = !canEdit;
   document.getElementById("projectNumberInput").disabled = !canEdit;
 
@@ -2172,11 +2302,13 @@ function renderTableOnly() {
           rfiBase: paths.rfisRoot,
           subfoldersExpanded: state.subfoldersExpanded,
           cardColorMode: state.data.project.cardColorMode || "header",
+          projectLists: getProjectLists(),
           rawTextCache: state.rawTextCache,
         })
       : emptyHtml;
     autoSizeAllTextareas();
     updateBulkEditBar();
+    updateHistoryButtons();
     return;
   }
 
@@ -2184,6 +2316,7 @@ function renderTableOnly() {
   if (!rows.length) {
     container.innerHTML = emptyHtml;
     updateBulkEditBar();
+    updateHistoryButtons();
     return;
   }
 
@@ -2223,7 +2356,7 @@ function renderTableOnly() {
         return `<td class="${idCls}" ${dataAttrs}><div class="cell-computed">${pill}</div></td>`;
       }
       if (col.type === "select") {
-        const opts = col.options.map(o =>
+        const opts = getColumnOptions(col, row[col.key] || "").map(o =>
           `<option value="${escapeHtml(o)}"${row[col.key] === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
         ).join("");
         return `<td class="${idCls}" ${dataAttrs}><select class="cell-select" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${opts}</select></td>`;
@@ -2302,6 +2435,7 @@ function renderTableOnly() {
 
   autoSizeAllTextareas();
   updateSelectionVisuals();
+  updateHistoryButtons();
 }
 
 function renderAll() {
@@ -2384,10 +2518,43 @@ function switchSettingsTab(tabName) {
   });
 }
 
+function updateListsUi() {
+  const lists = getProjectLists();
+  const canEdit = state.mode === "editing";
+  const keys = ["disciplines", "workStages", "ballInCourt", "dispositions"];
+  for (const k of keys) {
+    const ta = document.getElementById(`listInput_${k}`);
+    if (ta) {
+      ta.value = (lists[k] || []).join("\n");
+      ta.disabled = !canEdit;
+    }
+  }
+  const saveBtn = document.getElementById("saveListsBtn");
+  const resetBtn = document.getElementById("resetListsBtn");
+  if (saveBtn) saveBtn.disabled = !canEdit;
+  if (resetBtn) resetBtn.disabled = !canEdit;
+}
+
+function updateOfflineReadinessUi() {
+  const el = document.getElementById("offlineReadinessMeta");
+  if (!el) return;
+  const pdfOk = Boolean(window.pdfjsLib);
+  const jspdfOk = Boolean(window.jspdf && window.jspdf.jsPDF);
+  const xlsxOk = Boolean(window.ExcelJS);
+  el.textContent = [
+    `PDF Cover-Page Parser (PDF.js): ${pdfOk ? "Ready" : "Offline — requires internet or offline build"}`,
+    `Landscape PDF Export (jsPDF): ${jspdfOk ? "Ready" : "Offline — Browser Print/PDF fallback active"}`,
+    `Excel Workbook Export (ExcelJS): ${xlsxOk ? "Ready" : "Offline — requires internet or offline build"}`,
+    `CSV / Excel Paste Import & JSON Editing: Always Ready (100% Offline)`,
+  ].join("\n");
+}
+
 function openSettingsModal(initialTab = "appearance") {
   closeAllPopovers();
   switchSettingsTab(initialTab);
   applyThemeAndPalette();
+  updateListsUi();
+  updateOfflineReadinessUi();
   updateIdentityUi();
   updatePathSummary();
   updateScannerStatusUi();
@@ -2722,6 +2889,43 @@ document.getElementById("connectRfiFolderBtn").addEventListener("click", () => c
 document.getElementById("settingsRefreshLinksBtn").addEventListener("click", () => refreshLinkedFiles({ interactive: true, silent: false }));
 document.getElementById("refreshLinksBtn").addEventListener("click", () => refreshLinkedFiles({ interactive: true, silent: false }));
 
+// Settings -> Dropdown Lists
+document.getElementById("saveListsBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") {
+    showToast("Hold the edit lock to customize shared project dropdown lists.");
+    return;
+  }
+  const parseLines = id => String(document.getElementById(id).value || "")
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  state.data.project.lists = normalizeProjectLists({
+    disciplines: parseLines("listInput_disciplines"),
+    workStages: parseLines("listInput_workStages"),
+    ballInCourt: parseLines("listInput_ballInCourt"),
+    dispositions: parseLines("listInput_dispositions"),
+  });
+  updateListsUi();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast("Saved custom dropdown lists to shared project JSON.");
+});
+document.getElementById("resetListsBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") {
+    showToast("Hold the edit lock to reset shared project dropdown lists.");
+    return;
+  }
+  state.data.project.lists = normalizeProjectLists(null);
+  updateListsUi();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast("Restored default dropdown lists.");
+});
+
+// Toolbar Undo / Redo Buttons
+document.getElementById("undoBtn").addEventListener("click", performUndo);
+document.getElementById("redoBtn").addEventListener("click", performRedo);
+
 // Settings -> Backups
 const backupScheduleSelect = document.getElementById("backupScheduleSelect");
 backupScheduleSelect.value = state.backupSchedule;
@@ -2779,6 +2983,7 @@ document.getElementById("fallbackJsonInput").addEventListener("change", async e 
     state.data = normalizeLoadedJson(JSON.parse(await f.text()));
     state.fileName = f.name;
     state.mode = "preview";
+    clearHistoryStacks();
     closeConnectModal();
     renderAll();
     showToast(`Loaded ${f.name} in Preview Mode (use Edge/Chrome for live editing).`);
@@ -2812,6 +3017,20 @@ const exportModal = document.getElementById("exportModal");
 document.getElementById("exportBtn").addEventListener("click", () => {
   closeAllPopovers();
   document.getElementById("exportFilterRowWrap").style.display = hasActiveFilters() ? "flex" : "none";
+  const subHidden = getHiddenColSet("submittals").size;
+  const rfiHidden = getHiddenColSet("rfis").size;
+  const curHidden = getHiddenColSet(state.activeTab).size;
+  const noteEl = document.getElementById("exportHiddenColNote");
+  const cbEl = document.getElementById("exportVisibleColsOnly");
+  if (subHidden || rfiHidden) {
+    noteEl.textContent = curHidden
+      ? `(${curHidden} column${curHidden === 1 ? "" : "s"} hidden in current tab)`
+      : `(${subHidden + rfiHidden} hidden across tabs)`;
+    cbEl.checked = true;
+  } else {
+    noteEl.textContent = "(all columns currently visible)";
+    cbEl.checked = false;
+  }
   exportModal.classList.add("open");
 });
 const closeExport = () => exportModal.classList.remove("open");
@@ -2827,12 +3046,18 @@ document.querySelectorAll('input[name="exportFormat"]').forEach(r => {
   });
 });
 
+function buildExportColumnsGetter() {
+  const visibleOnly = Boolean(document.getElementById("exportVisibleColsOnly").checked);
+  return tab => (visibleOnly ? getDisplayColumns(tab) : getVisibleColumns(tab));
+}
+
 document.getElementById("runExportBtn").addEventListener("click", async () => {
   const format = document.querySelector('input[name="exportFormat"]:checked').value;
   const scope = document.querySelector('input[name="exportScope"]:checked').value;
   const rowScope = hasActiveFilters()
     ? document.querySelector('input[name="exportRowScope"]:checked').value
     : "all";
+  const getExportColumns = buildExportColumnsGetter();
   closeExport();
   if (format === "pdf") {
     exportPdfLandscape({
@@ -2842,6 +3067,7 @@ document.getElementById("runExportBtn").addEventListener("click", async () => {
       rowScope,
       rowStyle: state.rowStyle,
       getExportRows,
+      getExportColumns,
       showToast,
     });
   } else {
@@ -2851,6 +3077,7 @@ document.getElementById("runExportBtn").addEventListener("click", async () => {
       scope,
       rowScope,
       getExportRows,
+      getExportColumns,
       showToast,
     });
   }
@@ -2861,6 +3088,7 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
   const rowScope = hasActiveFilters()
     ? document.querySelector('input[name="exportRowScope"]:checked').value
     : "all";
+  const getExportColumns = buildExportColumnsGetter();
   closeExport();
   exportViaBrowserPrint({
     data: state.data,
@@ -2868,7 +3096,253 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
     rowScope,
     rowStyle: state.rowStyle,
     getExportRows,
+    getExportColumns,
   });
+});
+
+// CSV / Excel Paste Onboarding Import Modal
+const csvImportModal = document.getElementById("csvImportModal");
+let csvState = { targetTab: "submittals", headers: [], rows: [], mapping: {} };
+
+function closeCsvImportModal() {
+  csvImportModal.classList.remove("open");
+}
+
+function updateCsvPreviewAndMapping(reAutoMap = false) {
+  const text = document.getElementById("csvPasteArea").value || "";
+  const parsed = parseDelimitedText(text);
+  csvState.headers = parsed.headers;
+  csvState.rows = parsed.rows;
+
+  const section = document.getElementById("csvMappingSection");
+  const grid = document.getElementById("csvMappingGrid");
+  const countBadge = document.getElementById("csvPreviewCount");
+  const runBtn = document.getElementById("runCsvImportBtn");
+
+  if (!parsed.headers.length || !parsed.rows.length) {
+    section.style.display = "none";
+    grid.innerHTML = "";
+    countBadge.textContent = "0 rows ready";
+    runBtn.disabled = true;
+    return;
+  }
+
+  if (reAutoMap || Object.keys(csvState.mapping).length !== parsed.headers.length) {
+    csvState.mapping = autoMapHeaders(parsed.headers, csvState.targetTab);
+  }
+
+  const targetCols = getVisibleColumns(csvState.targetTab).filter(c => c.type !== "computed");
+  grid.innerHTML = parsed.headers.map((h, idx) => {
+    const sample = parsed.rows.find(r => r[idx])?.[idx] || "";
+    const selectedKey = csvState.mapping[idx] || "";
+    const opts = [
+      `<option value="">— Skip Column —</option>`,
+      ...targetCols.map(c =>
+        `<option value="${escapeHtml(c.key)}"${selectedKey === c.key ? " selected" : ""}>${escapeHtml(c.label)}</option>`
+      ),
+    ].join("");
+    return `
+      <div class="csv-map-item">
+        <div class="csv-map-src" title="${escapeHtml(h)}${sample ? ` (e.g., ${escapeHtml(sample)})` : ""}">
+          ${escapeHtml(h)}${sample ? ` <span style="font-weight:400;color:var(--ink-muted);">· ${escapeHtml(sample.slice(0, 26))}</span>` : ""}
+        </div>
+        <select class="field-select" style="height:28px;font-size:12px;" data-csv-col-idx="${idx}">${opts}</select>
+      </div>`;
+  }).join("");
+
+  const previewRows = buildRowsFromDelimited(parsed.rows, csvState.mapping, csvState.targetTab);
+  section.style.display = "block";
+  const delimLabel = parsed.delimiter === "\t" ? "TSV / Excel" : "CSV";
+  countBadge.textContent = `${previewRows.length} row${previewRows.length === 1 ? "" : "s"} ready (${delimLabel})`;
+  runBtn.disabled = previewRows.length === 0;
+}
+
+function openCsvImportModal() {
+  closeAllPopovers();
+  if (state.mode !== "editing") {
+    showToast("Connect and acquire the edit lock before importing CSV or Excel rows.");
+    return;
+  }
+  csvState = { targetTab: state.activeTab, headers: [], rows: [], mapping: {} };
+  document.querySelectorAll("#csvTargetGroup .seg-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.csvTarget === csvState.targetTab);
+  });
+  document.getElementById("csvPasteArea").value = "";
+  document.getElementById("csvSkipDupsCheck").checked = true;
+  updateCsvPreviewAndMapping(true);
+  csvImportModal.classList.add("open");
+  setTimeout(() => document.getElementById("csvPasteArea").focus(), 40);
+}
+
+document.getElementById("openCsvImportBtn").addEventListener("click", openCsvImportModal);
+document.getElementById("closeCsvImportBtn").addEventListener("click", closeCsvImportModal);
+document.getElementById("cancelCsvImportBtn").addEventListener("click", closeCsvImportModal);
+document.querySelectorAll("#csvTargetGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    csvState.targetTab = btn.dataset.csvTarget === "rfis" ? "rfis" : "submittals";
+    document.querySelectorAll("#csvTargetGroup .seg-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.csvTarget === csvState.targetTab);
+    });
+    updateCsvPreviewAndMapping(true);
+  });
+});
+document.getElementById("csvUploadFileBtn").addEventListener("click", () => {
+  document.getElementById("csvFileInput").click();
+});
+document.getElementById("csvFileInput").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    document.getElementById("csvPasteArea").value = await f.text();
+    updateCsvPreviewAndMapping(true);
+  } catch (_) {
+    showToast("Could not read selected CSV/TSV file.");
+  }
+  e.target.value = "";
+});
+document.getElementById("csvPasteArea").addEventListener("input", () => updateCsvPreviewAndMapping(true));
+document.getElementById("csvMappingGrid").addEventListener("change", e => {
+  const sel = e.target.closest("select[data-csv-col-idx]");
+  if (!sel) return;
+  csvState.mapping[sel.dataset.csvColIdx] = sel.value;
+  const previewRows = buildRowsFromDelimited(csvState.rows, csvState.mapping, csvState.targetTab);
+  document.getElementById("csvPreviewCount").textContent = `${previewRows.length} row${previewRows.length === 1 ? "" : "s"} ready`;
+  document.getElementById("runCsvImportBtn").disabled = previewRows.length === 0;
+});
+document.getElementById("runCsvImportBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") return;
+  const built = buildRowsFromDelimited(csvState.rows, csvState.mapping, csvState.targetTab);
+  if (!built.length) return;
+  const target = csvState.targetTab;
+  const skipDups = document.getElementById("csvSkipDupsCheck").checked;
+  const idKey = target === "submittals" ? "submittalNo" : "rfiNo";
+  const existingIds = new Set(
+    (state.data[target] || []).map(r => String(r[idKey] || "").trim().toLowerCase()).filter(Boolean)
+  );
+
+  const toAdd = [];
+  let skipped = 0;
+  for (const row of built) {
+    const numNorm = String(row[idKey] || "").trim().toLowerCase();
+    if (skipDups && numNorm && existingIds.has(numNorm)) {
+      skipped += 1;
+      continue;
+    }
+    if (numNorm) existingIds.add(numNorm);
+    toAdd.push(row);
+  }
+
+  if (!toAdd.length) {
+    showToast(`All ${skipped} row${skipped === 1 ? "" : "s"} already exist in the log.`);
+    return;
+  }
+
+  pushUndoSnapshot(`Import ${toAdd.length} ${target === "submittals" ? "Submittal" : "RFI"} row${toAdd.length === 1 ? "" : "s"}`);
+  state.data[target].push(...toAdd);
+  state.activeTab = target;
+  closeCsvImportModal();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(
+    `Imported ${toAdd.length} ${target === "submittals" ? "submittal" : "RFI"}${toAdd.length === 1 ? "" : "s"}${skipped ? ` (${skipped} duplicate${skipped === 1 ? "" : "s"} skipped)` : ""}.`,
+    { undo: performUndo }
+  );
+});
+
+// Turnaround & Bottleneck Metrics Modal
+const metricsModal = document.getElementById("metricsModal");
+const closeMetricsModal = () => metricsModal.classList.remove("open");
+
+function renderMetricsBars(entries, colKey) {
+  if (!entries.length) {
+    return `<div style="font-size:12.5px;color:var(--ink-muted);padding:8px 0;">No open items — all clear!</div>`;
+  }
+  const maxCount = Math.max(...entries.map(e => e.count), 1);
+  return entries.map(e => {
+    const nonOverdue = Math.max(0, e.count - e.overdue);
+    const overPct = Math.round((e.overdue / maxCount) * 100);
+    const okPct = Math.round((nonOverdue / maxCount) * 100);
+    const valAttr = e.label === "(Unassigned)" ? "" : e.label;
+    return `
+      <button type="button" class="metrics-bar-btn" data-metric-col="${escapeHtml(colKey)}" data-metric-val="${escapeHtml(valAttr)}" data-tooltip="Click to filter open items for ${escapeHtml(e.label)}">
+        <div class="metrics-bar-head">
+          <span>${escapeHtml(e.label)}</span>
+          <span class="metrics-bar-counts">${e.count} open${e.overdue ? ` · <strong style="color:var(--st-overdue-ink);">${e.overdue} overdue</strong>` : ""}</span>
+        </div>
+        <div class="metrics-bar-track">
+          ${e.overdue ? `<div class="metrics-bar-overdue" style="width:${overPct}%"></div>` : ""}
+          ${nonOverdue ? `<div class="metrics-bar-fill" style="width:${okPct}%"></div>` : ""}
+        </div>
+      </button>`;
+  }).join("");
+}
+
+function openMetricsModal() {
+  closeAllPopovers();
+  const isSub = state.activeTab === "submittals";
+  const rows = state.data[state.activeTab] || [];
+  const a = computeLogAnalytics(rows);
+  document.getElementById("metricsModalSub").textContent =
+    `${isSub ? "Submittals" : "RFIs"} · ${a.kpis.total} total (${a.openTotal} open, ${a.kpis.complete} complete)`;
+
+  const fmtDays = v => (v === null ? "—" : `${v}d`);
+  const fmtPct = v => (v === null ? "—" : `${v}%`);
+
+  document.getElementById("metricsModalBody").innerHTML = `
+    <div class="metrics-kpi-grid">
+      <div class="metrics-kpi-card">
+        <span class="fact-label">Avg Total Turnaround</span>
+        <span class="metrics-kpi-val">${fmtDays(a.avgTotalTurnaround)}</span>
+        <span class="metrics-kpi-sub">${a.totalTurnaroundCount ? `From ${a.totalTurnaroundCount} returned item${a.totalTurnaroundCount === 1 ? "" : "s"}` : "Needs Rec'd &amp; Returned dates"}</span>
+      </div>
+      <div class="metrics-kpi-card">
+        <span class="fact-label">Avg Consultant Review</span>
+        <span class="metrics-kpi-val">${fmtDays(a.avgConsultantTurnaround)}</span>
+        <span class="metrics-kpi-sub">${a.consultantCount ? `From ${a.consultantCount} consultant cycle${a.consultantCount === 1 ? "" : "s"}` : "Needs Fwd &amp; Rec'd Consultant dates"}</span>
+      </div>
+      <div class="metrics-kpi-card">
+        <span class="fact-label">On-Time Return Rate</span>
+        <span class="metrics-kpi-val">${fmtPct(a.onTimeRate)}</span>
+        <span class="metrics-kpi-sub">${a.onTimeEligible ? `${a.onTimeCount} of ${a.onTimeEligible} returned by Due Date` : "Needs Due &amp; Returned dates"}</span>
+      </div>
+      <div class="metrics-kpi-card">
+        <span class="fact-label">Open / Overdue</span>
+        <span class="metrics-kpi-val">${a.openTotal} <span style="font-size:14px;color:${a.kpis.overdue ? "var(--st-overdue-ink)" : "var(--ink-muted)"};">/ ${a.kpis.overdue} late</span></span>
+        <span class="metrics-kpi-sub">${a.kpis.soon} due within 3 days</span>
+      </div>
+    </div>
+
+    <div class="metrics-section-grid">
+      <div class="metrics-panel">
+        <div class="fact-label">Open Items by Ball in Court (Click to Filter)</div>
+        ${renderMetricsBars(a.openByBallInCourt, "ballInCourt")}
+      </div>
+      <div class="metrics-panel">
+        <div class="fact-label">Open Items by Discipline (Click to Filter)</div>
+        ${renderMetricsBars(a.openByDiscipline, "discipline")}
+      </div>
+    </div>`;
+
+  metricsModal.classList.add("open");
+}
+
+document.getElementById("metricsBtn").addEventListener("click", openMetricsModal);
+document.getElementById("closeMetricsBtn").addEventListener("click", closeMetricsModal);
+document.getElementById("doneMetricsBtn").addEventListener("click", closeMetricsModal);
+document.getElementById("metricsModalBody").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-metric-col]");
+  if (!btn) return;
+  const col = btn.dataset.metricCol;
+  const val = btn.dataset.metricVal;
+  closeMetricsModal();
+  state.activeStatuses = new Set(["overdue", "soon", "progress", "open"]);
+  persistActiveStatuses();
+  state.search = "";
+  document.getElementById("searchInput").value = "";
+  state.columnFilters = { [col]: new Set([val]) };
+  clearBulkSelection();
+  renderTableOnly();
+  showToast(`Filtered open items: ${val || "(Blank)"}.`);
 });
 
 // Positive Multi-Select Status Strip Filtering + Open Only Preset (Persisted)
@@ -2935,6 +3409,7 @@ document.getElementById("clearFiltersBtn").addEventListener("click", () => {
 document.getElementById("addRowBtn").addEventListener("click", () => {
   if (state.mode !== "editing") return;
   const isSub = state.activeTab === "submittals";
+  pushUndoSnapshot(isSub ? "Add Submittal" : "Add RFI");
   const newRow = isSub ? {
     id: genRowId("sub"), submittalNo: "", specSection: "", rev: "000", description: "",
     discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
@@ -3192,8 +3667,13 @@ tableContainer.addEventListener("keydown", e => {
 
 tableContainer.addEventListener("focusin", e => {
   const el = e.target;
-  if (el && el.matches && el.matches("input.date-input") && !el.disabled) {
+  if (!el || !el.matches) return;
+  if (el.matches("input.date-input") && !el.disabled) {
     el.placeholder = "MM/DD/YYYY";
+  }
+  if (state.mode === "editing" && el.dataset && el.dataset.id && el.dataset.key && !el.disabled) {
+    const col = getVisibleColumns(state.activeTab).find(c => c.key === el.dataset.key);
+    capturePendingCellSnapshot(el, `Edit ${col ? col.label : el.dataset.key}`);
   }
 });
 
@@ -3202,6 +3682,7 @@ tableContainer.addEventListener("focusout", e => {
   if (el && el.matches && el.matches("input.date-input")) {
     el.placeholder = "--";
   }
+  clearPendingCellSnapshot(el);
 });
 
 tableContainer.addEventListener("input", e => {
@@ -3210,6 +3691,7 @@ tableContainer.addEventListener("input", e => {
   if (!el.dataset.id || !el.dataset.key) return;
   const row = state.data[state.activeTab].find(r => r.id === el.dataset.id);
   if (!row) return;
+  commitPendingCellSnapshot(el, `Edit ${el.dataset.key}`);
   row[el.dataset.key] = el.value;
   if (!supportsFieldSizing && el.tagName === "TEXTAREA") {
     const minH = state.density === "compact" ? 34 : 40;
@@ -3226,6 +3708,8 @@ tableContainer.addEventListener("change", e => {
   const row = state.data[state.activeTab].find(r => r.id === el.dataset.id);
   if (!row) return;
   const key = el.dataset.key;
+  const col = getVisibleColumns(state.activeTab).find(c => c.key === key);
+  commitPendingCellSnapshot(el, `Edit ${col ? col.label : key}`);
   if (DATE_KEYS.includes(key)) {
     row[key] = normalizeDate(el.value);
     if (el.value !== row[key]) el.value = row[key];
@@ -3234,6 +3718,9 @@ tableContainer.addEventListener("change", e => {
   }
   if (key === "returnedToCm" && row[key].trim() !== "" && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";
+  }
+  if (el.tagName === "SELECT") {
+    capturePendingCellSnapshot(el, `Edit ${col ? col.label : key}`);
   }
 
   if (hasActiveFilters() || state.sort.key) renderTableOnly();
@@ -3264,40 +3751,32 @@ function handleRowAction(action, id) {
   if (action === "edit") {
     openEditItemModal(id);
   } else if (action === "resubmit" && state.activeTab === "submittals") {
-    const prevSnapshot = deepClone(list);
     const sourceRow = list[idx];
     const oldRev = sourceRow.rev || "prior";
+    pushUndoSnapshot(`Resubmit ${sourceRow.submittalNo || "Submittal"}`);
     const newRow = createResubmissionRow(sourceRow, list, { closeSuperseded: true });
     list.splice(idx + 1, 0, newRow);
     renderTableOnly();
     scheduleAutoSave();
     showToast(`Created ${newRow.submittalNo || `Rev ${newRow.rev}`} (marked Rev ${oldRev} closed/superseded).`, {
-      undo: () => {
-        state.data.submittals = prevSnapshot;
-        renderTableOnly();
-        scheduleAutoSave();
-      },
+      undo: performUndo,
     });
   } else if (action === "duplicate") {
+    pushUndoSnapshot(`Duplicate ${list[idx].submittalNo || list[idx].rfiNo || "Item"}`);
     const copy = deepClone(list[idx]);
     copy.id = genRowId(state.activeTab === "submittals" ? "sub" : "rfi");
     list.splice(idx + 1, 0, copy);
     renderTableOnly();
     scheduleAutoSave();
-    showToast("Duplicated item.");
+    showToast("Duplicated item.", { undo: performUndo });
   } else if (action === "delete") {
-    const removed = list.splice(idx, 1)[0];
-    const savedTab = state.activeTab;
+    const targetName = list[idx].submittalNo || list[idx].rfiNo || "item";
+    pushUndoSnapshot(`Delete ${targetName}`);
+    list.splice(idx, 1);
     state.selectedRowIds.delete(id);
     renderTableOnly();
     scheduleAutoSave();
-    showToast(`Deleted ${removed.submittalNo || removed.rfiNo || "item"}.`, {
-      undo: () => {
-        state.data[savedTab].splice(Math.min(idx, state.data[savedTab].length), 0, removed);
-        renderTableOnly();
-        scheduleAutoSave();
-      },
-    });
+    showToast(`Deleted ${targetName}.`, { undo: performUndo });
   }
 }
 
@@ -3347,8 +3826,16 @@ cardsContainerEl.addEventListener("click", e => {
 
 cardsContainerEl.addEventListener("focusin", e => {
   const el = e.target;
-  if (el && el.matches && el.matches("input.date-input") && !el.disabled) {
+  if (!el || !el.matches) return;
+  if (el.matches("input.date-input") && !el.disabled) {
     el.placeholder = "MM/DD/YYYY";
+  }
+  if (state.mode === "editing" && !el.disabled) {
+    if (el.dataset && el.dataset.cardRemarksId) {
+      capturePendingCellSnapshot(el, "Edit Remarks");
+    } else if (el.dataset && el.dataset.cardField) {
+      capturePendingCellSnapshot(el, `Edit ${el.dataset.cardField}`);
+    }
   }
 });
 
@@ -3357,6 +3844,7 @@ cardsContainerEl.addEventListener("focusout", e => {
   if (el && el.matches && el.matches("input.date-input")) {
     el.placeholder = "--";
   }
+  clearPendingCellSnapshot(el);
 });
 
 cardsContainerEl.addEventListener("keydown", e => {
@@ -3383,6 +3871,7 @@ cardsContainerEl.addEventListener("change", e => {
   const row = (state.data[state.activeTab] || []).find(r => r.id === el.dataset.id);
   if (!row) return;
   const field = el.dataset.cardField;
+  commitPendingCellSnapshot(el, `Edit ${field}`);
   if (DATE_KEYS.includes(field)) {
     row[field] = normalizeDate(el.value);
     if (el.value !== row[field]) el.value = row[field];
@@ -3392,6 +3881,7 @@ cardsContainerEl.addEventListener("change", e => {
   if (field === "returnedToCm" && row[field].trim() !== "" && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";
   }
+  clearPendingCellSnapshot(el);
   renderTableOnly();
   scheduleAutoSave();
 });
@@ -3402,6 +3892,7 @@ cardsContainerEl.addEventListener("input", e => {
   if (!ta) return;
   const row = (state.data[state.activeTab] || []).find(r => r.id === ta.dataset.cardRemarksId);
   if (!row) return;
+  commitPendingCellSnapshot(ta, "Edit Remarks");
   row.remarks = ta.value;
   if (!supportsFieldSizing) {
     ta.style.height = "auto";
@@ -3427,7 +3918,7 @@ function openEditItemModal(id) {
     const val = row[col.key] ?? "";
     const spanCls = col.type === "textarea" ? " span-2" : "";
     if (col.type === "select") {
-      const opts = col.options.map(o =>
+      const opts = getColumnOptions(col, val).map(o =>
         `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
       ).join("");
       return `
@@ -3476,6 +3967,7 @@ function saveEditItemModal() {
     return;
   }
 
+  pushUndoSnapshot(`Edit ${row.submittalNo || row.rfiNo || "Item"}`);
   document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
     const key = el.dataset.editKey;
     if (DATE_KEYS.includes(key)) {
@@ -3496,7 +3988,7 @@ function saveEditItemModal() {
   closeEditItemModal();
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Saved changes to ${row.submittalNo || row.rfiNo || "item"}.`);
+  showToast(`Saved changes to ${row.submittalNo || row.rfiNo || "item"}.`, { undo: performUndo });
 }
 
 document.getElementById("closeEditItemBtn").addEventListener("click", closeEditItemModal);
@@ -3572,12 +4064,28 @@ document.addEventListener("keydown", e => {
     closeDrawer();
     closeAllPopovers();
     closeExport();
+    closeCsvImportModal();
+    closeMetricsModal();
     closeSettingsModal();
     closeEditItemModal();
     closeBulkEditModal();
     if (state.selectedCells.size > 0 || state.selectedRowIds.size > 0) clearBulkSelection();
     if (state.mode !== "disconnected") closeConnectModal();
     return;
+  }
+
+  if (state.mode === "editing" && !isTyping && (e.ctrlKey || e.metaKey) && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === "z" && !e.shiftKey) {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+    if (k === "y" || (k === "z" && e.shiftKey)) {
+      e.preventDefault();
+      performRedo();
+      return;
+    }
   }
 
   if (

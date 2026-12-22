@@ -40,6 +40,13 @@ export const WORK_STAGES = ["", "Not Started", "In Progress", "With Consultant",
 export const BALL_IN_COURT = ["Architect", "Consultant", "CM", "Owner", "Closed"];
 export const DISPOSITIONS = ["", "Pending", "No Exceptions Taken", "Make Corrections Noted", "Revise & Resubmit", "Rejected", "For Record Only"];
 
+export const DEFAULT_PROJECT_LISTS = {
+  disciplines: [...DISCIPLINES],
+  workStages: WORK_STAGES.filter(Boolean),
+  ballInCourt: [...BALL_IN_COURT],
+  dispositions: DISPOSITIONS.filter(Boolean),
+};
+
 export const LOCK_STALE_SECONDS = 60;
 export const HEARTBEAT_MS = 15000;
 export const READONLY_POLL_MS = 10000;

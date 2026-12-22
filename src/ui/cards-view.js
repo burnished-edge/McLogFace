@@ -1,4 +1,4 @@
-import { escapeHtml, WORK_STAGES, BALL_IN_COURT, DISPOSITIONS } from "../core/config.js";
+import { escapeHtml, DEFAULT_PROJECT_LISTS } from "../core/config.js";
 import { computeDaysLeft, computeRowStatus, isDatePlaceholder } from "../core/date-status.js";
 import { buildHref, buildDisplayPath } from "../core/paths.js";
 import { getSubmittalBaseKey, getRevisionChain } from "../core/revisions.js";
@@ -40,8 +40,10 @@ function renderCardFileRow(fileObj, baseRaw) {
     </li>`;
 }
 
-function renderSelectOptions(options, currentVal) {
-  return options.map(o =>
+function renderSelectOptions(options, currentVal, includeBlank = false) {
+  const list = includeBlank ? ["", ...options.filter(Boolean)] : [...options];
+  if (currentVal && !list.includes(currentVal)) list.push(currentVal);
+  return list.map(o =>
     `<option value="${escapeHtml(o)}"${currentVal === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
   ).join("");
 }
@@ -55,11 +57,13 @@ export function renderDataCards({
   rfiBase,
   subfoldersExpanded,
   cardColorMode = "header",
+  projectLists = null,
   rawTextCache,
 }) {
   const isSub = activeTab === "submittals";
   const baseRaw = isSub ? subBase : rfiBase;
   const fullList = Array.isArray(allTabRows) ? allTabRows : rows;
+  const lists = projectLists || DEFAULT_PROJECT_LISTS;
 
   const cardsHtml = rows.map(row => {
     const st = getCardStatusBadge(row);
@@ -125,13 +129,13 @@ export function renderDataCards({
         <label class="card-quick-field">
           <span class="fact-label">Work Stage</span>
           <select class="card-quick-select" data-card-field="workStage" data-id="${escapeHtml(row.id)}" aria-label="Work Stage for ${escapeHtml(num)}">
-            ${renderSelectOptions(WORK_STAGES, row.workStage || "")}
+            ${renderSelectOptions(lists.workStages, row.workStage || "", true)}
           </select>
         </label>
         <label class="card-quick-field">
           <span class="fact-label">Ball in Court</span>
           <select class="card-quick-select" data-card-field="ballInCourt" data-id="${escapeHtml(row.id)}" aria-label="Ball in Court for ${escapeHtml(num)}">
-            ${renderSelectOptions(BALL_IN_COURT, row.ballInCourt || "Architect")}
+            ${renderSelectOptions(lists.ballInCourt, row.ballInCourt || "Architect", false)}
           </select>
         </label>
         <label class="card-quick-field">
@@ -142,7 +146,7 @@ export function renderDataCards({
         <label class="card-quick-field">
           <span class="fact-label">Disposition</span>
           <select class="card-quick-select" data-card-field="disposition" data-id="${escapeHtml(row.id)}" aria-label="Disposition for ${escapeHtml(num)}">
-            ${renderSelectOptions(DISPOSITIONS, row.disposition || "")}
+            ${renderSelectOptions(lists.dispositions, row.disposition || "", true)}
           </select>
         </label>` : ""}
       </div>` : "";

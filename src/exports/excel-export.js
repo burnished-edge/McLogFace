@@ -1,10 +1,29 @@
-import { DISCIPLINES, WORK_STAGES, BALL_IN_COURT, DISPOSITIONS, slugify } from "../core/config.js";
-import { parseUtcDate } from "../core/date-status.js";
+import { SUBMITTAL_COLUMNS, RFI_COLUMNS, DEFAULT_PROJECT_LISTS, slugify } from "../core/config.js";
+import { parseUtcDate, computeDaysLeft, computeKpis, isDatePlaceholder } from "../core/date-status.js";
 import { resolvePaletteForTheme, hexToArgb } from "../core/palette.js";
 
 // =======================================================================
-// 8. Styled Excel Export (.xlsx via ExcelJS — Custom Palette & Dynamic Rows)
+// 8. Styled Excel Export (.xlsx via ExcelJS — Custom Palette, Lists & Visible Cols)
 // =======================================================================
+const XLSX_COL_WIDTHS = {
+  submittalNo: 18, rfiNo: 12, specSection: 13, rev: 7,
+  description: 38, subject: 44, discipline: 14, workStage: 17,
+  ballInCourt: 14, receivedFromCm: 15, dueDate: 13, daysLeft: 12,
+  fwdConsultant: 16, recdConsultant: 17, returnedToCm: 15,
+  disposition: 22, remarks: 44,
+};
+
+function colIndexToLetter(idx) {
+  let n = idx;
+  let s = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
 export function estimateRowHeight(textsWithWidths) {
   let maxLines = 1;
   for (const [txt, colW] of textsWithWidths) {
@@ -16,13 +35,14 @@ export function estimateRowHeight(textsWithWidths) {
   return maxLines <= 1 ? 24 : Math.round(24 + (maxLines - 1) * 14.5);
 }
 
-export async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportRows, showToast }) {
+export async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportRows, getExportColumns, showToast }) {
   if (!window.ExcelJS) {
-    showToast("Excel export library could not load (check internet access).");
+    showToast("Excel export library could not load (check internet access or build offline bundle).");
     return;
   }
 
   const pal = resolvePaletteForTheme(data.project.palette, "light");
+  const lists = (data.project && data.project.lists) || DEFAULT_PROJECT_LISTS;
   const wb = new window.ExcelJS.Workbook();
   wb.creator = userName || "Submittal & RFI Log";
   wb.created = new Date();
@@ -34,7 +54,11 @@ export async function exportExcelWorkbook({ data, userName, scope, rowScope, get
   const buildSheet = tab => {
     const isSub = tab === "submittals";
     const rows = getExportRows(tab, rowScope);
+    const cols = typeof getExportColumns === "function"
+      ? getExportColumns(tab)
+      : (isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS);
     const maxRow = Math.max(200, 6 + rows.length + 100);
+    const kpis = computeKpis(rows);
 
     const ws = wb.addWorksheet(isSub ? "Submittals" : "RFIs", {
       views: [{ state: "frozen", ySplit: 6 }],
@@ -48,17 +72,20 @@ export async function exportExcelWorkbook({ data, userName, scope, rowScope, get
       },
     });
 
-    const lastColLetter = isSub ? "O" : "L";
-    const descColLetter = isSub ? "D" : "B";
-    const colWidths = isSub
-      ? [18, 13, 7, 38, 14, 17, 14, 15, 13, 12, 16, 17, 15, 22, 42]
-      : [12, 44, 14, 17, 14, 15, 13, 12, 16, 17, 15, 48];
-    colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    const colLetterByKey = {};
+    cols.forEach((c, i) => {
+      const idx = i + 1;
+      colLetterByKey[c.key] = colIndexToLetter(idx);
+      ws.getColumn(idx).width = XLSX_COL_WIDTHS[c.key] || 16;
+    });
 
-    // Row 1: Title Banner (uses custom headerBg & headerText)
+    const totalCols = Math.max(cols.length, 6);
+    const lastColLetter = colIndexToLetter(totalCols);
+
+    // Row 1: Title Banner
     ws.mergeCells(`A1:${lastColLetter}1`);
     const r1 = ws.getCell("A1");
-    r1.value = `${projName.toUpperCase()}${projNum ? ` (#${projNum})` : ""} — ${isSub ? "PROJECT SUBMITTAL LOG" : "PROJECT RFI LOG"}`;
+    r1.value = `${projName.toUpperCase()}${projNum ? ` (Proj. No. ${projNum})` : ""} — ${isSub ? "PROJECT SUBMITTAL LOG" : "PROJECT RFI LOG"}`;
     r1.font = { name: "Calibri", size: 15, bold: true, color: { argb: hexToArgb(pal.headerText) } };
     r1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb(pal.headerBg) } };
     r1.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
@@ -73,35 +100,48 @@ export async function exportExcelWorkbook({ data, userName, scope, rowScope, get
     r2.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
     ws.getRow(2).height = 20;
 
-    // Rows 3–4: KPI Summary Cards (uses custom palette + counts rows with either ID or Description)
-    const retCol = isSub ? "M" : "K";
-    const dueCol = isSub ? "I" : "G";
-    const stgCol = isSub ? "F" : "D";
-    const totalFormula = `SUMPRODUCT(((A7:A${maxRow}<>"")+(${descColLetter}7:${descColLetter}${maxRow}<>"")>0)*1)`;
+    // Rows 3–4: KPI Summary Cards (live formulas when required columns exist, static fallback otherwise)
+    const idCol = "A";
+    const descCol = colLetterByKey[isSub ? "description" : "subject"];
+    const retCol = colLetterByKey.returnedToCm;
+    const dueCol = colLetterByKey.dueDate;
+    const stgCol = colLetterByKey.workStage;
+    const hasFormulaCols = Boolean(retCol && dueCol && stgCol);
+    const rowNonEmptyExpr = descCol
+      ? `((${idCol}7:${idCol}${maxRow}<>"")+(${descCol}7:${descCol}${maxRow}<>"")>0)`
+      : `(${idCol}7:${idCol}${maxRow}<>"")`;
+
+    const kpiSpan = totalCols >= 12 ? 2 : 1;
     const kpiDefs = [
-      { c1: "A", c2: "B", lbl: "TOTAL ITEMS",          f: totalFormula, bg: hexToArgb(pal.tableHeaderBg), fg: hexToArgb(pal.tableHeaderText), vbg: "FFF1F4F8", vfg: hexToArgb(pal.textPrimary) },
-      { c1: "C", c2: "D", lbl: "COMPLETE (Returned)",  f: `COUNTA(${retCol}7:${retCol}${maxRow})`, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk), vbg: hexToArgb(pal.statusCompleteBg), vfg: hexToArgb(pal.statusCompleteInk) },
-      { c1: "E", c2: "F", lbl: "OVERDUE (Past Due)",   f: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">"&0,${dueCol}7:${dueCol}${maxRow},"<"&TODAY())`, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk), vbg: hexToArgb(pal.statusOverdueBg), vfg: hexToArgb(pal.statusOverdueInk) },
-      { c1: "G", c2: "H", lbl: "DUE SOON (≤ 3 Days)",  f: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">="&TODAY(),${dueCol}7:${dueCol}${maxRow},"<="&TODAY()+3)`, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk), vbg: hexToArgb(pal.statusSoonBg), vfg: hexToArgb(pal.statusSoonInk) },
-      { c1: "I", c2: "J", lbl: "IN PROGRESS (Active)", f: `SUMPRODUCT((((A7:A${maxRow}<>"")+(${descColLetter}7:${descColLetter}${maxRow}<>"")>0)*(${retCol}7:${retCol}${maxRow}="")*((${stgCol}7:${stgCol}${maxRow}="In Progress")+(${stgCol}7:${stgCol}${maxRow}="With Consultant")+(${stgCol}7:${stgCol}${maxRow}="Ready to Return")>0)*((${dueCol}7:${dueCol}${maxRow}="")+(${dueCol}7:${dueCol}${maxRow}>TODAY()+3)>0)))`, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk), vbg: hexToArgb(pal.statusProgressBg), vfg: hexToArgb(pal.statusProgressInk) },
-      { c1: "K", c2: "L", lbl: "OPEN (Not Started)",   f: `MAX(0,A4-C4-E4-G4-I4)`, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk), vbg: hexToArgb(pal.statusOpenBg), vfg: hexToArgb(pal.statusOpenInk) },
+      { lbl: "TOTAL ITEMS",          v: hasFormulaCols ? { formula: `SUMPRODUCT(${rowNonEmptyExpr}*1)` } : kpis.total, bg: hexToArgb(pal.tableHeaderBg), fg: hexToArgb(pal.tableHeaderText), vbg: "FFF1F4F8", vfg: hexToArgb(pal.textPrimary) },
+      { lbl: "COMPLETE (Returned)",  v: hasFormulaCols ? { formula: `COUNTA(${retCol}7:${retCol}${maxRow})` } : kpis.complete, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk), vbg: hexToArgb(pal.statusCompleteBg), vfg: hexToArgb(pal.statusCompleteInk) },
+      { lbl: "OVERDUE (Past Due)",   v: hasFormulaCols ? { formula: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">"&0,${dueCol}7:${dueCol}${maxRow},"<"&TODAY())` } : kpis.overdue, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk), vbg: hexToArgb(pal.statusOverdueBg), vfg: hexToArgb(pal.statusOverdueInk) },
+      { lbl: "DUE SOON (≤ 3 Days)",  v: hasFormulaCols ? { formula: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">="&TODAY(),${dueCol}7:${dueCol}${maxRow},"<="&TODAY()+3)` } : kpis.soon, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk), vbg: hexToArgb(pal.statusSoonBg), vfg: hexToArgb(pal.statusSoonInk) },
+      { lbl: "IN PROGRESS (Active)", v: hasFormulaCols ? { formula: `SUMPRODUCT((${rowNonEmptyExpr}*(${retCol}7:${retCol}${maxRow}="")*((${stgCol}7:${stgCol}${maxRow}="In Progress")+(${stgCol}7:${stgCol}${maxRow}="With Consultant")+(${stgCol}7:${stgCol}${maxRow}="Ready to Return")>0)*((${dueCol}7:${dueCol}${maxRow}="")+(${dueCol}7:${dueCol}${maxRow}>TODAY()+3)>0)))` } : kpis.progress, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk), vbg: hexToArgb(pal.statusProgressBg), vfg: hexToArgb(pal.statusProgressInk) },
+      { lbl: "OPEN (Not Started)",   v: hasFormulaCols ? { formula: `MAX(0,${colIndexToLetter(1)}4-${colIndexToLetter(1 + kpiSpan)}4-${colIndexToLetter(1 + kpiSpan * 2)}4-${colIndexToLetter(1 + kpiSpan * 3)}4-${colIndexToLetter(1 + kpiSpan * 4)}4)` } : kpis.open, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk), vbg: hexToArgb(pal.statusOpenBg), vfg: hexToArgb(pal.statusOpenInk) },
     ];
     ws.getRow(3).height = 18;
     ws.getRow(4).height = 26;
     ws.getRow(5).height = 8;
 
-    kpiDefs.forEach(k => {
-      ws.mergeCells(`${k.c1}3:${k.c2}3`);
-      ws.mergeCells(`${k.c1}4:${k.c2}4`);
-      const cLbl = ws.getCell(`${k.c1}3`);
+    kpiDefs.forEach((k, i) => {
+      const startIdx = 1 + i * kpiSpan;
+      const endIdx = startIdx + kpiSpan - 1;
+      const c1 = colIndexToLetter(startIdx);
+      const c2 = colIndexToLetter(endIdx);
+      if (kpiSpan > 1) {
+        ws.mergeCells(`${c1}3:${c2}3`);
+        ws.mergeCells(`${c1}4:${c2}4`);
+      }
+      const cLbl = ws.getCell(`${c1}3`);
       cLbl.value = k.lbl;
       cLbl.font = { name: "Calibri", size: 9, bold: true, color: { argb: k.fg } };
       cLbl.fill = { type: "pattern", pattern: "solid", fgColor: { argb: k.bg } };
       cLbl.alignment = { vertical: "middle", horizontal: "center" };
       cLbl.border = cellBorder;
 
-      const cVal = ws.getCell(`${k.c1}4`);
-      cVal.value = { formula: k.f };
+      const cVal = ws.getCell(`${c1}4`);
+      cVal.value = k.v;
       cVal.font = { name: "Calibri", size: 14, bold: true, color: { argb: k.vfg } };
       cVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: k.vbg } };
       cVal.alignment = { vertical: "middle", horizontal: "center" };
@@ -109,14 +149,11 @@ export async function exportExcelWorkbook({ data, userName, scope, rowScope, get
     });
 
     // Row 6: Table Headers
-    const headers = isSub
-      ? ["Submittal #", "Spec Section", "Rev", "Description", "Discipline", "Work Stage", "Ball in Court", "Received from CM", "Due Date", "Days Left", "Fwd to Consultant", "Rec'd from Consultant", "Returned to CM", "Disposition", "Remarks"]
-      : ["RFI #", "Subject / Description", "Discipline", "Work Stage", "Ball in Court", "Received from CM", "Due Date", "Days Left", "Fwd to Consultant", "Rec'd from Consultant", "Returned to CM", "Remarks"];
     const hdrRow = ws.getRow(6);
     hdrRow.height = 30;
-    headers.forEach((h, idx) => {
+    cols.forEach((c, idx) => {
       const cell = hdrRow.getCell(idx + 1);
-      cell.value = h;
+      cell.value = c.label;
       cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: hexToArgb(pal.tableHeaderText) } };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb(pal.tableHeaderBg) } };
       cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
@@ -124,74 +161,63 @@ export async function exportExcelWorkbook({ data, userName, scope, rowScope, get
     });
 
     const dateVal = s => {
+      if (isDatePlaceholder(s)) return null;
       const d = parseUtcDate(s);
       return d ? d : (s || null);
     };
 
+    const textKeys = new Set(["submittalNo", "rfiNo", "specSection", "rev"]);
+    const leftKeys = new Set(["description", "subject", "remarks"]);
+
     rows.forEach((r, idx) => {
       const rowNum = 7 + idx;
       const wsRow = ws.getRow(rowNum);
-      const vals = isSub ? [
-        r.submittalNo || null,
-        r.specSection || null,
-        r.rev || null,
-        r.description || null,
-        r.discipline || null,
-        r.workStage || null,
-        r.ballInCourt || null,
-        dateVal(r.receivedFromCm),
-        dateVal(r.dueDate),
-        { formula: `IF(OR(M${rowNum}<>"",NOT(ISNUMBER(I${rowNum}))),"",I${rowNum}-TODAY())` },
-        dateVal(r.fwdConsultant),
-        dateVal(r.recdConsultant),
-        dateVal(r.returnedToCm),
-        r.disposition || null,
-        r.remarks || null,
-      ] : [
-        r.rfiNo || null,
-        r.subject || null,
-        r.discipline || null,
-        r.workStage || null,
-        r.ballInCourt || null,
-        dateVal(r.receivedFromCm),
-        dateVal(r.dueDate),
-        { formula: `IF(OR(K${rowNum}<>"",NOT(ISNUMBER(G${rowNum}))),"",G${rowNum}-TODAY())` },
-        dateVal(r.fwdConsultant),
-        dateVal(r.recdConsultant),
-        dateVal(r.returnedToCm),
-        r.remarks || null,
-      ];
+      const wrapChecks = [];
 
-      const leftCols = isSub ? new Set([4, 15]) : new Set([2, 12]);
-      const textCols = isSub ? new Set([1, 2, 3]) : new Set([1]);
-      const dateCols = isSub ? new Set([8, 9, 11, 12, 13]) : new Set([6, 7, 9, 10, 11]);
-      const dlCol = isSub ? 10 : 8;
-
-      vals.forEach((v, cIdx) => {
+      cols.forEach((col, cIdx) => {
         const colIdx = cIdx + 1;
         const cell = wsRow.getCell(colIdx);
-        cell.value = v;
-        cell.font = { name: "Calibri", size: 10, bold: colIdx === dlCol };
+
+        if (col.type === "computed") {
+          if (dueCol && retCol) {
+            cell.value = { formula: `IF(OR(${retCol}${rowNum}<>"",NOT(ISNUMBER(${dueCol}${rowNum}))),"",${dueCol}${rowNum}-TODAY())` };
+          } else {
+            const d = computeDaysLeft(r);
+            cell.value = d === null ? null : d;
+          }
+          cell.numFmt = '0" d";-0" d";"Due Today";""';
+        } else if (col.type === "date") {
+          cell.value = dateVal(r[col.key]);
+          cell.numFmt = "mm/dd/yyyy";
+        } else {
+          cell.value = r[col.key] || null;
+          if (textKeys.has(col.key)) cell.numFmt = "@";
+        }
+
+        const isLeft = leftKeys.has(col.key);
+        cell.font = { name: "Calibri", size: 10, bold: col.type === "computed" };
         cell.alignment = {
           vertical: "middle",
-          horizontal: leftCols.has(colIdx) ? "left" : "center",
-          wrapText: leftCols.has(colIdx),
+          horizontal: isLeft ? "left" : "center",
+          wrapText: isLeft,
         };
         cell.border = cellBorder;
-        if (textCols.has(colIdx)) cell.numFmt = "@";
-        else if (dateCols.has(colIdx)) cell.numFmt = "mm/dd/yyyy";
-        else if (colIdx === dlCol) cell.numFmt = '0" d";-0" d";"Due Today";""';
+        if (isLeft && r[col.key]) {
+          wrapChecks.push([r[col.key], XLSX_COL_WIDTHS[col.key] || 36]);
+        }
       });
 
-      wsRow.height = isSub
-        ? estimateRowHeight([[r.description, 38], [r.remarks, 42]])
-        : estimateRowHeight([[r.subject, 44], [r.remarks, 48]]);
+      wsRow.height = estimateRowHeight(wrapChecks);
     });
 
-    ws.autoFilter = `A6:${lastColLetter}${Math.max(7, 6 + rows.length)}`;
+    ws.autoFilter = `A6:${colIndexToLetter(cols.length)}${Math.max(7, 6 + rows.length)}`;
 
+    // Dynamic Data Validations matching custom project lists
     const addListVal = (colLetter, items) => {
-      const listFormula = `"${items.filter(Boolean).join(",")}"`;
+      if (!colLetter || !Array.isArray(items) || !items.length) return;
+      const joined = items.filter(Boolean).join(",");
+      if (!joined || joined.length > 240) return; // Excel inline list limit is 255 chars
+      const listFormula = `"${joined}"`;
       for (let r = 7; r <= maxRow; r++) {
         ws.getCell(`${colLetter}${r}`).dataValidation = {
           type: "list",
@@ -200,36 +226,34 @@ export async function exportExcelWorkbook({ data, userName, scope, rowScope, get
         };
       }
     };
-    if (isSub) {
-      addListVal("E", DISCIPLINES);
-      addListVal("F", WORK_STAGES);
-      addListVal("G", BALL_IN_COURT);
-      addListVal("N", DISPOSITIONS);
-    } else {
-      addListVal("C", DISCIPLINES);
-      addListVal("D", WORK_STAGES);
-      addListVal("E", BALL_IN_COURT);
-    }
+    addListVal(colLetterByKey.discipline, lists.disciplines);
+    addListVal(colLetterByKey.workStage, lists.workStages);
+    addListVal(colLetterByKey.ballInCourt, lists.ballInCourt);
+    if (isSub) addListVal(colLetterByKey.disposition, lists.dispositions);
 
-    const cfRules = [
-      { p: 1, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7<>"")`, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk) },
-      { p: 2, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="",ISNUMBER($${dueCol}7),TODAY()>$${dueCol}7)`, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk) },
-      { p: 3, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="",ISNUMBER($${dueCol}7),($${dueCol}7-TODAY())<=3)`, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk) },
-      { p: 4, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="",OR($${stgCol}7="In Progress",$${stgCol}7="With Consultant",$${stgCol}7="Ready to Return"))`, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk) },
-      { p: 5, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="")`, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk) },
-    ];
-    ws.addConditionalFormatting({
-      ref: `A7:${lastColLetter}${maxRow}`,
-      rules: cfRules.map(rule => ({
-        type: "expression",
-        priority: rule.p,
-        formulae: [rule.f],
-        style: {
-          fill: { type: "pattern", pattern: "solid", bgColor: { argb: rule.bg }, fgColor: { argb: rule.bg } },
-          font: { color: { argb: rule.fg } },
-        },
-      })),
-    });
+    // Dynamic Conditional Formatting (only when status-driving columns are exported)
+    if (hasFormulaCols) {
+      const nonEmptyRow = descCol ? `OR($A7<>"",$${descCol}7<>"")` : `$A7<>""`;
+      const cfRules = [
+        { p: 1, f: `AND(${nonEmptyRow},$${retCol}7<>"")`, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk) },
+        { p: 2, f: `AND(${nonEmptyRow},$${retCol}7="",ISNUMBER($${dueCol}7),TODAY()>$${dueCol}7)`, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk) },
+        { p: 3, f: `AND(${nonEmptyRow},$${retCol}7="",ISNUMBER($${dueCol}7),($${dueCol}7-TODAY())<=3)`, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk) },
+        { p: 4, f: `AND(${nonEmptyRow},$${retCol}7="",OR($${stgCol}7="In Progress",$${stgCol}7="With Consultant",$${stgCol}7="Ready to Return"))`, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk) },
+        { p: 5, f: `AND(${nonEmptyRow},$${retCol}7="")`, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk) },
+      ];
+      ws.addConditionalFormatting({
+        ref: `A7:${colIndexToLetter(cols.length)}${maxRow}`,
+        rules: cfRules.map(rule => ({
+          type: "expression",
+          priority: rule.p,
+          formulae: [rule.f],
+          style: {
+            fill: { type: "pattern", pattern: "solid", bgColor: { argb: rule.bg }, fgColor: { argb: rule.bg } },
+            font: { color: { argb: rule.fg } },
+          },
+        })),
+      });
+    }
   };
 
   if (scope === "both" || scope === "submittals") buildSheet("submittals");

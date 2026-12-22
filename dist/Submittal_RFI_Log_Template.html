@@ -2010,6 +2010,141 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   .review-split { grid-template-columns: 1fr; }
 }
 
+.history-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+.list-textarea {
+  min-height: 122px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.csv-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+.csv-map-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface);
+}
+.csv-map-src {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Turnaround & Bottleneck Metrics Modal */
+.metrics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.metrics-kpi-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.metrics-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.15;
+}
+.metrics-kpi-sub {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+.metrics-section-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 720px) {
+  .metrics-section-grid { grid-template-columns: 1fr; }
+}
+.metrics-panel {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.metrics-bar-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: calc(100% + 12px);
+}
+.metrics-bar-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-hairline);
+}
+.metrics-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.metrics-bar-counts {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.metrics-bar-track {
+  height: 9px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  display: flex;
+}
+.metrics-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+.metrics-bar-overdue {
+  height: 100%;
+  background: var(--st-overdue-ink);
+}
+
 .modal-head {
   flex-shrink: 0;
   display: flex;
@@ -2446,16 +2581,17 @@ details.sub-group .file-list { padding: 0 6px 6px; }
               <input id="pdfReviewToggle" type="checkbox" checked />
               <span class="cf-item-label" style="font-weight:600;">Review extracted fields before adding</span>
             </label>
-            <div class="popover-meta">Tip: Drag &amp; drop PDF files anywhere onto this window to import immediately.</div>
+            <div class="popover-meta">Tip: Drag &amp; drop PDF files anywhere onto this window, or import an existing Excel/CSV log.</div>
             <div class="popover-actions">
               <button id="browsePdfBtn" type="button" class="btn btn-primary btn-sm">Choose PDF Files…</button>
+              <button id="openCsvImportBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Upload a .csv file or paste rows directly from Excel / Procore">Import CSV / Excel…</button>
             </div>
           </div>
         </div>
 
         <button id="exportBtn" type="button" class="btn btn-header btn-sm" data-tooltip="Export styled landscape PDF or Excel workbook matching your custom palette">Export</button>
 
-        <button id="settingsBtn" type="button" class="btn btn-header btn-sm" aria-label="Open Settings" data-tooltip="Customize every color, Card mode, User, Folder Links &amp; Backups">
+        <button id="settingsBtn" type="button" class="btn btn-header btn-sm" aria-label="Open Settings" data-tooltip="Customize colors, Dropdown Lists, Card mode, User, Folder Links &amp; Backups">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -2536,6 +2672,14 @@ details.sub-group .file-list { padding: 0 6px 6px; }
           </div>
 
           <div class="filter-bar">
+            <div class="history-btns" role="group" aria-label="Undo and Redo">
+              <button id="undoBtn" type="button" class="icon-btn" disabled aria-label="Undo" data-tooltip="Undo (Ctrl+Z)">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+              </button>
+              <button id="redoBtn" type="button" class="icon-btn" disabled aria-label="Redo" data-tooltip="Redo (Ctrl+Y)">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+              </button>
+            </div>
             <div id="viewModeToggle" class="seg-group" role="radiogroup" aria-label="Log View Mode" data-tooltip="Switch between editable spreadsheet table and Data Cards">
               <button type="button" class="seg-btn active" data-view="table">Table</button>
               <button type="button" class="seg-btn" data-view="cards">Cards</button>
@@ -2559,6 +2703,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
                 <div id="cardsFilterButtons" class="popover-actions"></div>
               </div>
             </div>
+            <button id="metricsBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="View average turnaround days, on-time rate, and bottlenecks by Ball in Court &amp; Discipline">Metrics</button>
             <button id="clearFiltersBtn" type="button" class="btn btn-warn btn-sm" style="display:none;" data-tooltip="Clear all active column, status, and search filters">Clear Filters</button>
           </div>
         </div>
@@ -2580,7 +2725,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
         <div class="sheet-footer">
           <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
-          <span class="version-tag" data-tooltip="Standalone template build version">v4.0.0</span>
+          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.0</span>
         </div>
       </section>
     </main>
@@ -2653,9 +2798,10 @@ details.sub-group .file-list { padding: 0 6px 6px; }
       </div>
       <div class="settings-tabs" role="tablist">
         <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" role="tab" aria-selected="true">Appearance &amp; Colors</button>
+        <button type="button" class="settings-tab-btn" data-settings-tab="lists" role="tab" aria-selected="false">Dropdown Lists</button>
         <button type="button" class="settings-tab-btn" data-settings-tab="user" role="tab" aria-selected="false">User &amp; File</button>
         <button type="button" class="settings-tab-btn" data-settings-tab="folders" role="tab" aria-selected="false">Folder Links</button>
-        <button type="button" class="settings-tab-btn" data-settings-tab="backups" role="tab" aria-selected="false">Backups</button>
+        <button type="button" class="settings-tab-btn" data-settings-tab="backups" role="tab" aria-selected="false">Backups &amp; Offline</button>
       </div>
       <div class="modal-body">
         <!-- Tab 1: Appearance & Granular Color Palette -->
@@ -2708,7 +2854,41 @@ details.sub-group .file-list { padding: 0 6px 6px; }
           </div>
         </div>
 
-        <!-- Tab 2: User & Shared File -->
+        <!-- Tab 2: Customizable Project Dropdown Lists -->
+        <div id="settingsPane_lists" class="settings-pane">
+          <div class="settings-row">
+            <div class="settings-row-info" style="flex-basis:100%;">
+              <div class="settings-row-title">Customizable Project Dropdown Lists <span class="scope-badge" data-tooltip="Saved in DO_NOT_DELETE_Log_Data.json so every teammate and Excel export uses the same lists">Shared JSON</span></div>
+              <div class="settings-row-desc">Enter one option per line (for example, add Landscape, Acoustics, AV/IT, or specific consultant names). Existing values on rows are always preserved.</div>
+
+              <div class="edit-grid" style="margin-top:12px;">
+                <div class="field-group">
+                  <label for="listInput_disciplines">Disciplines</label>
+                  <textarea id="listInput_disciplines" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+                <div class="field-group">
+                  <label for="listInput_ballInCourt">Ball in Court</label>
+                  <textarea id="listInput_ballInCourt" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+                <div class="field-group">
+                  <label for="listInput_workStages">Work Stages</label>
+                  <textarea id="listInput_workStages" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+                <div class="field-group">
+                  <label for="listInput_dispositions">Submittal Dispositions</label>
+                  <textarea id="listInput_dispositions" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+              </div>
+
+              <div class="popover-actions" style="margin-top:12px;">
+                <button id="saveListsBtn" type="button" class="btn btn-primary btn-sm">Save Dropdown Lists</button>
+                <button id="resetListsBtn" type="button" class="btn btn-subtle btn-sm">Reset to Defaults</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: User & Shared File -->
         <div id="settingsPane_user" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
@@ -2733,7 +2913,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
           </div>
         </div>
 
-        <!-- Tab 3: Folder Links & Scanner -->
+        <!-- Tab 4: Folder Links & Scanner -->
         <div id="settingsPane_folders" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
@@ -2774,7 +2954,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
           </div>
         </div>
 
-        <!-- Tab 4: Automatic Backups -->
+        <!-- Tab 5: Automatic Backups & Offline Readiness -->
         <div id="settingsPane_backups" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
@@ -2809,6 +2989,14 @@ details.sub-group .file-list { padding: 0 6px 6px; }
                 <button id="snapshotNowBtn" type="button" class="btn btn-primary btn-sm" disabled>Snapshot Now</button>
                 <button id="restoreBackupBtn" type="button" class="btn btn-ghost btn-sm" disabled>Restore Backup…</button>
               </div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info" style="flex-basis:100%;">
+              <div class="settings-row-title">Offline &amp; Library Readiness</div>
+              <div class="settings-row-desc">Core editing, shared JSON locking, CSV/Excel paste import, and browser Print-to-PDF work 100% offline. For air-gapped PDF parsing &amp; .xlsx export, run <code>npm run build:offline</code> to bundle libraries directly into the HTML.</div>
+              <div id="offlineReadinessMeta" class="popover-meta" style="margin-top:8px;">Checking library availability…</div>
             </div>
           </div>
         </div>
@@ -2922,6 +3110,14 @@ details.sub-group .file-list { padding: 0 6px 6px; }
           </div>
         </div>
 
+        <div class="field-group">
+          <label>Columns to Include</label>
+          <label class="cf-item" style="padding:4px 0;">
+            <input id="exportVisibleColsOnly" type="checkbox" />
+            <span class="cf-item-label" style="font-weight:600;">Use currently visible columns only <span id="exportHiddenColNote" style="font-weight:500;color:var(--ink-muted);"></span></span>
+          </label>
+        </div>
+
         <div class="note-box" id="exportHintBox">
           Exports <strong>8.5" &times; 11" Landscape</strong> using your custom project colors, stronger title banner, status summary strip, and active Clean/Classic row shading.
         </div>
@@ -2930,6 +3126,69 @@ details.sub-group .file-list { padding: 0 6px 6px; }
         <button id="offlinePrintBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Use browser Print to PDF if working offline">Print / PDF (Offline)</button>
         <button id="cancelExportBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
         <button id="runExportBtn" type="button" class="btn btn-primary btn-sm">Generate Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV / Excel Paste Onboarding Import Modal -->
+  <div id="csvImportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvImportTitle">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2 id="csvImportTitle">Import CSV or Paste from Excel</h2>
+        <button id="closeCsvImportBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="review-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:700;color:var(--ink-secondary);">Target Log:</span>
+            <div id="csvTargetGroup" class="seg-group" role="radiogroup" aria-label="CSV Import Target Log">
+              <button type="button" class="seg-btn active" data-csv-target="submittals">Submittals</button>
+              <button type="button" class="seg-btn" data-csv-target="rfis">RFIs</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="csvUploadFileBtn" type="button" class="btn btn-ghost btn-sm">Choose .csv / .tsv File…</button>
+            <input id="csvFileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" hidden />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="csvPasteArea">Paste cells copied from Excel / Procore / Google Sheets (include header row), or load a file above:</label>
+          <textarea id="csvPasteArea" class="edit-textarea mono-input" style="min-height:110px;font-size:12px;" placeholder="Submittal #, Spec Section, Rev, Description, Discipline, Due Date&#10;095100-001-000, 09 51 00, 000, Acoustic Ceiling Tile, Architectural, 05/20/2026"></textarea>
+        </div>
+
+        <div id="csvMappingSection" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <span class="fact-label" style="font-size:11.5px;">Column Mapping (Auto-Detected)</span>
+            <span id="csvPreviewCount" class="scope-badge">0 rows ready</span>
+          </div>
+          <div id="csvMappingGrid" class="csv-map-grid"></div>
+          <label class="cf-item" style="margin-top:8px;padding:2px 0;">
+            <input id="csvSkipDupsCheck" type="checkbox" checked />
+            <span class="cf-item-label" style="font-weight:600;">Skip items whose Submittal # / RFI # already exists in the log</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelCsvImportBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="runCsvImportBtn" type="button" class="btn btn-primary btn-sm" disabled>Import Rows</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Turnaround & Bottleneck Metrics Modal -->
+  <div id="metricsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="metricsModalTitle">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div>
+          <h2 id="metricsModalTitle">Turnaround &amp; Bottleneck Metrics</h2>
+          <div id="metricsModalSub" style="font-size:12px;opacity:0.85;margin-top:2px;"></div>
+        </div>
+        <button id="closeMetricsBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="metricsModalBody"></div>
+      <div class="modal-foot">
+        <button id="doneMetricsBtn" type="button" class="btn btn-primary btn-sm">Done</button>
       </div>
     </div>
   </div>
@@ -3058,7 +3317,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   <script>
 (() => {
   "use strict";
-  const APP_VERSION = "4.0.0";
+  const APP_VERSION = "4.1.0";
 
       // --- src/core/config.js ---
 // =======================================================================
@@ -3102,6 +3361,13 @@ const DISCIPLINES = ["Architectural", "MEP", "Structural", "Fire Alarm", "Civil"
 const WORK_STAGES = ["", "Not Started", "In Progress", "With Consultant", "Ready to Return", "On Hold"];
 const BALL_IN_COURT = ["Architect", "Consultant", "CM", "Owner", "Closed"];
 const DISPOSITIONS = ["", "Pending", "No Exceptions Taken", "Make Corrections Noted", "Revise & Resubmit", "Rejected", "For Record Only"];
+
+const DEFAULT_PROJECT_LISTS = {
+  disciplines: [...DISCIPLINES],
+  workStages: WORK_STAGES.filter(Boolean),
+  ballInCourt: [...BALL_IN_COURT],
+  dispositions: DISPOSITIONS.filter(Boolean),
+};
 
 const LOCK_STALE_SECONDS = 60;
 const HEARTBEAT_MS = 15000;
@@ -3757,10 +4023,118 @@ function createResubmissionRow(sourceRow, allRows = [], { closeSuperseded = true
   return newRow;
 }
 
+      // --- src/core/analytics.js ---
+// =======================================================================
+// Turnaround & Bottleneck Analytics Engine (Pure / Unit-Testable)
+// =======================================================================
+function diffCalendarDays(startStr, endStr) {
+  const s = parseDateObj(startStr);
+  const e = parseDateObj(endStr);
+  if (!s || !e) return null;
+  const days = Math.round((e - s) / 86400000);
+  return days >= 0 ? days : null;
+}
+
+function computeLogAnalytics(rows, referenceDate = null) {
+  const list = Array.isArray(rows) ? rows : [];
+  const kpis = computeKpis(list, referenceDate);
+
+  let totalTurnaroundSum = 0;
+  let totalTurnaroundCount = 0;
+  let consultantSum = 0;
+  let consultantCount = 0;
+  let onTimeCount = 0;
+  let onTimeEligible = 0;
+
+  const openByBicMap = new Map();
+  const openByDiscMap = new Map();
+
+  for (const row of list) {
+    const status = computeRowStatus(row, referenceDate);
+
+    // Total turnaround: Received from CM -> Returned to CM
+    const totalDays = diffCalendarDays(row.receivedFromCm, row.returnedToCm);
+    if (totalDays !== null) {
+      totalTurnaroundSum += totalDays;
+      totalTurnaroundCount += 1;
+    }
+
+    // Consultant turnaround: Fwd to Consultant -> Rec'd Consultant
+    const consDays = diffCalendarDays(row.fwdConsultant, row.recdConsultant);
+    if (consDays !== null) {
+      consultantSum += consDays;
+      consultantCount += 1;
+    }
+
+    // On-time rate: completed items with both Returned to CM and Due Date
+    if (status === "complete") {
+      const due = parseDateObj(row.dueDate);
+      const ret = parseDateObj(row.returnedToCm);
+      if (due && ret) {
+        onTimeEligible += 1;
+        if (ret <= due) onTimeCount += 1;
+      }
+    } else {
+      const bic = String(row.ballInCourt || "(Unassigned)").trim() || "(Unassigned)";
+      const bicEntry = openByBicMap.get(bic) || { label: bic, count: 0, overdue: 0 };
+      bicEntry.count += 1;
+      if (status === "overdue") bicEntry.overdue += 1;
+      openByBicMap.set(bic, bicEntry);
+
+      const disc = String(row.discipline || "(Unassigned)").trim() || "(Unassigned)";
+      const discEntry = openByDiscMap.get(disc) || { label: disc, count: 0, overdue: 0 };
+      discEntry.count += 1;
+      if (status === "overdue") discEntry.overdue += 1;
+      openByDiscMap.set(disc, discEntry);
+    }
+  }
+
+  const sortBreakdown = map => Array.from(map.values()).sort((a, b) =>
+    (b.overdue - a.overdue) || (b.count - a.count) || a.label.localeCompare(b.label)
+  );
+
+  return {
+    kpis,
+    openTotal: kpis.total - kpis.complete,
+    avgTotalTurnaround: totalTurnaroundCount > 0 ? +(totalTurnaroundSum / totalTurnaroundCount).toFixed(1) : null,
+    totalTurnaroundCount,
+    avgConsultantTurnaround: consultantCount > 0 ? +(consultantSum / consultantCount).toFixed(1) : null,
+    consultantCount,
+    onTimeRate: onTimeEligible > 0 ? Math.round((onTimeCount / onTimeEligible) * 100) : null,
+    onTimeCount,
+    onTimeEligible,
+    openByBallInCourt: sortBreakdown(openByBicMap),
+    openByDiscipline: sortBreakdown(openByDiscMap),
+  };
+}
+
       // --- src/core/schema.js ---
 // =======================================================================
 // 3. JSON Schema Normalization
 // =======================================================================
+function cleanListArray(raw, fallback) {
+  if (!Array.isArray(raw)) return [...fallback];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    const val = String(item ?? "").trim();
+    if (!val || seen.has(val.toLowerCase())) continue;
+    seen.add(val.toLowerCase());
+    out.push(val);
+  }
+  return out.length ? out : [...fallback];
+}
+
+function normalizeProjectLists(rawLists) {
+  const src = rawLists && typeof rawLists === "object" ? rawLists : {};
+  return {
+    disciplines: cleanListArray(src.disciplines, DEFAULT_PROJECT_LISTS.disciplines),
+    workStages: cleanListArray(src.workStages, DEFAULT_PROJECT_LISTS.workStages),
+    ballInCourt: cleanListArray(src.ballInCourt, DEFAULT_PROJECT_LISTS.ballInCourt),
+    dispositions: cleanListArray(src.dispositions, DEFAULT_PROJECT_LISTS.dispositions),
+  };
+}
+
 function normalizeFileEntry(f) {
   if (!f || typeof f !== "object") return { path: "", name: "", folder: "", stage: "", stageCls: "stage-received", order: 0 };
   const filePath = String(f.path ?? f.name ?? "");
@@ -3782,15 +4156,15 @@ function normalizeSubmittalRow(r) {
     specSection: String(r.specSection ?? ""),
     rev: String(r.rev ?? ""),
     description: String(r.description ?? ""),
-    discipline: DISCIPLINES.includes(r.discipline) ? r.discipline : "Architectural",
-    workStage: WORK_STAGES.includes(r.workStage) ? r.workStage : "",
-    ballInCourt: BALL_IN_COURT.includes(r.ballInCourt) ? r.ballInCourt : "Architect",
+    discipline: String(r.discipline ?? "").trim() || "Architectural",
+    workStage: String(r.workStage ?? "").trim(),
+    ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
     receivedFromCm: String(r.receivedFromCm ?? ""),
     dueDate: String(r.dueDate ?? ""),
     fwdConsultant: String(r.fwdConsultant ?? ""),
     recdConsultant: String(r.recdConsultant ?? ""),
     returnedToCm: String(r.returnedToCm ?? ""),
-    disposition: DISPOSITIONS.includes(r.disposition) ? r.disposition : "",
+    disposition: String(r.disposition ?? "").trim(),
     remarks: String(r.remarks ?? ""),
     files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
   };
@@ -3801,9 +4175,9 @@ function normalizeRfiRow(r) {
     id: r.id || genRowId("rfi"),
     rfiNo: String(r.rfiNo ?? ""),
     subject: String(r.subject ?? ""),
-    discipline: DISCIPLINES.includes(r.discipline) ? r.discipline : "Architectural",
-    workStage: WORK_STAGES.includes(r.workStage) ? r.workStage : "",
-    ballInCourt: BALL_IN_COURT.includes(r.ballInCourt) ? r.ballInCourt : "Architect",
+    discipline: String(r.discipline ?? "").trim() || "Architectural",
+    workStage: String(r.workStage ?? "").trim(),
+    ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
     receivedFromCm: String(r.receivedFromCm ?? ""),
     dueDate: String(r.dueDate ?? ""),
     fwdConsultant: String(r.fwdConsultant ?? ""),
@@ -3844,6 +4218,7 @@ function normalizeLoadedJson(raw) {
       cardColorMode: rawCardMode === "full" ? "full" : "header",
       parserProfile: validProfiles.includes(rawProfile) ? rawProfile : "auto",
       customParserRules,
+      lists: normalizeProjectLists(d.project && d.project.lists),
       palette: normalizeProjectPalette(rawPalette, rawPalette ? "" : rawScheme),
       paths: {
         submittalsRoot: typeof rawPaths.submittalsRoot === "string" && rawPaths.submittalsRoot.trim()
@@ -4735,10 +5110,224 @@ function parseWithProfile(filename, page1, page2, { intakeMode = "auto", profile
   return { target, detectedProfile, parsed };
 }
 
+      // --- src/core/csv-import.js ---
+// =======================================================================
+// CSV / Excel TSV Paste Importer (Zero-Dependency, RFC-4180 Compliant)
+// =======================================================================
+function detectDelimiter(text) {
+  const firstLines = String(text || "").split(/\r?\n/).slice(0, 5).filter(l => l.trim());
+  let tabCount = 0;
+  let commaCount = 0;
+  for (const line of firstLines) {
+    tabCount += (line.match(/\t/g) || []).length;
+    commaCount += (line.match(/,/g) || []).length;
+  }
+  return tabCount >= commaCount && tabCount > 0 ? "\t" : ",";
+}
+
+function parseDelimitedText(text, forcedDelimiter = null) {
+  const src = String(text || "").replace(/^\uFEFF/, "");
+  if (!src.trim()) return { headers: [], rows: [], delimiter: "," };
+  const delim = forcedDelimiter || detectDelimiter(src);
+
+  const records = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const next = src[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"' && field.length === 0) {
+      inQuotes = true;
+    } else if (ch === delim) {
+      row.push(field.trim());
+      field = "";
+    } else if (ch === "\r" && next === "\n") {
+      row.push(field.trim());
+      records.push(row);
+      row = [];
+      field = "";
+      i++;
+    } else if (ch === "\n" || ch === "\r") {
+      row.push(field.trim());
+      records.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field.trim());
+    records.push(row);
+  }
+
+  const nonEmpty = records.filter(r => r.some(cell => cell !== ""));
+  if (!nonEmpty.length) return { headers: [], rows: [], delimiter: delim };
+
+  const headers = nonEmpty[0].map((h, idx) => h || `Column ${idx + 1}`);
+  const rows = nonEmpty.slice(1);
+  return { headers, rows, delimiter: delim };
+}
+
+const HEADER_MATCHERS = {
+  submittalNo:    [/submittal\s*(?:#|no\.?|num|id)/i, /^item\s*(?:#|no\.?|id)$/i, /^number$/i, /^#$/i],
+  rfiNo:          [/rfi\s*(?:#|no\.?|num|id)/i, /^item\s*(?:#|no\.?|id)$/i, /^number$/i, /^#$/i],
+  specSection:    [/spec(?:ification)?(?:\s*section|\s*#)?/i, /^csi/i],
+  rev:            [/^rev(?:ision)?\.?$/i, /rev\s*(?:#|no\.?)/i],
+  description:    [/description/i, /^title$/i, /submittal\s*(?:name|title)/i, /^name$/i, /^subject$/i],
+  subject:        [/subject/i, /description/i, /^title$/i, /question/i],
+  discipline:     [/discipline/i, /^trade$/i, /category/i],
+  workStage:      [/work\s*stage/i, /^stage$/i, /^status$/i, /review\s*status/i],
+  ballInCourt:    [/ball\s*in\s*court/i, /^bic$/i, /assignee/i, /responsible/i, /holder/i],
+  receivedFromCm: [/rec(?:eived|'d)(?:\s*from\s*cm)?/i, /date\s*submitted/i, /submitted\s*date/i, /created/i, /date\s*in/i],
+  dueDate:        [/due\s*date/i, /required\s*(?:by|date)/i, /response\s*due/i],
+  fwdConsultant:  [/fwd/i, /sent\s*to\s*consultant/i, /forwarded/i],
+  recdConsultant: [/rec(?:eived|'d)\s*(?:from\s*)?consultant/i, /consultant\s*return/i],
+  returnedToCm:   [/return(?:ed)?(?:\s*to\s*cm)?/i, /closed\s*date/i, /date\s*responded/i, /date\s*out/i],
+  disposition:    [/disposition/i, /action\s*taken/i, /approval/i],
+  remarks:        [/remark/i, /note/i, /comment/i],
+};
+
+function autoMapHeaders(headers, targetTab = "submittals") {
+  const allowedKeys = targetTab === "submittals"
+    ? ["submittalNo", "specSection", "rev", "description", "discipline", "workStage", "ballInCourt", "receivedFromCm", "dueDate", "fwdConsultant", "recdConsultant", "returnedToCm", "disposition", "remarks"]
+    : ["rfiNo", "subject", "discipline", "workStage", "ballInCourt", "receivedFromCm", "dueDate", "fwdConsultant", "recdConsultant", "returnedToCm", "remarks"];
+
+  const mapping = {};
+  const usedTargets = new Set();
+
+  headers.forEach((h, idx) => {
+    const clean = String(h || "").trim();
+    if (!clean) {
+      mapping[idx] = "";
+      return;
+    }
+    let matched = "";
+    for (const key of allowedKeys) {
+      if (usedTargets.has(key)) continue;
+      const patterns = HEADER_MATCHERS[key] || [];
+      if (patterns.some(rx => rx.test(clean))) {
+        matched = key;
+        usedTargets.add(key);
+        break;
+      }
+    }
+    mapping[idx] = matched;
+  });
+
+  return mapping;
+}
+
+function buildRowsFromDelimited(rawRows, mapping, targetTab = "submittals") {
+  const isSub = targetTab === "submittals";
+  const out = [];
+
+  for (const cells of rawRows) {
+    if (!Array.isArray(cells) || !cells.some(c => String(c || "").trim() !== "")) continue;
+    const base = isSub
+      ? {
+          id: genRowId("sub"),
+          submittalNo: "",
+          specSection: "",
+          rev: "",
+          description: "",
+          discipline: "",
+          workStage: "",
+          ballInCourt: "",
+          receivedFromCm: "",
+          dueDate: "",
+          fwdConsultant: "",
+          recdConsultant: "",
+          returnedToCm: "",
+          disposition: "",
+          remarks: "",
+          files: [],
+        }
+      : {
+          id: genRowId("rfi"),
+          rfiNo: "",
+          subject: "",
+          discipline: "",
+          workStage: "",
+          ballInCourt: "",
+          receivedFromCm: "",
+          dueDate: "",
+          fwdConsultant: "",
+          recdConsultant: "",
+          returnedToCm: "",
+          remarks: "",
+          files: [],
+        };
+
+    for (const [colIdxStr, targetKey] of Object.entries(mapping || {})) {
+      if (!targetKey || !(targetKey in base)) continue;
+      const rawVal = String(cells[parseInt(colIdxStr, 10)] ?? "").trim();
+      if (!rawVal) continue;
+      if (DATE_KEYS.includes(targetKey)) {
+        base[targetKey] = parseFlexibleDate(rawVal) || rawVal;
+      } else {
+        base[targetKey] = rawVal;
+      }
+    }
+
+    const primaryId = isSub ? base.submittalNo : base.rfiNo;
+    const primaryDesc = isSub ? base.description : base.subject;
+    if (!primaryId && !primaryDesc) continue;
+
+    if (!base.discipline) {
+      base.discipline = inferDiscipline(primaryDesc, isSub ? base.specSection : "");
+    }
+    if (!base.ballInCourt) {
+      base.ballInCourt = base.returnedToCm ? "Closed" : "Architect";
+    }
+    if (!base.workStage && !base.returnedToCm) {
+      base.workStage = "Not Started";
+    }
+    if (isSub && !base.disposition && !base.returnedToCm) {
+      base.disposition = "Pending";
+    }
+    out.push(base);
+  }
+
+  return out;
+}
+
       // --- src/exports/pdf-export.js ---
 // =======================================================================
-// 7. PDF Export (Matches Custom Project Palette, Hierarchy & Row Shading)
+// 7. PDF Export (Matches Custom Palette, Visible Columns & Row Shading)
 // =======================================================================
+const PDF_COL_META = {
+  submittalNo:    { label: "Submittal #",  weight: 0.84, align: "left",   bold: true },
+  rfiNo:          { label: "RFI #",        weight: 0.58, align: "left",   bold: true },
+  specSection:    { label: "Spec",         weight: 0.54, align: "left" },
+  rev:            { label: "Rev",          weight: 0.32, align: "center" },
+  description:    { label: "Description",  weight: 1.66, align: "left" },
+  subject:        { label: "Subject / Description", weight: 2.28, align: "left" },
+  discipline:     { label: "Discipline",   weight: 0.64, align: "left" },
+  workStage:      { label: "Work Stage",   weight: 0.68, align: "left" },
+  ballInCourt:    { label: "Ball in Court",weight: 0.56, align: "left" },
+  receivedFromCm: { label: "Rec'd CM",     weight: 0.60, align: "left" },
+  dueDate:        { label: "Due Date",     weight: 0.60, align: "left" },
+  daysLeft:       { label: "Days Left",    weight: 0.50, align: "center", bold: true },
+  fwdConsultant:  { label: "Fwd Cons.",    weight: 0.58, align: "left" },
+  recdConsultant: { label: "Rec'd Cons.",  weight: 0.58, align: "left" },
+  returnedToCm:   { label: "Ret. to CM",   weight: 0.58, align: "left" },
+  disposition:    { label: "Disposition",  weight: 0.72, align: "left" },
+  remarks:        { label: "Remarks",      weight: 1.15, align: "left" },
+};
+
 function getPdfStatusStyle(pal, status) {
   switch (status) {
     case "complete": return { bg: hexToRgb(pal.statusCompleteBg), ink: hexToRgb(pal.statusCompleteInk), hexBg: pal.statusCompleteBg, hexInk: pal.statusCompleteInk };
@@ -4749,10 +5338,10 @@ function getPdfStatusStyle(pal, status) {
   }
 }
 
-function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clean", getExportRows, showToast }) {
+function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clean", getExportRows, getExportColumns, showToast }) {
   if (!window.jspdf || !window.jspdf.jsPDF) {
     showToast("PDF export library is offline — opening browser Print to PDF instead.");
-    exportViaBrowserPrint({ data, activeTab, scope, rowScope, rowStyle, getExportRows });
+    exportViaBrowserPrint({ data, scope, rowScope, rowStyle, getExportRows, getExportColumns });
     return;
   }
 
@@ -4780,6 +5369,9 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
 
     const isSub = tab === "submittals";
     const rows = getExportRows(tab, rowScope);
+    const cols = typeof getExportColumns === "function"
+      ? getExportColumns(tab)
+      : (isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS);
     const kpis = computeKpis(rows);
 
     // Strong Title Banner matching UI header hierarchy
@@ -4820,59 +5412,32 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
       doc.text(String(k.value), x + chipW - 0.09, 0.99, { align: "right" });
     });
 
-    const head = isSub
-      ? [["Submittal #", "Spec", "Rev", "Description", "Discipline", "Work Stage", "Ball in Court", "Rec'd CM", "Due Date", "Days Left", "Fwd Cons.", "Rec'd Cons.", "Ret. to CM", "Disposition", "Remarks"]]
-      : [["RFI #", "Subject / Description", "Discipline", "Work Stage", "Ball in Court", "Rec'd CM", "Due Date", "Days Left", "Fwd Cons.", "Rec'd Cons.", "Ret. to CM", "Remarks"]];
+    // Proportionally distribute 10.30in across the active exported columns
+    const head = [cols.map(c => (PDF_COL_META[c.key] ? PDF_COL_META[c.key].label : c.label))];
+    const totalWeight = cols.reduce((acc, c) => acc + (PDF_COL_META[c.key]?.weight || 0.7), 0) || 1;
+    const colStyles = {};
+    cols.forEach((c, i) => {
+      const meta = PDF_COL_META[c.key] || { weight: 0.7, align: "left", bold: false };
+      colStyles[i] = {
+        cellWidth: +(10.30 * (meta.weight / totalWeight)).toFixed(3),
+        halign: meta.align || "left",
+        ...(meta.bold ? { fontStyle: "bold" } : {}),
+      };
+    });
 
-    const colStyles = isSub ? {
-      0:  { cellWidth: 0.84, halign: "left",   fontStyle: "bold" },
-      1:  { cellWidth: 0.54, halign: "left" },
-      2:  { cellWidth: 0.32, halign: "center" },
-      3:  { cellWidth: 1.66, halign: "left" },
-      4:  { cellWidth: 0.62, halign: "left" },
-      5:  { cellWidth: 0.66, halign: "left" },
-      6:  { cellWidth: 0.54, halign: "left" },
-      7:  { cellWidth: 0.60, halign: "left" },
-      8:  { cellWidth: 0.60, halign: "left" },
-      9:  { cellWidth: 0.48, halign: "center", fontStyle: "bold" },
-      10: { cellWidth: 0.58, halign: "left" },
-      11: { cellWidth: 0.58, halign: "left" },
-      12: { cellWidth: 0.58, halign: "left" },
-      13: { cellWidth: 0.72, halign: "left" },
-      14: { cellWidth: 0.98, halign: "left" },
-    } : {
-      0:  { cellWidth: 0.58, halign: "left",   fontStyle: "bold" },
-      1:  { cellWidth: 2.28, halign: "left" },
-      2:  { cellWidth: 0.68, halign: "left" },
-      3:  { cellWidth: 0.74, halign: "left" },
-      4:  { cellWidth: 0.62, halign: "left" },
-      5:  { cellWidth: 0.66, halign: "left" },
-      6:  { cellWidth: 0.64, halign: "left" },
-      7:  { cellWidth: 0.54, halign: "center", fontStyle: "bold" },
-      8:  { cellWidth: 0.66, halign: "left" },
-      9:  { cellWidth: 0.66, halign: "left" },
-      10: { cellWidth: 0.66, halign: "left" },
-      11: { cellWidth: 1.58, halign: "left" },
-    };
-
-    const daysColIdx = isSub ? 9 : 7;
+    const daysColIdx = cols.findIndex(c => c.key === "daysLeft");
     const rowStatuses = rows.map(r => computeRowStatus(r));
     const cleanDate = v => (isDatePlaceholder(v) ? "--" : (v || ""));
     const body = rows.length ? rows.map(r => {
       const dStr = formatDaysLeft(computeDaysLeft(r));
-      if (isSub) {
-        return [
-          r.submittalNo, r.specSection, r.rev, r.description, r.discipline,
-          r.workStage, r.ballInCourt, cleanDate(r.receivedFromCm), cleanDate(r.dueDate), dStr,
-          cleanDate(r.fwdConsultant), cleanDate(r.recdConsultant), cleanDate(r.returnedToCm), r.disposition, r.remarks,
-        ];
-      }
-      return [
-        r.rfiNo, r.subject, r.discipline, r.workStage, r.ballInCourt,
-        cleanDate(r.receivedFromCm), cleanDate(r.dueDate), dStr, cleanDate(r.fwdConsultant), cleanDate(r.recdConsultant),
-        cleanDate(r.returnedToCm), r.remarks,
-      ];
+      return cols.map(c => {
+        if (c.type === "computed") return dStr;
+        if (c.type === "date") return cleanDate(r[c.key]);
+        return r[c.key] || "";
+      });
     }) : [[{ content: `No ${isSub ? "submittals" : "RFIs"} recorded.`, colSpan: head[0].length, styles: { halign: "center", textColor: textMutedRgb } }]];
+
+    const baseFont = cols.length <= 10 ? 7.6 : (isSub ? 6.7 : 7.3);
 
     doc.autoTable({
       startY: 1.18,
@@ -4883,7 +5448,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
       theme: "grid",
       styles: {
         font: "helvetica",
-        fontSize: isSub ? 6.7 : 7.3,
+        fontSize: baseFont,
         cellPadding: { top: 0.048, right: 0.045, bottom: 0.048, left: 0.045 },
         lineColor: borderRgb,
         lineWidth: 0.006,
@@ -4896,7 +5461,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
         textColor: tableHeadTextRgb,
         fontStyle: "bold",
         halign: "left",
-        fontSize: isSub ? 6.6 : 7.1,
+        fontSize: Math.max(6.5, baseFont - 0.15),
       },
       columnStyles: colStyles,
       didParseCell: cellData => {
@@ -4907,14 +5472,15 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
             cellData.cell.styles.fillColor = c.bg;
             cellData.cell.styles.textColor = c.ink;
           } else {
-            // Clean View: crisp white/zebra rows + high-contrast status fill on Days Left & Item #
-            // Closed (complete) rows use muted body ink so open & urgent items stand out
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
             cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
             if (cellData.column.index === daysColIdx || cellData.column.index === 0) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
             }
+          }
+          if (st === "overdue") {
+            cellData.cell.styles.fontStyle = "bold";
           }
         }
       },
@@ -4944,7 +5510,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
   showToast(`Exported PDF: ${outName}`);
 }
 
-function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getExportRows }) {
+function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getExportRows, getExportColumns }) {
   const pal = resolvePaletteForTheme(data.project.palette, "light");
   const root = document.getElementById("printRoot");
   const todayStr = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
@@ -4958,7 +5524,9 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
     const isSub = tab === "submittals";
     const rows = getExportRows(tab, rowScope);
     const kpis = computeKpis(rows);
-    const cols = isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS;
+    const cols = typeof getExportColumns === "function"
+      ? getExportColumns(tab)
+      : (isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS);
     const ths = cols.map(c =>
       `<th style="background:${pal.tableHeaderBg};color:${pal.tableHeaderText};border:0.5pt solid ${pal.borderColor};">${escapeHtml(c.label)}</th>`
     ).join("");
@@ -4977,7 +5545,7 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
         const highlight = rowStyle !== "classic" && (idx === 0 || col.type === "computed");
         const cellBg = highlight ? c.hexBg : rowBg;
         const cellFg = highlight ? c.hexInk : rowFg;
-        const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed") ? " b" : ""}`;
+        const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};">${escapeHtml(val)}</td>`;
       }).join("");
       return `<tr${st === "complete" ? ' style="opacity:0.7;"' : ""}>${tds}</tr>`;
@@ -5006,8 +5574,27 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
 
       // --- src/exports/excel-export.js ---
 // =======================================================================
-// 8. Styled Excel Export (.xlsx via ExcelJS — Custom Palette & Dynamic Rows)
+// 8. Styled Excel Export (.xlsx via ExcelJS — Custom Palette, Lists & Visible Cols)
 // =======================================================================
+const XLSX_COL_WIDTHS = {
+  submittalNo: 18, rfiNo: 12, specSection: 13, rev: 7,
+  description: 38, subject: 44, discipline: 14, workStage: 17,
+  ballInCourt: 14, receivedFromCm: 15, dueDate: 13, daysLeft: 12,
+  fwdConsultant: 16, recdConsultant: 17, returnedToCm: 15,
+  disposition: 22, remarks: 44,
+};
+
+function colIndexToLetter(idx) {
+  let n = idx;
+  let s = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
 function estimateRowHeight(textsWithWidths) {
   let maxLines = 1;
   for (const [txt, colW] of textsWithWidths) {
@@ -5019,13 +5606,14 @@ function estimateRowHeight(textsWithWidths) {
   return maxLines <= 1 ? 24 : Math.round(24 + (maxLines - 1) * 14.5);
 }
 
-async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportRows, showToast }) {
+async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportRows, getExportColumns, showToast }) {
   if (!window.ExcelJS) {
-    showToast("Excel export library could not load (check internet access).");
+    showToast("Excel export library could not load (check internet access or build offline bundle).");
     return;
   }
 
   const pal = resolvePaletteForTheme(data.project.palette, "light");
+  const lists = (data.project && data.project.lists) || DEFAULT_PROJECT_LISTS;
   const wb = new window.ExcelJS.Workbook();
   wb.creator = userName || "Submittal & RFI Log";
   wb.created = new Date();
@@ -5037,7 +5625,11 @@ async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportR
   const buildSheet = tab => {
     const isSub = tab === "submittals";
     const rows = getExportRows(tab, rowScope);
+    const cols = typeof getExportColumns === "function"
+      ? getExportColumns(tab)
+      : (isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS);
     const maxRow = Math.max(200, 6 + rows.length + 100);
+    const kpis = computeKpis(rows);
 
     const ws = wb.addWorksheet(isSub ? "Submittals" : "RFIs", {
       views: [{ state: "frozen", ySplit: 6 }],
@@ -5051,17 +5643,20 @@ async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportR
       },
     });
 
-    const lastColLetter = isSub ? "O" : "L";
-    const descColLetter = isSub ? "D" : "B";
-    const colWidths = isSub
-      ? [18, 13, 7, 38, 14, 17, 14, 15, 13, 12, 16, 17, 15, 22, 42]
-      : [12, 44, 14, 17, 14, 15, 13, 12, 16, 17, 15, 48];
-    colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    const colLetterByKey = {};
+    cols.forEach((c, i) => {
+      const idx = i + 1;
+      colLetterByKey[c.key] = colIndexToLetter(idx);
+      ws.getColumn(idx).width = XLSX_COL_WIDTHS[c.key] || 16;
+    });
 
-    // Row 1: Title Banner (uses custom headerBg & headerText)
+    const totalCols = Math.max(cols.length, 6);
+    const lastColLetter = colIndexToLetter(totalCols);
+
+    // Row 1: Title Banner
     ws.mergeCells(`A1:${lastColLetter}1`);
     const r1 = ws.getCell("A1");
-    r1.value = `${projName.toUpperCase()}${projNum ? ` (#${projNum})` : ""} — ${isSub ? "PROJECT SUBMITTAL LOG" : "PROJECT RFI LOG"}`;
+    r1.value = `${projName.toUpperCase()}${projNum ? ` (Proj. No. ${projNum})` : ""} — ${isSub ? "PROJECT SUBMITTAL LOG" : "PROJECT RFI LOG"}`;
     r1.font = { name: "Calibri", size: 15, bold: true, color: { argb: hexToArgb(pal.headerText) } };
     r1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb(pal.headerBg) } };
     r1.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
@@ -5076,35 +5671,48 @@ async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportR
     r2.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
     ws.getRow(2).height = 20;
 
-    // Rows 3–4: KPI Summary Cards (uses custom palette + counts rows with either ID or Description)
-    const retCol = isSub ? "M" : "K";
-    const dueCol = isSub ? "I" : "G";
-    const stgCol = isSub ? "F" : "D";
-    const totalFormula = `SUMPRODUCT(((A7:A${maxRow}<>"")+(${descColLetter}7:${descColLetter}${maxRow}<>"")>0)*1)`;
+    // Rows 3–4: KPI Summary Cards (live formulas when required columns exist, static fallback otherwise)
+    const idCol = "A";
+    const descCol = colLetterByKey[isSub ? "description" : "subject"];
+    const retCol = colLetterByKey.returnedToCm;
+    const dueCol = colLetterByKey.dueDate;
+    const stgCol = colLetterByKey.workStage;
+    const hasFormulaCols = Boolean(retCol && dueCol && stgCol);
+    const rowNonEmptyExpr = descCol
+      ? `((${idCol}7:${idCol}${maxRow}<>"")+(${descCol}7:${descCol}${maxRow}<>"")>0)`
+      : `(${idCol}7:${idCol}${maxRow}<>"")`;
+
+    const kpiSpan = totalCols >= 12 ? 2 : 1;
     const kpiDefs = [
-      { c1: "A", c2: "B", lbl: "TOTAL ITEMS",          f: totalFormula, bg: hexToArgb(pal.tableHeaderBg), fg: hexToArgb(pal.tableHeaderText), vbg: "FFF1F4F8", vfg: hexToArgb(pal.textPrimary) },
-      { c1: "C", c2: "D", lbl: "COMPLETE (Returned)",  f: `COUNTA(${retCol}7:${retCol}${maxRow})`, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk), vbg: hexToArgb(pal.statusCompleteBg), vfg: hexToArgb(pal.statusCompleteInk) },
-      { c1: "E", c2: "F", lbl: "OVERDUE (Past Due)",   f: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">"&0,${dueCol}7:${dueCol}${maxRow},"<"&TODAY())`, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk), vbg: hexToArgb(pal.statusOverdueBg), vfg: hexToArgb(pal.statusOverdueInk) },
-      { c1: "G", c2: "H", lbl: "DUE SOON (≤ 3 Days)",  f: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">="&TODAY(),${dueCol}7:${dueCol}${maxRow},"<="&TODAY()+3)`, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk), vbg: hexToArgb(pal.statusSoonBg), vfg: hexToArgb(pal.statusSoonInk) },
-      { c1: "I", c2: "J", lbl: "IN PROGRESS (Active)", f: `SUMPRODUCT((((A7:A${maxRow}<>"")+(${descColLetter}7:${descColLetter}${maxRow}<>"")>0)*(${retCol}7:${retCol}${maxRow}="")*((${stgCol}7:${stgCol}${maxRow}="In Progress")+(${stgCol}7:${stgCol}${maxRow}="With Consultant")+(${stgCol}7:${stgCol}${maxRow}="Ready to Return")>0)*((${dueCol}7:${dueCol}${maxRow}="")+(${dueCol}7:${dueCol}${maxRow}>TODAY()+3)>0)))`, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk), vbg: hexToArgb(pal.statusProgressBg), vfg: hexToArgb(pal.statusProgressInk) },
-      { c1: "K", c2: "L", lbl: "OPEN (Not Started)",   f: `MAX(0,A4-C4-E4-G4-I4)`, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk), vbg: hexToArgb(pal.statusOpenBg), vfg: hexToArgb(pal.statusOpenInk) },
+      { lbl: "TOTAL ITEMS",          v: hasFormulaCols ? { formula: `SUMPRODUCT(${rowNonEmptyExpr}*1)` } : kpis.total, bg: hexToArgb(pal.tableHeaderBg), fg: hexToArgb(pal.tableHeaderText), vbg: "FFF1F4F8", vfg: hexToArgb(pal.textPrimary) },
+      { lbl: "COMPLETE (Returned)",  v: hasFormulaCols ? { formula: `COUNTA(${retCol}7:${retCol}${maxRow})` } : kpis.complete, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk), vbg: hexToArgb(pal.statusCompleteBg), vfg: hexToArgb(pal.statusCompleteInk) },
+      { lbl: "OVERDUE (Past Due)",   v: hasFormulaCols ? { formula: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">"&0,${dueCol}7:${dueCol}${maxRow},"<"&TODAY())` } : kpis.overdue, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk), vbg: hexToArgb(pal.statusOverdueBg), vfg: hexToArgb(pal.statusOverdueInk) },
+      { lbl: "DUE SOON (≤ 3 Days)",  v: hasFormulaCols ? { formula: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">="&TODAY(),${dueCol}7:${dueCol}${maxRow},"<="&TODAY()+3)` } : kpis.soon, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk), vbg: hexToArgb(pal.statusSoonBg), vfg: hexToArgb(pal.statusSoonInk) },
+      { lbl: "IN PROGRESS (Active)", v: hasFormulaCols ? { formula: `SUMPRODUCT((${rowNonEmptyExpr}*(${retCol}7:${retCol}${maxRow}="")*((${stgCol}7:${stgCol}${maxRow}="In Progress")+(${stgCol}7:${stgCol}${maxRow}="With Consultant")+(${stgCol}7:${stgCol}${maxRow}="Ready to Return")>0)*((${dueCol}7:${dueCol}${maxRow}="")+(${dueCol}7:${dueCol}${maxRow}>TODAY()+3)>0)))` } : kpis.progress, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk), vbg: hexToArgb(pal.statusProgressBg), vfg: hexToArgb(pal.statusProgressInk) },
+      { lbl: "OPEN (Not Started)",   v: hasFormulaCols ? { formula: `MAX(0,${colIndexToLetter(1)}4-${colIndexToLetter(1 + kpiSpan)}4-${colIndexToLetter(1 + kpiSpan * 2)}4-${colIndexToLetter(1 + kpiSpan * 3)}4-${colIndexToLetter(1 + kpiSpan * 4)}4)` } : kpis.open, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk), vbg: hexToArgb(pal.statusOpenBg), vfg: hexToArgb(pal.statusOpenInk) },
     ];
     ws.getRow(3).height = 18;
     ws.getRow(4).height = 26;
     ws.getRow(5).height = 8;
 
-    kpiDefs.forEach(k => {
-      ws.mergeCells(`${k.c1}3:${k.c2}3`);
-      ws.mergeCells(`${k.c1}4:${k.c2}4`);
-      const cLbl = ws.getCell(`${k.c1}3`);
+    kpiDefs.forEach((k, i) => {
+      const startIdx = 1 + i * kpiSpan;
+      const endIdx = startIdx + kpiSpan - 1;
+      const c1 = colIndexToLetter(startIdx);
+      const c2 = colIndexToLetter(endIdx);
+      if (kpiSpan > 1) {
+        ws.mergeCells(`${c1}3:${c2}3`);
+        ws.mergeCells(`${c1}4:${c2}4`);
+      }
+      const cLbl = ws.getCell(`${c1}3`);
       cLbl.value = k.lbl;
       cLbl.font = { name: "Calibri", size: 9, bold: true, color: { argb: k.fg } };
       cLbl.fill = { type: "pattern", pattern: "solid", fgColor: { argb: k.bg } };
       cLbl.alignment = { vertical: "middle", horizontal: "center" };
       cLbl.border = cellBorder;
 
-      const cVal = ws.getCell(`${k.c1}4`);
-      cVal.value = { formula: k.f };
+      const cVal = ws.getCell(`${c1}4`);
+      cVal.value = k.v;
       cVal.font = { name: "Calibri", size: 14, bold: true, color: { argb: k.vfg } };
       cVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: k.vbg } };
       cVal.alignment = { vertical: "middle", horizontal: "center" };
@@ -5112,14 +5720,11 @@ async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportR
     });
 
     // Row 6: Table Headers
-    const headers = isSub
-      ? ["Submittal #", "Spec Section", "Rev", "Description", "Discipline", "Work Stage", "Ball in Court", "Received from CM", "Due Date", "Days Left", "Fwd to Consultant", "Rec'd from Consultant", "Returned to CM", "Disposition", "Remarks"]
-      : ["RFI #", "Subject / Description", "Discipline", "Work Stage", "Ball in Court", "Received from CM", "Due Date", "Days Left", "Fwd to Consultant", "Rec'd from Consultant", "Returned to CM", "Remarks"];
     const hdrRow = ws.getRow(6);
     hdrRow.height = 30;
-    headers.forEach((h, idx) => {
+    cols.forEach((c, idx) => {
       const cell = hdrRow.getCell(idx + 1);
-      cell.value = h;
+      cell.value = c.label;
       cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: hexToArgb(pal.tableHeaderText) } };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb(pal.tableHeaderBg) } };
       cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
@@ -5127,74 +5732,63 @@ async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportR
     });
 
     const dateVal = s => {
+      if (isDatePlaceholder(s)) return null;
       const d = parseUtcDate(s);
       return d ? d : (s || null);
     };
 
+    const textKeys = new Set(["submittalNo", "rfiNo", "specSection", "rev"]);
+    const leftKeys = new Set(["description", "subject", "remarks"]);
+
     rows.forEach((r, idx) => {
       const rowNum = 7 + idx;
       const wsRow = ws.getRow(rowNum);
-      const vals = isSub ? [
-        r.submittalNo || null,
-        r.specSection || null,
-        r.rev || null,
-        r.description || null,
-        r.discipline || null,
-        r.workStage || null,
-        r.ballInCourt || null,
-        dateVal(r.receivedFromCm),
-        dateVal(r.dueDate),
-        { formula: `IF(OR(M${rowNum}<>"",NOT(ISNUMBER(I${rowNum}))),"",I${rowNum}-TODAY())` },
-        dateVal(r.fwdConsultant),
-        dateVal(r.recdConsultant),
-        dateVal(r.returnedToCm),
-        r.disposition || null,
-        r.remarks || null,
-      ] : [
-        r.rfiNo || null,
-        r.subject || null,
-        r.discipline || null,
-        r.workStage || null,
-        r.ballInCourt || null,
-        dateVal(r.receivedFromCm),
-        dateVal(r.dueDate),
-        { formula: `IF(OR(K${rowNum}<>"",NOT(ISNUMBER(G${rowNum}))),"",G${rowNum}-TODAY())` },
-        dateVal(r.fwdConsultant),
-        dateVal(r.recdConsultant),
-        dateVal(r.returnedToCm),
-        r.remarks || null,
-      ];
+      const wrapChecks = [];
 
-      const leftCols = isSub ? new Set([4, 15]) : new Set([2, 12]);
-      const textCols = isSub ? new Set([1, 2, 3]) : new Set([1]);
-      const dateCols = isSub ? new Set([8, 9, 11, 12, 13]) : new Set([6, 7, 9, 10, 11]);
-      const dlCol = isSub ? 10 : 8;
-
-      vals.forEach((v, cIdx) => {
+      cols.forEach((col, cIdx) => {
         const colIdx = cIdx + 1;
         const cell = wsRow.getCell(colIdx);
-        cell.value = v;
-        cell.font = { name: "Calibri", size: 10, bold: colIdx === dlCol };
+
+        if (col.type === "computed") {
+          if (dueCol && retCol) {
+            cell.value = { formula: `IF(OR(${retCol}${rowNum}<>"",NOT(ISNUMBER(${dueCol}${rowNum}))),"",${dueCol}${rowNum}-TODAY())` };
+          } else {
+            const d = computeDaysLeft(r);
+            cell.value = d === null ? null : d;
+          }
+          cell.numFmt = '0" d";-0" d";"Due Today";""';
+        } else if (col.type === "date") {
+          cell.value = dateVal(r[col.key]);
+          cell.numFmt = "mm/dd/yyyy";
+        } else {
+          cell.value = r[col.key] || null;
+          if (textKeys.has(col.key)) cell.numFmt = "@";
+        }
+
+        const isLeft = leftKeys.has(col.key);
+        cell.font = { name: "Calibri", size: 10, bold: col.type === "computed" };
         cell.alignment = {
           vertical: "middle",
-          horizontal: leftCols.has(colIdx) ? "left" : "center",
-          wrapText: leftCols.has(colIdx),
+          horizontal: isLeft ? "left" : "center",
+          wrapText: isLeft,
         };
         cell.border = cellBorder;
-        if (textCols.has(colIdx)) cell.numFmt = "@";
-        else if (dateCols.has(colIdx)) cell.numFmt = "mm/dd/yyyy";
-        else if (colIdx === dlCol) cell.numFmt = '0" d";-0" d";"Due Today";""';
+        if (isLeft && r[col.key]) {
+          wrapChecks.push([r[col.key], XLSX_COL_WIDTHS[col.key] || 36]);
+        }
       });
 
-      wsRow.height = isSub
-        ? estimateRowHeight([[r.description, 38], [r.remarks, 42]])
-        : estimateRowHeight([[r.subject, 44], [r.remarks, 48]]);
+      wsRow.height = estimateRowHeight(wrapChecks);
     });
 
-    ws.autoFilter = `A6:${lastColLetter}${Math.max(7, 6 + rows.length)}`;
+    ws.autoFilter = `A6:${colIndexToLetter(cols.length)}${Math.max(7, 6 + rows.length)}`;
 
+    // Dynamic Data Validations matching custom project lists
     const addListVal = (colLetter, items) => {
-      const listFormula = `"${items.filter(Boolean).join(",")}"`;
+      if (!colLetter || !Array.isArray(items) || !items.length) return;
+      const joined = items.filter(Boolean).join(",");
+      if (!joined || joined.length > 240) return; // Excel inline list limit is 255 chars
+      const listFormula = `"${joined}"`;
       for (let r = 7; r <= maxRow; r++) {
         ws.getCell(`${colLetter}${r}`).dataValidation = {
           type: "list",
@@ -5203,36 +5797,34 @@ async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportR
         };
       }
     };
-    if (isSub) {
-      addListVal("E", DISCIPLINES);
-      addListVal("F", WORK_STAGES);
-      addListVal("G", BALL_IN_COURT);
-      addListVal("N", DISPOSITIONS);
-    } else {
-      addListVal("C", DISCIPLINES);
-      addListVal("D", WORK_STAGES);
-      addListVal("E", BALL_IN_COURT);
-    }
+    addListVal(colLetterByKey.discipline, lists.disciplines);
+    addListVal(colLetterByKey.workStage, lists.workStages);
+    addListVal(colLetterByKey.ballInCourt, lists.ballInCourt);
+    if (isSub) addListVal(colLetterByKey.disposition, lists.dispositions);
 
-    const cfRules = [
-      { p: 1, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7<>"")`, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk) },
-      { p: 2, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="",ISNUMBER($${dueCol}7),TODAY()>$${dueCol}7)`, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk) },
-      { p: 3, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="",ISNUMBER($${dueCol}7),($${dueCol}7-TODAY())<=3)`, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk) },
-      { p: 4, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="",OR($${stgCol}7="In Progress",$${stgCol}7="With Consultant",$${stgCol}7="Ready to Return"))`, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk) },
-      { p: 5, f: `AND(OR($A7<>"",$${descColLetter}7<>""),$${retCol}7="")`, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk) },
-    ];
-    ws.addConditionalFormatting({
-      ref: `A7:${lastColLetter}${maxRow}`,
-      rules: cfRules.map(rule => ({
-        type: "expression",
-        priority: rule.p,
-        formulae: [rule.f],
-        style: {
-          fill: { type: "pattern", pattern: "solid", bgColor: { argb: rule.bg }, fgColor: { argb: rule.bg } },
-          font: { color: { argb: rule.fg } },
-        },
-      })),
-    });
+    // Dynamic Conditional Formatting (only when status-driving columns are exported)
+    if (hasFormulaCols) {
+      const nonEmptyRow = descCol ? `OR($A7<>"",$${descCol}7<>"")` : `$A7<>""`;
+      const cfRules = [
+        { p: 1, f: `AND(${nonEmptyRow},$${retCol}7<>"")`, bg: hexToArgb(pal.statusCompleteBg), fg: hexToArgb(pal.statusCompleteInk) },
+        { p: 2, f: `AND(${nonEmptyRow},$${retCol}7="",ISNUMBER($${dueCol}7),TODAY()>$${dueCol}7)`, bg: hexToArgb(pal.statusOverdueBg), fg: hexToArgb(pal.statusOverdueInk) },
+        { p: 3, f: `AND(${nonEmptyRow},$${retCol}7="",ISNUMBER($${dueCol}7),($${dueCol}7-TODAY())<=3)`, bg: hexToArgb(pal.statusSoonBg), fg: hexToArgb(pal.statusSoonInk) },
+        { p: 4, f: `AND(${nonEmptyRow},$${retCol}7="",OR($${stgCol}7="In Progress",$${stgCol}7="With Consultant",$${stgCol}7="Ready to Return"))`, bg: hexToArgb(pal.statusProgressBg), fg: hexToArgb(pal.statusProgressInk) },
+        { p: 5, f: `AND(${nonEmptyRow},$${retCol}7="")`, bg: hexToArgb(pal.statusOpenBg), fg: hexToArgb(pal.statusOpenInk) },
+      ];
+      ws.addConditionalFormatting({
+        ref: `A7:${colIndexToLetter(cols.length)}${maxRow}`,
+        rules: cfRules.map(rule => ({
+          type: "expression",
+          priority: rule.p,
+          formulae: [rule.f],
+          style: {
+            fill: { type: "pattern", pattern: "solid", bgColor: { argb: rule.bg }, fgColor: { argb: rule.bg } },
+            font: { color: { argb: rule.fg } },
+          },
+        })),
+      });
+    }
   };
 
   if (scope === "both" || scope === "submittals") buildSheet("submittals");
@@ -5289,8 +5881,10 @@ function renderCardFileRow(fileObj, baseRaw) {
     </li>`;
 }
 
-function renderSelectOptions(options, currentVal) {
-  return options.map(o =>
+function renderSelectOptions(options, currentVal, includeBlank = false) {
+  const list = includeBlank ? ["", ...options.filter(Boolean)] : [...options];
+  if (currentVal && !list.includes(currentVal)) list.push(currentVal);
+  return list.map(o =>
     `<option value="${escapeHtml(o)}"${currentVal === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
   ).join("");
 }
@@ -5304,11 +5898,13 @@ function renderDataCards({
   rfiBase,
   subfoldersExpanded,
   cardColorMode = "header",
+  projectLists = null,
   rawTextCache,
 }) {
   const isSub = activeTab === "submittals";
   const baseRaw = isSub ? subBase : rfiBase;
   const fullList = Array.isArray(allTabRows) ? allTabRows : rows;
+  const lists = projectLists || DEFAULT_PROJECT_LISTS;
 
   const cardsHtml = rows.map(row => {
     const st = getCardStatusBadge(row);
@@ -5374,13 +5970,13 @@ function renderDataCards({
         <label class="card-quick-field">
           <span class="fact-label">Work Stage</span>
           <select class="card-quick-select" data-card-field="workStage" data-id="${escapeHtml(row.id)}" aria-label="Work Stage for ${escapeHtml(num)}">
-            ${renderSelectOptions(WORK_STAGES, row.workStage || "")}
+            ${renderSelectOptions(lists.workStages, row.workStage || "", true)}
           </select>
         </label>
         <label class="card-quick-field">
           <span class="fact-label">Ball in Court</span>
           <select class="card-quick-select" data-card-field="ballInCourt" data-id="${escapeHtml(row.id)}" aria-label="Ball in Court for ${escapeHtml(num)}">
-            ${renderSelectOptions(BALL_IN_COURT, row.ballInCourt || "Architect")}
+            ${renderSelectOptions(lists.ballInCourt, row.ballInCourt || "Architect", false)}
           </select>
         </label>
         <label class="card-quick-field">
@@ -5391,7 +5987,7 @@ function renderDataCards({
         <label class="card-quick-field">
           <span class="fact-label">Disposition</span>
           <select class="card-quick-select" data-card-field="disposition" data-id="${escapeHtml(row.id)}" aria-label="Disposition for ${escapeHtml(num)}">
-            ${renderSelectOptions(DISPOSITIONS, row.disposition || "")}
+            ${renderSelectOptions(lists.dispositions, row.disposition || "", true)}
           </select>
         </label>` : ""}
       </div>` : "";
@@ -5568,6 +6164,142 @@ let writeQueue = Promise.resolve();
 let toastTimer = null;
 let connectModalEditIdentity = false;
 let dragDepth = 0;
+
+// =======================================================================
+// Global Multi-Step Undo / Redo Stack (25-Step In-Memory History)
+// =======================================================================
+const MAX_HISTORY_STEPS = 25;
+const undoStack = [];
+const redoStack = [];
+
+function clearHistoryStacks() {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  pendingCellSnapshot = null;
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons() {
+  const undoBtn = document.getElementById("undoBtn");
+  const redoBtn = document.getElementById("redoBtn");
+  const canEdit = state.mode === "editing";
+  if (undoBtn) {
+    undoBtn.disabled = !canEdit || undoStack.length === 0;
+    undoBtn.setAttribute(
+      "data-tooltip",
+      undoStack.length ? `Undo: ${undoStack[undoStack.length - 1].label} (Ctrl+Z)` : "Nothing to undo (Ctrl+Z)"
+    );
+  }
+  if (redoBtn) {
+    redoBtn.disabled = !canEdit || redoStack.length === 0;
+    redoBtn.setAttribute(
+      "data-tooltip",
+      redoStack.length ? `Redo: ${redoStack[redoStack.length - 1].label} (Ctrl+Y)` : "Nothing to redo (Ctrl+Y)"
+    );
+  }
+}
+
+function pushUndoSnapshot(label) {
+  if (state.mode !== "editing") return;
+  undoStack.push({
+    label: label || "Edit",
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  });
+  if (undoStack.length > MAX_HISTORY_STEPS) undoStack.shift();
+  redoStack.length = 0;
+  updateHistoryButtons();
+}
+
+let pendingCellSnapshot = null;
+
+function capturePendingCellSnapshot(el, label) {
+  if (state.mode !== "editing" || !el) return;
+  pendingCellSnapshot = {
+    el,
+    label: label || "Edit Cell",
+    committed: false,
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  };
+}
+
+function commitPendingCellSnapshot(el, fallbackLabel) {
+  if (state.mode !== "editing") return;
+  if (pendingCellSnapshot && pendingCellSnapshot.el === el) {
+    if (pendingCellSnapshot.committed) return;
+    pendingCellSnapshot.committed = true;
+    undoStack.push({
+      label: pendingCellSnapshot.label,
+      submittals: pendingCellSnapshot.submittals,
+      rfis: pendingCellSnapshot.rfis,
+    });
+    if (undoStack.length > MAX_HISTORY_STEPS) undoStack.shift();
+    redoStack.length = 0;
+    updateHistoryButtons();
+  } else {
+    pushUndoSnapshot(fallbackLabel || "Edit Cell");
+  }
+}
+
+function clearPendingCellSnapshot(el) {
+  if (pendingCellSnapshot && (!el || pendingCellSnapshot.el === el)) {
+    pendingCellSnapshot = null;
+  }
+}
+
+function performUndo() {
+  if (state.mode !== "editing" || undoStack.length === 0) return;
+  const entry = undoStack.pop();
+  redoStack.push({
+    label: entry.label,
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  });
+  state.data.submittals = entry.submittals;
+  state.data.rfis = entry.rfis;
+  clearBulkSelection();
+  updateHistoryButtons();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Undid: ${entry.label}`);
+}
+
+function performRedo() {
+  if (state.mode !== "editing" || redoStack.length === 0) return;
+  const entry = redoStack.pop();
+  undoStack.push({
+    label: entry.label,
+    submittals: deepClone(state.data.submittals),
+    rfis: deepClone(state.data.rfis),
+  });
+  state.data.submittals = entry.submittals;
+  state.data.rfis = entry.rfis;
+  clearBulkSelection();
+  updateHistoryButtons();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Redid: ${entry.label}`);
+}
+
+function getProjectLists() {
+  if (!state.data.project.lists || typeof state.data.project.lists !== "object") {
+    state.data.project.lists = normalizeProjectLists(null);
+  }
+  return state.data.project.lists;
+}
+
+function getColumnOptions(col, currentVal = "") {
+  const lists = getProjectLists();
+  let opts;
+  if (col.key === "discipline") opts = [...lists.disciplines];
+  else if (col.key === "workStage") opts = ["", ...lists.workStages];
+  else if (col.key === "ballInCourt") opts = [...lists.ballInCourt];
+  else if (col.key === "disposition") opts = ["", ...lists.dispositions];
+  else opts = Array.isArray(col.options) ? [...col.options] : [];
+  if (currentVal && !opts.includes(currentVal)) opts.push(currentVal);
+  return opts;
+}
 
 // BroadcastChannel multi-tab lock presence guard
 let presenceChannel = null;
@@ -6143,6 +6875,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
     state.mode = "readonly";
     state.hasPendingChanges = false;
     clearBulkSelection();
+    clearHistoryStacks();
     closeConnectModal();
     startModeTimers();
     renderAll();
@@ -6172,6 +6905,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
   state.dirtySinceBackup = false;
   state.lastSavedLabel = `Saved ${formatClock()}`;
   clearBulkSelection();
+  clearHistoryStacks();
   closeConnectModal();
   startModeTimers();
   renderAll();
@@ -6245,6 +6979,8 @@ async function createNewSharedJson() {
   state.dirtySinceBackup = false;
   state.lastSavedLabel = `Saved ${formatClock()}`;
   await saveHandle(storageScope, "sharedJson", handle);
+  clearBulkSelection();
+  clearHistoryStacks();
   closeConnectModal();
   startModeTimers();
   renderAll();
@@ -6524,6 +7260,7 @@ async function restoreFromBackup() {
     parsed.meta.revision = state.data.meta.revision;
     state.data = parsed;
     clearBulkSelection();
+    clearHistoryStacks();
     renderAll();
     await enqueueSave({ isHeartbeatOnly: false });
     showToast(`Restored backup from ${file.name}.`);
@@ -6617,7 +7354,7 @@ function reviewImportedPdf({ filename, page1, page2, fileIndex, totalFiles, init
         const val = curParsed[col.key] ?? "";
         const spanCls = col.type === "textarea" ? " span-2" : "";
         if (col.type === "select") {
-          const opts = col.options.map(o =>
+          const opts = getColumnOptions(col, val).map(o =>
             `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
           ).join("");
           return `<div class="field-group${spanCls}"><label for="revField_${col.key}">${escapeHtml(col.label)}</label><select id="revField_${col.key}" class="field-select" data-rev-key="${col.key}">${opts}</select></div>`;
@@ -6747,6 +7484,13 @@ async function handlePdfFiles(fileList) {
   document.getElementById("parsingBar").classList.add("active");
   let addedSub = 0, addedRfi = 0, merged = 0, skipped = 0, failed = 0;
   let reviewRemaining = state.reviewBeforeImport;
+  let pushedPdfUndo = false;
+  const ensurePdfUndo = () => {
+    if (!pushedPdfUndo) {
+      pushUndoSnapshot(`Import PDF${files.length > 1 ? "s" : ""}`);
+      pushedPdfUndo = true;
+    }
+  };
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -6794,6 +7538,7 @@ async function handlePdfFiles(fileList) {
           skipped++;
           continue;
         } else if (choice === "merge") {
+          ensurePdfUndo();
           for (const k of Object.keys(parsed)) {
             if (k === "id" || k === "files") continue;
             if ((!existing[k] || String(existing[k]).trim() === "") && parsed[k]) {
@@ -6812,6 +7557,7 @@ async function handlePdfFiles(fileList) {
         }
       }
 
+      ensurePdfUndo();
       list.push(parsed);
       state.rawTextCache[parsed.id] = { filename: file.name, page1, page2 };
       if (target === "submittals") addedSub++;
@@ -7170,7 +7916,7 @@ function updateBulkEditBar() {
       countEl.textContent = `${cellCount} cells (${col ? col.label : distinctCols[0]})`;
 
       if (col && col.type === "select") {
-        const opts = col.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
+        const opts = getColumnOptions(col).map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
         inlineWrap.innerHTML = `
           <select id="bulkInlineVal" class="field-select" aria-label="Bulk value">${opts}</select>
           <button id="bulkInlineApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>`;
@@ -7209,7 +7955,7 @@ function applyValueToSelectedCells(rawValue) {
   if (state.mode !== "editing" || state.selectedCells.size === 0) return;
   const tab = state.activeTab;
   const list = state.data[tab];
-  const prevSnapshot = deepClone(list);
+  pushUndoSnapshot(rawValue === "" ? "Clear Selected Cells" : "Bulk Update Cells");
   let count = 0;
 
   for (const { rowId, colKey } of state.selectedCells.values()) {
@@ -7225,20 +7971,14 @@ function applyValueToSelectedCells(rawValue) {
 
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Updated ${count} cell${count === 1 ? "" : "s"}.`, {
-    undo: () => {
-      state.data[tab] = prevSnapshot;
-      renderTableOnly();
-      scheduleAutoSave();
-    },
-  });
+  showToast(`Updated ${count} cell${count === 1 ? "" : "s"}.`, { undo: performUndo });
 }
 
 function fillDownSelectedCells() {
   if (state.mode !== "editing" || state.selectedCells.size < 2) return;
   const tab = state.activeTab;
   const list = state.data[tab];
-  const prevSnapshot = deepClone(list);
+  pushUndoSnapshot("Fill Down");
 
   // Group selected cells by colKey and sort by visible rowIndex
   const byCol = new Map();
@@ -7267,13 +8007,10 @@ function fillDownSelectedCells() {
   if (updated > 0) {
     renderTableOnly();
     scheduleAutoSave();
-    showToast(`Filled down into ${updated} cell${updated === 1 ? "" : "s"}.`, {
-      undo: () => {
-        state.data[tab] = prevSnapshot;
-        renderTableOnly();
-        scheduleAutoSave();
-      },
-    });
+    showToast(`Filled down into ${updated} cell${updated === 1 ? "" : "s"}.`, { undo: performUndo });
+  } else {
+    undoStack.pop();
+    updateHistoryButtons();
   }
 }
 
@@ -7294,7 +8031,7 @@ function renderBulkModalFieldInput() {
   const wrap = document.getElementById("bulkFieldValueWrap");
   if (!col) return;
   if (col.type === "select") {
-    const opts = col.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
+    const opts = getColumnOptions(col).map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o || "— (Blank)")}</option>`).join("");
     wrap.innerHTML = `<select id="bulkModalValInput" class="field-select" style="width:100%;">${opts}</select>`;
   } else if (col.type === "textarea") {
     wrap.innerHTML = `<textarea id="bulkModalValInput" class="edit-textarea" placeholder="Enter value…"></textarea>`;
@@ -7317,7 +8054,7 @@ document.getElementById("applyBulkEditBtn").addEventListener("click", () => {
   const rawVal = document.getElementById("bulkModalValInput").value;
   const tab = state.activeTab;
   const list = state.data[tab];
-  const prevSnapshot = deepClone(list);
+  pushUndoSnapshot(`Bulk Edit ${key}`);
   let count = 0;
 
   for (const row of list) {
@@ -7333,13 +8070,7 @@ document.getElementById("applyBulkEditBtn").addEventListener("click", () => {
   closeBulkEditModal();
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Bulk updated ${count} row${count === 1 ? "" : "s"}.`, {
-    undo: () => {
-      state.data[tab] = prevSnapshot;
-      renderTableOnly();
-      scheduleAutoSave();
-    },
-  });
+  showToast(`Bulk updated ${count} row${count === 1 ? "" : "s"}.`, { undo: performUndo });
 });
 
 document.getElementById("bulkFillDownBtn").addEventListener("click", fillDownSelectedCells);
@@ -7349,19 +8080,13 @@ document.getElementById("bulkClearSelBtn").addEventListener("click", clearBulkSe
 document.getElementById("bulkDeleteRowsBtn").addEventListener("click", () => {
   if (state.mode !== "editing" || state.selectedRowIds.size === 0) return;
   const tab = state.activeTab;
-  const prevSnapshot = deepClone(state.data[tab]);
   const delCount = state.selectedRowIds.size;
+  pushUndoSnapshot(`Delete ${delCount} Row${delCount === 1 ? "" : "s"}`);
   state.data[tab] = state.data[tab].filter(r => !state.selectedRowIds.has(r.id));
   clearBulkSelection();
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Deleted ${delCount} selected row${delCount === 1 ? "" : "s"}.`, {
-    undo: () => {
-      state.data[tab] = prevSnapshot;
-      renderTableOnly();
-      scheduleAutoSave();
-    },
-  });
+  showToast(`Deleted ${delCount} selected row${delCount === 1 ? "" : "s"}.`, { undo: performUndo });
 });
 
 // =======================================================================
@@ -7608,6 +8333,7 @@ function renderTableOnly() {
 
   document.getElementById("addRowBtn").disabled = !canEdit;
   document.getElementById("importPdfBtn").disabled = !canEdit;
+  document.getElementById("openCsvImportBtn").disabled = !canEdit;
   document.getElementById("projectNameInput").disabled = !canEdit;
   document.getElementById("projectNumberInput").disabled = !canEdit;
 
@@ -7646,11 +8372,13 @@ function renderTableOnly() {
           rfiBase: paths.rfisRoot,
           subfoldersExpanded: state.subfoldersExpanded,
           cardColorMode: state.data.project.cardColorMode || "header",
+          projectLists: getProjectLists(),
           rawTextCache: state.rawTextCache,
         })
       : emptyHtml;
     autoSizeAllTextareas();
     updateBulkEditBar();
+    updateHistoryButtons();
     return;
   }
 
@@ -7658,6 +8386,7 @@ function renderTableOnly() {
   if (!rows.length) {
     container.innerHTML = emptyHtml;
     updateBulkEditBar();
+    updateHistoryButtons();
     return;
   }
 
@@ -7697,7 +8426,7 @@ function renderTableOnly() {
         return `<td class="${idCls}" ${dataAttrs}><div class="cell-computed">${pill}</div></td>`;
       }
       if (col.type === "select") {
-        const opts = col.options.map(o =>
+        const opts = getColumnOptions(col, row[col.key] || "").map(o =>
           `<option value="${escapeHtml(o)}"${row[col.key] === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
         ).join("");
         return `<td class="${idCls}" ${dataAttrs}><select class="cell-select" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${opts}</select></td>`;
@@ -7776,6 +8505,7 @@ function renderTableOnly() {
 
   autoSizeAllTextareas();
   updateSelectionVisuals();
+  updateHistoryButtons();
 }
 
 function renderAll() {
@@ -7858,10 +8588,43 @@ function switchSettingsTab(tabName) {
   });
 }
 
+function updateListsUi() {
+  const lists = getProjectLists();
+  const canEdit = state.mode === "editing";
+  const keys = ["disciplines", "workStages", "ballInCourt", "dispositions"];
+  for (const k of keys) {
+    const ta = document.getElementById(`listInput_${k}`);
+    if (ta) {
+      ta.value = (lists[k] || []).join("\n");
+      ta.disabled = !canEdit;
+    }
+  }
+  const saveBtn = document.getElementById("saveListsBtn");
+  const resetBtn = document.getElementById("resetListsBtn");
+  if (saveBtn) saveBtn.disabled = !canEdit;
+  if (resetBtn) resetBtn.disabled = !canEdit;
+}
+
+function updateOfflineReadinessUi() {
+  const el = document.getElementById("offlineReadinessMeta");
+  if (!el) return;
+  const pdfOk = Boolean(window.pdfjsLib);
+  const jspdfOk = Boolean(window.jspdf && window.jspdf.jsPDF);
+  const xlsxOk = Boolean(window.ExcelJS);
+  el.textContent = [
+    `PDF Cover-Page Parser (PDF.js): ${pdfOk ? "Ready" : "Offline — requires internet or offline build"}`,
+    `Landscape PDF Export (jsPDF): ${jspdfOk ? "Ready" : "Offline — Browser Print/PDF fallback active"}`,
+    `Excel Workbook Export (ExcelJS): ${xlsxOk ? "Ready" : "Offline — requires internet or offline build"}`,
+    `CSV / Excel Paste Import & JSON Editing: Always Ready (100% Offline)`,
+  ].join("\n");
+}
+
 function openSettingsModal(initialTab = "appearance") {
   closeAllPopovers();
   switchSettingsTab(initialTab);
   applyThemeAndPalette();
+  updateListsUi();
+  updateOfflineReadinessUi();
   updateIdentityUi();
   updatePathSummary();
   updateScannerStatusUi();
@@ -8196,6 +8959,43 @@ document.getElementById("connectRfiFolderBtn").addEventListener("click", () => c
 document.getElementById("settingsRefreshLinksBtn").addEventListener("click", () => refreshLinkedFiles({ interactive: true, silent: false }));
 document.getElementById("refreshLinksBtn").addEventListener("click", () => refreshLinkedFiles({ interactive: true, silent: false }));
 
+// Settings -> Dropdown Lists
+document.getElementById("saveListsBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") {
+    showToast("Hold the edit lock to customize shared project dropdown lists.");
+    return;
+  }
+  const parseLines = id => String(document.getElementById(id).value || "")
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  state.data.project.lists = normalizeProjectLists({
+    disciplines: parseLines("listInput_disciplines"),
+    workStages: parseLines("listInput_workStages"),
+    ballInCourt: parseLines("listInput_ballInCourt"),
+    dispositions: parseLines("listInput_dispositions"),
+  });
+  updateListsUi();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast("Saved custom dropdown lists to shared project JSON.");
+});
+document.getElementById("resetListsBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") {
+    showToast("Hold the edit lock to reset shared project dropdown lists.");
+    return;
+  }
+  state.data.project.lists = normalizeProjectLists(null);
+  updateListsUi();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast("Restored default dropdown lists.");
+});
+
+// Toolbar Undo / Redo Buttons
+document.getElementById("undoBtn").addEventListener("click", performUndo);
+document.getElementById("redoBtn").addEventListener("click", performRedo);
+
 // Settings -> Backups
 const backupScheduleSelect = document.getElementById("backupScheduleSelect");
 backupScheduleSelect.value = state.backupSchedule;
@@ -8253,6 +9053,7 @@ document.getElementById("fallbackJsonInput").addEventListener("change", async e 
     state.data = normalizeLoadedJson(JSON.parse(await f.text()));
     state.fileName = f.name;
     state.mode = "preview";
+    clearHistoryStacks();
     closeConnectModal();
     renderAll();
     showToast(`Loaded ${f.name} in Preview Mode (use Edge/Chrome for live editing).`);
@@ -8286,6 +9087,20 @@ const exportModal = document.getElementById("exportModal");
 document.getElementById("exportBtn").addEventListener("click", () => {
   closeAllPopovers();
   document.getElementById("exportFilterRowWrap").style.display = hasActiveFilters() ? "flex" : "none";
+  const subHidden = getHiddenColSet("submittals").size;
+  const rfiHidden = getHiddenColSet("rfis").size;
+  const curHidden = getHiddenColSet(state.activeTab).size;
+  const noteEl = document.getElementById("exportHiddenColNote");
+  const cbEl = document.getElementById("exportVisibleColsOnly");
+  if (subHidden || rfiHidden) {
+    noteEl.textContent = curHidden
+      ? `(${curHidden} column${curHidden === 1 ? "" : "s"} hidden in current tab)`
+      : `(${subHidden + rfiHidden} hidden across tabs)`;
+    cbEl.checked = true;
+  } else {
+    noteEl.textContent = "(all columns currently visible)";
+    cbEl.checked = false;
+  }
   exportModal.classList.add("open");
 });
 const closeExport = () => exportModal.classList.remove("open");
@@ -8301,12 +9116,18 @@ document.querySelectorAll('input[name="exportFormat"]').forEach(r => {
   });
 });
 
+function buildExportColumnsGetter() {
+  const visibleOnly = Boolean(document.getElementById("exportVisibleColsOnly").checked);
+  return tab => (visibleOnly ? getDisplayColumns(tab) : getVisibleColumns(tab));
+}
+
 document.getElementById("runExportBtn").addEventListener("click", async () => {
   const format = document.querySelector('input[name="exportFormat"]:checked').value;
   const scope = document.querySelector('input[name="exportScope"]:checked').value;
   const rowScope = hasActiveFilters()
     ? document.querySelector('input[name="exportRowScope"]:checked').value
     : "all";
+  const getExportColumns = buildExportColumnsGetter();
   closeExport();
   if (format === "pdf") {
     exportPdfLandscape({
@@ -8316,6 +9137,7 @@ document.getElementById("runExportBtn").addEventListener("click", async () => {
       rowScope,
       rowStyle: state.rowStyle,
       getExportRows,
+      getExportColumns,
       showToast,
     });
   } else {
@@ -8325,6 +9147,7 @@ document.getElementById("runExportBtn").addEventListener("click", async () => {
       scope,
       rowScope,
       getExportRows,
+      getExportColumns,
       showToast,
     });
   }
@@ -8335,6 +9158,7 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
   const rowScope = hasActiveFilters()
     ? document.querySelector('input[name="exportRowScope"]:checked').value
     : "all";
+  const getExportColumns = buildExportColumnsGetter();
   closeExport();
   exportViaBrowserPrint({
     data: state.data,
@@ -8342,7 +9166,253 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
     rowScope,
     rowStyle: state.rowStyle,
     getExportRows,
+    getExportColumns,
   });
+});
+
+// CSV / Excel Paste Onboarding Import Modal
+const csvImportModal = document.getElementById("csvImportModal");
+let csvState = { targetTab: "submittals", headers: [], rows: [], mapping: {} };
+
+function closeCsvImportModal() {
+  csvImportModal.classList.remove("open");
+}
+
+function updateCsvPreviewAndMapping(reAutoMap = false) {
+  const text = document.getElementById("csvPasteArea").value || "";
+  const parsed = parseDelimitedText(text);
+  csvState.headers = parsed.headers;
+  csvState.rows = parsed.rows;
+
+  const section = document.getElementById("csvMappingSection");
+  const grid = document.getElementById("csvMappingGrid");
+  const countBadge = document.getElementById("csvPreviewCount");
+  const runBtn = document.getElementById("runCsvImportBtn");
+
+  if (!parsed.headers.length || !parsed.rows.length) {
+    section.style.display = "none";
+    grid.innerHTML = "";
+    countBadge.textContent = "0 rows ready";
+    runBtn.disabled = true;
+    return;
+  }
+
+  if (reAutoMap || Object.keys(csvState.mapping).length !== parsed.headers.length) {
+    csvState.mapping = autoMapHeaders(parsed.headers, csvState.targetTab);
+  }
+
+  const targetCols = getVisibleColumns(csvState.targetTab).filter(c => c.type !== "computed");
+  grid.innerHTML = parsed.headers.map((h, idx) => {
+    const sample = parsed.rows.find(r => r[idx])?.[idx] || "";
+    const selectedKey = csvState.mapping[idx] || "";
+    const opts = [
+      `<option value="">— Skip Column —</option>`,
+      ...targetCols.map(c =>
+        `<option value="${escapeHtml(c.key)}"${selectedKey === c.key ? " selected" : ""}>${escapeHtml(c.label)}</option>`
+      ),
+    ].join("");
+    return `
+      <div class="csv-map-item">
+        <div class="csv-map-src" title="${escapeHtml(h)}${sample ? ` (e.g., ${escapeHtml(sample)})` : ""}">
+          ${escapeHtml(h)}${sample ? ` <span style="font-weight:400;color:var(--ink-muted);">· ${escapeHtml(sample.slice(0, 26))}</span>` : ""}
+        </div>
+        <select class="field-select" style="height:28px;font-size:12px;" data-csv-col-idx="${idx}">${opts}</select>
+      </div>`;
+  }).join("");
+
+  const previewRows = buildRowsFromDelimited(parsed.rows, csvState.mapping, csvState.targetTab);
+  section.style.display = "block";
+  const delimLabel = parsed.delimiter === "\t" ? "TSV / Excel" : "CSV";
+  countBadge.textContent = `${previewRows.length} row${previewRows.length === 1 ? "" : "s"} ready (${delimLabel})`;
+  runBtn.disabled = previewRows.length === 0;
+}
+
+function openCsvImportModal() {
+  closeAllPopovers();
+  if (state.mode !== "editing") {
+    showToast("Connect and acquire the edit lock before importing CSV or Excel rows.");
+    return;
+  }
+  csvState = { targetTab: state.activeTab, headers: [], rows: [], mapping: {} };
+  document.querySelectorAll("#csvTargetGroup .seg-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.csvTarget === csvState.targetTab);
+  });
+  document.getElementById("csvPasteArea").value = "";
+  document.getElementById("csvSkipDupsCheck").checked = true;
+  updateCsvPreviewAndMapping(true);
+  csvImportModal.classList.add("open");
+  setTimeout(() => document.getElementById("csvPasteArea").focus(), 40);
+}
+
+document.getElementById("openCsvImportBtn").addEventListener("click", openCsvImportModal);
+document.getElementById("closeCsvImportBtn").addEventListener("click", closeCsvImportModal);
+document.getElementById("cancelCsvImportBtn").addEventListener("click", closeCsvImportModal);
+document.querySelectorAll("#csvTargetGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    csvState.targetTab = btn.dataset.csvTarget === "rfis" ? "rfis" : "submittals";
+    document.querySelectorAll("#csvTargetGroup .seg-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.csvTarget === csvState.targetTab);
+    });
+    updateCsvPreviewAndMapping(true);
+  });
+});
+document.getElementById("csvUploadFileBtn").addEventListener("click", () => {
+  document.getElementById("csvFileInput").click();
+});
+document.getElementById("csvFileInput").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    document.getElementById("csvPasteArea").value = await f.text();
+    updateCsvPreviewAndMapping(true);
+  } catch (_) {
+    showToast("Could not read selected CSV/TSV file.");
+  }
+  e.target.value = "";
+});
+document.getElementById("csvPasteArea").addEventListener("input", () => updateCsvPreviewAndMapping(true));
+document.getElementById("csvMappingGrid").addEventListener("change", e => {
+  const sel = e.target.closest("select[data-csv-col-idx]");
+  if (!sel) return;
+  csvState.mapping[sel.dataset.csvColIdx] = sel.value;
+  const previewRows = buildRowsFromDelimited(csvState.rows, csvState.mapping, csvState.targetTab);
+  document.getElementById("csvPreviewCount").textContent = `${previewRows.length} row${previewRows.length === 1 ? "" : "s"} ready`;
+  document.getElementById("runCsvImportBtn").disabled = previewRows.length === 0;
+});
+document.getElementById("runCsvImportBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") return;
+  const built = buildRowsFromDelimited(csvState.rows, csvState.mapping, csvState.targetTab);
+  if (!built.length) return;
+  const target = csvState.targetTab;
+  const skipDups = document.getElementById("csvSkipDupsCheck").checked;
+  const idKey = target === "submittals" ? "submittalNo" : "rfiNo";
+  const existingIds = new Set(
+    (state.data[target] || []).map(r => String(r[idKey] || "").trim().toLowerCase()).filter(Boolean)
+  );
+
+  const toAdd = [];
+  let skipped = 0;
+  for (const row of built) {
+    const numNorm = String(row[idKey] || "").trim().toLowerCase();
+    if (skipDups && numNorm && existingIds.has(numNorm)) {
+      skipped += 1;
+      continue;
+    }
+    if (numNorm) existingIds.add(numNorm);
+    toAdd.push(row);
+  }
+
+  if (!toAdd.length) {
+    showToast(`All ${skipped} row${skipped === 1 ? "" : "s"} already exist in the log.`);
+    return;
+  }
+
+  pushUndoSnapshot(`Import ${toAdd.length} ${target === "submittals" ? "Submittal" : "RFI"} row${toAdd.length === 1 ? "" : "s"}`);
+  state.data[target].push(...toAdd);
+  state.activeTab = target;
+  closeCsvImportModal();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(
+    `Imported ${toAdd.length} ${target === "submittals" ? "submittal" : "RFI"}${toAdd.length === 1 ? "" : "s"}${skipped ? ` (${skipped} duplicate${skipped === 1 ? "" : "s"} skipped)` : ""}.`,
+    { undo: performUndo }
+  );
+});
+
+// Turnaround & Bottleneck Metrics Modal
+const metricsModal = document.getElementById("metricsModal");
+const closeMetricsModal = () => metricsModal.classList.remove("open");
+
+function renderMetricsBars(entries, colKey) {
+  if (!entries.length) {
+    return `<div style="font-size:12.5px;color:var(--ink-muted);padding:8px 0;">No open items — all clear!</div>`;
+  }
+  const maxCount = Math.max(...entries.map(e => e.count), 1);
+  return entries.map(e => {
+    const nonOverdue = Math.max(0, e.count - e.overdue);
+    const overPct = Math.round((e.overdue / maxCount) * 100);
+    const okPct = Math.round((nonOverdue / maxCount) * 100);
+    const valAttr = e.label === "(Unassigned)" ? "" : e.label;
+    return `
+      <button type="button" class="metrics-bar-btn" data-metric-col="${escapeHtml(colKey)}" data-metric-val="${escapeHtml(valAttr)}" data-tooltip="Click to filter open items for ${escapeHtml(e.label)}">
+        <div class="metrics-bar-head">
+          <span>${escapeHtml(e.label)}</span>
+          <span class="metrics-bar-counts">${e.count} open${e.overdue ? ` · <strong style="color:var(--st-overdue-ink);">${e.overdue} overdue</strong>` : ""}</span>
+        </div>
+        <div class="metrics-bar-track">
+          ${e.overdue ? `<div class="metrics-bar-overdue" style="width:${overPct}%"></div>` : ""}
+          ${nonOverdue ? `<div class="metrics-bar-fill" style="width:${okPct}%"></div>` : ""}
+        </div>
+      </button>`;
+  }).join("");
+}
+
+function openMetricsModal() {
+  closeAllPopovers();
+  const isSub = state.activeTab === "submittals";
+  const rows = state.data[state.activeTab] || [];
+  const a = computeLogAnalytics(rows);
+  document.getElementById("metricsModalSub").textContent =
+    `${isSub ? "Submittals" : "RFIs"} · ${a.kpis.total} total (${a.openTotal} open, ${a.kpis.complete} complete)`;
+
+  const fmtDays = v => (v === null ? "—" : `${v}d`);
+  const fmtPct = v => (v === null ? "—" : `${v}%`);
+
+  document.getElementById("metricsModalBody").innerHTML = `
+    <div class="metrics-kpi-grid">
+      <div class="metrics-kpi-card">
+        <span class="fact-label">Avg Total Turnaround</span>
+        <span class="metrics-kpi-val">${fmtDays(a.avgTotalTurnaround)}</span>
+        <span class="metrics-kpi-sub">${a.totalTurnaroundCount ? `From ${a.totalTurnaroundCount} returned item${a.totalTurnaroundCount === 1 ? "" : "s"}` : "Needs Rec'd &amp; Returned dates"}</span>
+      </div>
+      <div class="metrics-kpi-card">
+        <span class="fact-label">Avg Consultant Review</span>
+        <span class="metrics-kpi-val">${fmtDays(a.avgConsultantTurnaround)}</span>
+        <span class="metrics-kpi-sub">${a.consultantCount ? `From ${a.consultantCount} consultant cycle${a.consultantCount === 1 ? "" : "s"}` : "Needs Fwd &amp; Rec'd Consultant dates"}</span>
+      </div>
+      <div class="metrics-kpi-card">
+        <span class="fact-label">On-Time Return Rate</span>
+        <span class="metrics-kpi-val">${fmtPct(a.onTimeRate)}</span>
+        <span class="metrics-kpi-sub">${a.onTimeEligible ? `${a.onTimeCount} of ${a.onTimeEligible} returned by Due Date` : "Needs Due &amp; Returned dates"}</span>
+      </div>
+      <div class="metrics-kpi-card">
+        <span class="fact-label">Open / Overdue</span>
+        <span class="metrics-kpi-val">${a.openTotal} <span style="font-size:14px;color:${a.kpis.overdue ? "var(--st-overdue-ink)" : "var(--ink-muted)"};">/ ${a.kpis.overdue} late</span></span>
+        <span class="metrics-kpi-sub">${a.kpis.soon} due within 3 days</span>
+      </div>
+    </div>
+
+    <div class="metrics-section-grid">
+      <div class="metrics-panel">
+        <div class="fact-label">Open Items by Ball in Court (Click to Filter)</div>
+        ${renderMetricsBars(a.openByBallInCourt, "ballInCourt")}
+      </div>
+      <div class="metrics-panel">
+        <div class="fact-label">Open Items by Discipline (Click to Filter)</div>
+        ${renderMetricsBars(a.openByDiscipline, "discipline")}
+      </div>
+    </div>`;
+
+  metricsModal.classList.add("open");
+}
+
+document.getElementById("metricsBtn").addEventListener("click", openMetricsModal);
+document.getElementById("closeMetricsBtn").addEventListener("click", closeMetricsModal);
+document.getElementById("doneMetricsBtn").addEventListener("click", closeMetricsModal);
+document.getElementById("metricsModalBody").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-metric-col]");
+  if (!btn) return;
+  const col = btn.dataset.metricCol;
+  const val = btn.dataset.metricVal;
+  closeMetricsModal();
+  state.activeStatuses = new Set(["overdue", "soon", "progress", "open"]);
+  persistActiveStatuses();
+  state.search = "";
+  document.getElementById("searchInput").value = "";
+  state.columnFilters = { [col]: new Set([val]) };
+  clearBulkSelection();
+  renderTableOnly();
+  showToast(`Filtered open items: ${val || "(Blank)"}.`);
 });
 
 // Positive Multi-Select Status Strip Filtering + Open Only Preset (Persisted)
@@ -8409,6 +9479,7 @@ document.getElementById("clearFiltersBtn").addEventListener("click", () => {
 document.getElementById("addRowBtn").addEventListener("click", () => {
   if (state.mode !== "editing") return;
   const isSub = state.activeTab === "submittals";
+  pushUndoSnapshot(isSub ? "Add Submittal" : "Add RFI");
   const newRow = isSub ? {
     id: genRowId("sub"), submittalNo: "", specSection: "", rev: "000", description: "",
     discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
@@ -8666,8 +9737,13 @@ tableContainer.addEventListener("keydown", e => {
 
 tableContainer.addEventListener("focusin", e => {
   const el = e.target;
-  if (el && el.matches && el.matches("input.date-input") && !el.disabled) {
+  if (!el || !el.matches) return;
+  if (el.matches("input.date-input") && !el.disabled) {
     el.placeholder = "MM/DD/YYYY";
+  }
+  if (state.mode === "editing" && el.dataset && el.dataset.id && el.dataset.key && !el.disabled) {
+    const col = getVisibleColumns(state.activeTab).find(c => c.key === el.dataset.key);
+    capturePendingCellSnapshot(el, `Edit ${col ? col.label : el.dataset.key}`);
   }
 });
 
@@ -8676,6 +9752,7 @@ tableContainer.addEventListener("focusout", e => {
   if (el && el.matches && el.matches("input.date-input")) {
     el.placeholder = "--";
   }
+  clearPendingCellSnapshot(el);
 });
 
 tableContainer.addEventListener("input", e => {
@@ -8684,6 +9761,7 @@ tableContainer.addEventListener("input", e => {
   if (!el.dataset.id || !el.dataset.key) return;
   const row = state.data[state.activeTab].find(r => r.id === el.dataset.id);
   if (!row) return;
+  commitPendingCellSnapshot(el, `Edit ${el.dataset.key}`);
   row[el.dataset.key] = el.value;
   if (!supportsFieldSizing && el.tagName === "TEXTAREA") {
     const minH = state.density === "compact" ? 34 : 40;
@@ -8700,6 +9778,8 @@ tableContainer.addEventListener("change", e => {
   const row = state.data[state.activeTab].find(r => r.id === el.dataset.id);
   if (!row) return;
   const key = el.dataset.key;
+  const col = getVisibleColumns(state.activeTab).find(c => c.key === key);
+  commitPendingCellSnapshot(el, `Edit ${col ? col.label : key}`);
   if (DATE_KEYS.includes(key)) {
     row[key] = normalizeDate(el.value);
     if (el.value !== row[key]) el.value = row[key];
@@ -8708,6 +9788,9 @@ tableContainer.addEventListener("change", e => {
   }
   if (key === "returnedToCm" && row[key].trim() !== "" && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";
+  }
+  if (el.tagName === "SELECT") {
+    capturePendingCellSnapshot(el, `Edit ${col ? col.label : key}`);
   }
 
   if (hasActiveFilters() || state.sort.key) renderTableOnly();
@@ -8738,40 +9821,32 @@ function handleRowAction(action, id) {
   if (action === "edit") {
     openEditItemModal(id);
   } else if (action === "resubmit" && state.activeTab === "submittals") {
-    const prevSnapshot = deepClone(list);
     const sourceRow = list[idx];
     const oldRev = sourceRow.rev || "prior";
+    pushUndoSnapshot(`Resubmit ${sourceRow.submittalNo || "Submittal"}`);
     const newRow = createResubmissionRow(sourceRow, list, { closeSuperseded: true });
     list.splice(idx + 1, 0, newRow);
     renderTableOnly();
     scheduleAutoSave();
     showToast(`Created ${newRow.submittalNo || `Rev ${newRow.rev}`} (marked Rev ${oldRev} closed/superseded).`, {
-      undo: () => {
-        state.data.submittals = prevSnapshot;
-        renderTableOnly();
-        scheduleAutoSave();
-      },
+      undo: performUndo,
     });
   } else if (action === "duplicate") {
+    pushUndoSnapshot(`Duplicate ${list[idx].submittalNo || list[idx].rfiNo || "Item"}`);
     const copy = deepClone(list[idx]);
     copy.id = genRowId(state.activeTab === "submittals" ? "sub" : "rfi");
     list.splice(idx + 1, 0, copy);
     renderTableOnly();
     scheduleAutoSave();
-    showToast("Duplicated item.");
+    showToast("Duplicated item.", { undo: performUndo });
   } else if (action === "delete") {
-    const removed = list.splice(idx, 1)[0];
-    const savedTab = state.activeTab;
+    const targetName = list[idx].submittalNo || list[idx].rfiNo || "item";
+    pushUndoSnapshot(`Delete ${targetName}`);
+    list.splice(idx, 1);
     state.selectedRowIds.delete(id);
     renderTableOnly();
     scheduleAutoSave();
-    showToast(`Deleted ${removed.submittalNo || removed.rfiNo || "item"}.`, {
-      undo: () => {
-        state.data[savedTab].splice(Math.min(idx, state.data[savedTab].length), 0, removed);
-        renderTableOnly();
-        scheduleAutoSave();
-      },
-    });
+    showToast(`Deleted ${targetName}.`, { undo: performUndo });
   }
 }
 
@@ -8821,8 +9896,16 @@ cardsContainerEl.addEventListener("click", e => {
 
 cardsContainerEl.addEventListener("focusin", e => {
   const el = e.target;
-  if (el && el.matches && el.matches("input.date-input") && !el.disabled) {
+  if (!el || !el.matches) return;
+  if (el.matches("input.date-input") && !el.disabled) {
     el.placeholder = "MM/DD/YYYY";
+  }
+  if (state.mode === "editing" && !el.disabled) {
+    if (el.dataset && el.dataset.cardRemarksId) {
+      capturePendingCellSnapshot(el, "Edit Remarks");
+    } else if (el.dataset && el.dataset.cardField) {
+      capturePendingCellSnapshot(el, `Edit ${el.dataset.cardField}`);
+    }
   }
 });
 
@@ -8831,6 +9914,7 @@ cardsContainerEl.addEventListener("focusout", e => {
   if (el && el.matches && el.matches("input.date-input")) {
     el.placeholder = "--";
   }
+  clearPendingCellSnapshot(el);
 });
 
 cardsContainerEl.addEventListener("keydown", e => {
@@ -8857,6 +9941,7 @@ cardsContainerEl.addEventListener("change", e => {
   const row = (state.data[state.activeTab] || []).find(r => r.id === el.dataset.id);
   if (!row) return;
   const field = el.dataset.cardField;
+  commitPendingCellSnapshot(el, `Edit ${field}`);
   if (DATE_KEYS.includes(field)) {
     row[field] = normalizeDate(el.value);
     if (el.value !== row[field]) el.value = row[field];
@@ -8866,6 +9951,7 @@ cardsContainerEl.addEventListener("change", e => {
   if (field === "returnedToCm" && row[field].trim() !== "" && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";
   }
+  clearPendingCellSnapshot(el);
   renderTableOnly();
   scheduleAutoSave();
 });
@@ -8876,6 +9962,7 @@ cardsContainerEl.addEventListener("input", e => {
   if (!ta) return;
   const row = (state.data[state.activeTab] || []).find(r => r.id === ta.dataset.cardRemarksId);
   if (!row) return;
+  commitPendingCellSnapshot(ta, "Edit Remarks");
   row.remarks = ta.value;
   if (!supportsFieldSizing) {
     ta.style.height = "auto";
@@ -8901,7 +9988,7 @@ function openEditItemModal(id) {
     const val = row[col.key] ?? "";
     const spanCls = col.type === "textarea" ? " span-2" : "";
     if (col.type === "select") {
-      const opts = col.options.map(o =>
+      const opts = getColumnOptions(col, val).map(o =>
         `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
       ).join("");
       return `
@@ -8950,6 +10037,7 @@ function saveEditItemModal() {
     return;
   }
 
+  pushUndoSnapshot(`Edit ${row.submittalNo || row.rfiNo || "Item"}`);
   document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
     const key = el.dataset.editKey;
     if (DATE_KEYS.includes(key)) {
@@ -8970,7 +10058,7 @@ function saveEditItemModal() {
   closeEditItemModal();
   renderTableOnly();
   scheduleAutoSave();
-  showToast(`Saved changes to ${row.submittalNo || row.rfiNo || "item"}.`);
+  showToast(`Saved changes to ${row.submittalNo || row.rfiNo || "item"}.`, { undo: performUndo });
 }
 
 document.getElementById("closeEditItemBtn").addEventListener("click", closeEditItemModal);
@@ -9046,12 +10134,28 @@ document.addEventListener("keydown", e => {
     closeDrawer();
     closeAllPopovers();
     closeExport();
+    closeCsvImportModal();
+    closeMetricsModal();
     closeSettingsModal();
     closeEditItemModal();
     closeBulkEditModal();
     if (state.selectedCells.size > 0 || state.selectedRowIds.size > 0) clearBulkSelection();
     if (state.mode !== "disconnected") closeConnectModal();
     return;
+  }
+
+  if (state.mode === "editing" && !isTyping && (e.ctrlKey || e.metaKey) && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === "z" && !e.shiftKey) {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+    if (k === "y" || (k === "z" && e.shiftKey)) {
+      e.preventDefault();
+      performRedo();
+      return;
+    }
   }
 
   if (

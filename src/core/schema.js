@@ -1,10 +1,7 @@
 import {
-  DISCIPLINES,
-  WORK_STAGES,
-  BALL_IN_COURT,
-  DISPOSITIONS,
   COLOR_SCHEMES,
   DEFAULT_PROJECT_PATHS,
+  DEFAULT_PROJECT_LISTS,
   genRowId,
 } from "./config.js";
 import { normalizeProjectPalette } from "./palette.js";
@@ -12,6 +9,29 @@ import { normalizeProjectPalette } from "./palette.js";
 // =======================================================================
 // 3. JSON Schema Normalization
 // =======================================================================
+function cleanListArray(raw, fallback) {
+  if (!Array.isArray(raw)) return [...fallback];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    const val = String(item ?? "").trim();
+    if (!val || seen.has(val.toLowerCase())) continue;
+    seen.add(val.toLowerCase());
+    out.push(val);
+  }
+  return out.length ? out : [...fallback];
+}
+
+export function normalizeProjectLists(rawLists) {
+  const src = rawLists && typeof rawLists === "object" ? rawLists : {};
+  return {
+    disciplines: cleanListArray(src.disciplines, DEFAULT_PROJECT_LISTS.disciplines),
+    workStages: cleanListArray(src.workStages, DEFAULT_PROJECT_LISTS.workStages),
+    ballInCourt: cleanListArray(src.ballInCourt, DEFAULT_PROJECT_LISTS.ballInCourt),
+    dispositions: cleanListArray(src.dispositions, DEFAULT_PROJECT_LISTS.dispositions),
+  };
+}
+
 export function normalizeFileEntry(f) {
   if (!f || typeof f !== "object") return { path: "", name: "", folder: "", stage: "", stageCls: "stage-received", order: 0 };
   const filePath = String(f.path ?? f.name ?? "");
@@ -33,15 +53,15 @@ export function normalizeSubmittalRow(r) {
     specSection: String(r.specSection ?? ""),
     rev: String(r.rev ?? ""),
     description: String(r.description ?? ""),
-    discipline: DISCIPLINES.includes(r.discipline) ? r.discipline : "Architectural",
-    workStage: WORK_STAGES.includes(r.workStage) ? r.workStage : "",
-    ballInCourt: BALL_IN_COURT.includes(r.ballInCourt) ? r.ballInCourt : "Architect",
+    discipline: String(r.discipline ?? "").trim() || "Architectural",
+    workStage: String(r.workStage ?? "").trim(),
+    ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
     receivedFromCm: String(r.receivedFromCm ?? ""),
     dueDate: String(r.dueDate ?? ""),
     fwdConsultant: String(r.fwdConsultant ?? ""),
     recdConsultant: String(r.recdConsultant ?? ""),
     returnedToCm: String(r.returnedToCm ?? ""),
-    disposition: DISPOSITIONS.includes(r.disposition) ? r.disposition : "",
+    disposition: String(r.disposition ?? "").trim(),
     remarks: String(r.remarks ?? ""),
     files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
   };
@@ -52,9 +72,9 @@ export function normalizeRfiRow(r) {
     id: r.id || genRowId("rfi"),
     rfiNo: String(r.rfiNo ?? ""),
     subject: String(r.subject ?? ""),
-    discipline: DISCIPLINES.includes(r.discipline) ? r.discipline : "Architectural",
-    workStage: WORK_STAGES.includes(r.workStage) ? r.workStage : "",
-    ballInCourt: BALL_IN_COURT.includes(r.ballInCourt) ? r.ballInCourt : "Architect",
+    discipline: String(r.discipline ?? "").trim() || "Architectural",
+    workStage: String(r.workStage ?? "").trim(),
+    ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
     receivedFromCm: String(r.receivedFromCm ?? ""),
     dueDate: String(r.dueDate ?? ""),
     fwdConsultant: String(r.fwdConsultant ?? ""),
@@ -95,6 +115,7 @@ export function normalizeLoadedJson(raw) {
       cardColorMode: rawCardMode === "full" ? "full" : "header",
       parserProfile: validProfiles.includes(rawProfile) ? rawProfile : "auto",
       customParserRules,
+      lists: normalizeProjectLists(d.project && d.project.lists),
       palette: normalizeProjectPalette(rawPalette, rawPalette ? "" : rawScheme),
       paths: {
         submittalsRoot: typeof rawPaths.submittalsRoot === "string" && rawPaths.submittalsRoot.trim()

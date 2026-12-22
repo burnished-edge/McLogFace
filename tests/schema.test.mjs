@@ -89,3 +89,35 @@ test("normalizeLoadedJson preserves shared project paths, cardColorMode, and gra
   assert.equal(fallback.project.paths.submittalsRoot, "./Submittals/");
   assert.equal(fallback.project.paths.rfisRoot, "./RFIs/");
 });
+
+test("normalizeLoadedJson persists custom project.lists and preserves custom row dropdown values", () => {
+  const out = normalizeLoadedJson({
+    project: {
+      name: "Lab Renovation",
+      lists: {
+        disciplines: ["Architectural", "Acoustical", "Lab Equipment", "Acoustical"],
+        workStages: ["Not Started", "Owner Review"],
+        ballInCourt: ["Architect", "Lab Consultant", "Closed"],
+        dispositions: ["Pending", "Approved with Comments"],
+      },
+    },
+    submittals: [
+      {
+        id: "sub-custom",
+        submittalNo: "115300-001-000",
+        discipline: "Lab Equipment",
+        workStage: "Owner Review",
+        ballInCourt: "Lab Consultant",
+        disposition: "Approved with Comments",
+      },
+    ],
+  });
+
+  assert.deepEqual(out.project.lists.disciplines, ["Architectural", "Acoustical", "Lab Equipment"]);
+  assert.deepEqual(out.project.lists.ballInCourt, ["Architect", "Lab Consultant", "Closed"]);
+  assert.equal(out.submittals[0].discipline, "Lab Equipment");
+  assert.equal(out.submittals[0].workStage, "Owner Review");
+  assert.equal(out.submittals[0].ballInCourt, "Lab Consultant");
+  assert.equal(out.submittals[0].disposition, "Approved with Comments");
+});
+

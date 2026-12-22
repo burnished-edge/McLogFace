@@ -1,11 +1,12 @@
 {
   "name": "mclogface",
-  "version": "4.0.0",
-  "description": "Standalone browser-based Submittal & RFI Log with shared JSON locking, PDF cover-page import, and styled PDF/Excel export.",
+  "version": "4.1.0",
+  "description": "Standalone browser-based Submittal & RFI Log with shared JSON locking, PDF/CSV import, turnaround analytics, and styled PDF/Excel export.",
   "type": "module",
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:offline": "node scripts/build-offline.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "npm run build && npm test"
   }

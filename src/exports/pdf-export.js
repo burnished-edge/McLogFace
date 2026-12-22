@@ -3,8 +3,28 @@ import { computeDaysLeft, formatDaysLeft, computeRowStatus, computeKpis, isDateP
 import { resolvePaletteForTheme, hexToRgb } from "../core/palette.js";
 
 // =======================================================================
-// 7. PDF Export (Matches Custom Project Palette, Hierarchy & Row Shading)
+// 7. PDF Export (Matches Custom Palette, Visible Columns & Row Shading)
 // =======================================================================
+const PDF_COL_META = {
+  submittalNo:    { label: "Submittal #",  weight: 0.84, align: "left",   bold: true },
+  rfiNo:          { label: "RFI #",        weight: 0.58, align: "left",   bold: true },
+  specSection:    { label: "Spec",         weight: 0.54, align: "left" },
+  rev:            { label: "Rev",          weight: 0.32, align: "center" },
+  description:    { label: "Description",  weight: 1.66, align: "left" },
+  subject:        { label: "Subject / Description", weight: 2.28, align: "left" },
+  discipline:     { label: "Discipline",   weight: 0.64, align: "left" },
+  workStage:      { label: "Work Stage",   weight: 0.68, align: "left" },
+  ballInCourt:    { label: "Ball in Court",weight: 0.56, align: "left" },
+  receivedFromCm: { label: "Rec'd CM",     weight: 0.60, align: "left" },
+  dueDate:        { label: "Due Date",     weight: 0.60, align: "left" },
+  daysLeft:       { label: "Days Left",    weight: 0.50, align: "center", bold: true },
+  fwdConsultant:  { label: "Fwd Cons.",    weight: 0.58, align: "left" },
+  recdConsultant: { label: "Rec'd Cons.",  weight: 0.58, align: "left" },
+  returnedToCm:   { label: "Ret. to CM",   weight: 0.58, align: "left" },
+  disposition:    { label: "Disposition",  weight: 0.72, align: "left" },
+  remarks:        { label: "Remarks",      weight: 1.15, align: "left" },
+};
+
 function getPdfStatusStyle(pal, status) {
   switch (status) {
     case "complete": return { bg: hexToRgb(pal.statusCompleteBg), ink: hexToRgb(pal.statusCompleteInk), hexBg: pal.statusCompleteBg, hexInk: pal.statusCompleteInk };
@@ -15,10 +35,10 @@ function getPdfStatusStyle(pal, status) {
   }
 }
 
-export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clean", getExportRows, showToast }) {
+export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clean", getExportRows, getExportColumns, showToast }) {
   if (!window.jspdf || !window.jspdf.jsPDF) {
     showToast("PDF export library is offline — opening browser Print to PDF instead.");
-    exportViaBrowserPrint({ data, activeTab, scope, rowScope, rowStyle, getExportRows });
+    exportViaBrowserPrint({ data, scope, rowScope, rowStyle, getExportRows, getExportColumns });
     return;
   }
 
@@ -46,6 +66,9 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
 
     const isSub = tab === "submittals";
     const rows = getExportRows(tab, rowScope);
+    const cols = typeof getExportColumns === "function"
+      ? getExportColumns(tab)
+      : (isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS);
     const kpis = computeKpis(rows);
 
     // Strong Title Banner matching UI header hierarchy
@@ -86,59 +109,32 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
       doc.text(String(k.value), x + chipW - 0.09, 0.99, { align: "right" });
     });
 
-    const head = isSub
-      ? [["Submittal #", "Spec", "Rev", "Description", "Discipline", "Work Stage", "Ball in Court", "Rec'd CM", "Due Date", "Days Left", "Fwd Cons.", "Rec'd Cons.", "Ret. to CM", "Disposition", "Remarks"]]
-      : [["RFI #", "Subject / Description", "Discipline", "Work Stage", "Ball in Court", "Rec'd CM", "Due Date", "Days Left", "Fwd Cons.", "Rec'd Cons.", "Ret. to CM", "Remarks"]];
+    // Proportionally distribute 10.30in across the active exported columns
+    const head = [cols.map(c => (PDF_COL_META[c.key] ? PDF_COL_META[c.key].label : c.label))];
+    const totalWeight = cols.reduce((acc, c) => acc + (PDF_COL_META[c.key]?.weight || 0.7), 0) || 1;
+    const colStyles = {};
+    cols.forEach((c, i) => {
+      const meta = PDF_COL_META[c.key] || { weight: 0.7, align: "left", bold: false };
+      colStyles[i] = {
+        cellWidth: +(10.30 * (meta.weight / totalWeight)).toFixed(3),
+        halign: meta.align || "left",
+        ...(meta.bold ? { fontStyle: "bold" } : {}),
+      };
+    });
 
-    const colStyles = isSub ? {
-      0:  { cellWidth: 0.84, halign: "left",   fontStyle: "bold" },
-      1:  { cellWidth: 0.54, halign: "left" },
-      2:  { cellWidth: 0.32, halign: "center" },
-      3:  { cellWidth: 1.66, halign: "left" },
-      4:  { cellWidth: 0.62, halign: "left" },
-      5:  { cellWidth: 0.66, halign: "left" },
-      6:  { cellWidth: 0.54, halign: "left" },
-      7:  { cellWidth: 0.60, halign: "left" },
-      8:  { cellWidth: 0.60, halign: "left" },
-      9:  { cellWidth: 0.48, halign: "center", fontStyle: "bold" },
-      10: { cellWidth: 0.58, halign: "left" },
-      11: { cellWidth: 0.58, halign: "left" },
-      12: { cellWidth: 0.58, halign: "left" },
-      13: { cellWidth: 0.72, halign: "left" },
-      14: { cellWidth: 0.98, halign: "left" },
-    } : {
-      0:  { cellWidth: 0.58, halign: "left",   fontStyle: "bold" },
-      1:  { cellWidth: 2.28, halign: "left" },
-      2:  { cellWidth: 0.68, halign: "left" },
-      3:  { cellWidth: 0.74, halign: "left" },
-      4:  { cellWidth: 0.62, halign: "left" },
-      5:  { cellWidth: 0.66, halign: "left" },
-      6:  { cellWidth: 0.64, halign: "left" },
-      7:  { cellWidth: 0.54, halign: "center", fontStyle: "bold" },
-      8:  { cellWidth: 0.66, halign: "left" },
-      9:  { cellWidth: 0.66, halign: "left" },
-      10: { cellWidth: 0.66, halign: "left" },
-      11: { cellWidth: 1.58, halign: "left" },
-    };
-
-    const daysColIdx = isSub ? 9 : 7;
+    const daysColIdx = cols.findIndex(c => c.key === "daysLeft");
     const rowStatuses = rows.map(r => computeRowStatus(r));
     const cleanDate = v => (isDatePlaceholder(v) ? "--" : (v || ""));
     const body = rows.length ? rows.map(r => {
       const dStr = formatDaysLeft(computeDaysLeft(r));
-      if (isSub) {
-        return [
-          r.submittalNo, r.specSection, r.rev, r.description, r.discipline,
-          r.workStage, r.ballInCourt, cleanDate(r.receivedFromCm), cleanDate(r.dueDate), dStr,
-          cleanDate(r.fwdConsultant), cleanDate(r.recdConsultant), cleanDate(r.returnedToCm), r.disposition, r.remarks,
-        ];
-      }
-      return [
-        r.rfiNo, r.subject, r.discipline, r.workStage, r.ballInCourt,
-        cleanDate(r.receivedFromCm), cleanDate(r.dueDate), dStr, cleanDate(r.fwdConsultant), cleanDate(r.recdConsultant),
-        cleanDate(r.returnedToCm), r.remarks,
-      ];
+      return cols.map(c => {
+        if (c.type === "computed") return dStr;
+        if (c.type === "date") return cleanDate(r[c.key]);
+        return r[c.key] || "";
+      });
     }) : [[{ content: `No ${isSub ? "submittals" : "RFIs"} recorded.`, colSpan: head[0].length, styles: { halign: "center", textColor: textMutedRgb } }]];
+
+    const baseFont = cols.length <= 10 ? 7.6 : (isSub ? 6.7 : 7.3);
 
     doc.autoTable({
       startY: 1.18,
@@ -149,7 +145,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
       theme: "grid",
       styles: {
         font: "helvetica",
-        fontSize: isSub ? 6.7 : 7.3,
+        fontSize: baseFont,
         cellPadding: { top: 0.048, right: 0.045, bottom: 0.048, left: 0.045 },
         lineColor: borderRgb,
         lineWidth: 0.006,
@@ -162,7 +158,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
         textColor: tableHeadTextRgb,
         fontStyle: "bold",
         halign: "left",
-        fontSize: isSub ? 6.6 : 7.1,
+        fontSize: Math.max(6.5, baseFont - 0.15),
       },
       columnStyles: colStyles,
       didParseCell: cellData => {
@@ -173,14 +169,15 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
             cellData.cell.styles.fillColor = c.bg;
             cellData.cell.styles.textColor = c.ink;
           } else {
-            // Clean View: crisp white/zebra rows + high-contrast status fill on Days Left & Item #
-            // Closed (complete) rows use muted body ink so open & urgent items stand out
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
             cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
             if (cellData.column.index === daysColIdx || cellData.column.index === 0) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
             }
+          }
+          if (st === "overdue") {
+            cellData.cell.styles.fontStyle = "bold";
           }
         }
       },
@@ -210,7 +207,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
   showToast(`Exported PDF: ${outName}`);
 }
 
-export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getExportRows }) {
+export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getExportRows, getExportColumns }) {
   const pal = resolvePaletteForTheme(data.project.palette, "light");
   const root = document.getElementById("printRoot");
   const todayStr = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
@@ -224,7 +221,9 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
     const isSub = tab === "submittals";
     const rows = getExportRows(tab, rowScope);
     const kpis = computeKpis(rows);
-    const cols = isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS;
+    const cols = typeof getExportColumns === "function"
+      ? getExportColumns(tab)
+      : (isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS);
     const ths = cols.map(c =>
       `<th style="background:${pal.tableHeaderBg};color:${pal.tableHeaderText};border:0.5pt solid ${pal.borderColor};">${escapeHtml(c.label)}</th>`
     ).join("");
@@ -243,7 +242,7 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
         const highlight = rowStyle !== "classic" && (idx === 0 || col.type === "computed");
         const cellBg = highlight ? c.hexBg : rowBg;
         const cellFg = highlight ? c.hexInk : rowFg;
-        const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed") ? " b" : ""}`;
+        const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};">${escapeHtml(val)}</td>`;
       }).join("");
       return `<tr${st === "complete" ? ' style="opacity:0.7;"' : ""}>${tds}</tr>`;

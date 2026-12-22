@@ -8,12 +8,22 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_PATH = path.resolve(__dirname, "../dist/Submittal_RFI_Log_Template.html");
 
-test("dist/Submittal_RFI_Log_Template.html exists and passes v4.0.0 integrity checks", () => {
+test("dist/Submittal_RFI_Log_Template.html exists and passes v4.1.0 integrity checks", () => {
   assert.ok(fs.existsSync(DIST_PATH), "Built HTML artifact must exist");
   const html = fs.readFileSync(DIST_PATH, "utf8");
 
   assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved template placeholders allowed");
   assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary or sample project terms allowed in built HTML");
+
+  // v4.1.0 onboarding, analytics, history, custom lists & visible-column export elements
+  assert.ok(html.includes('id="csvImportModal"') && html.includes('id="openCsvImportBtn"'), "CSV/Excel paste import modal must exist");
+  assert.ok(html.includes('id="metricsModal"') && html.includes('id="metricsBtn"'), "Turnaround & Bottleneck Metrics modal must exist");
+  assert.ok(html.includes('id="undoBtn"') && html.includes('id="redoBtn"'), "Global Undo/Redo buttons must exist");
+  assert.ok(html.includes('id="settingsPane_lists"') && html.includes('id="saveListsBtn"'), "Settings Dropdown Lists tab must exist");
+  assert.ok(html.includes('id="exportVisibleColsOnly"'), "Visible-columns-only export checkbox must exist");
+  assert.ok(html.includes('id="offlineReadinessMeta"'), "Offline library readiness indicator must exist");
+  assert.ok(html.includes("parseDelimitedText"), "CSV/TSV parser must be bundled");
+  assert.ok(html.includes("computeLogAnalytics"), "Turnaround analytics engine must be bundled");
 
   // v4.0.0 workflow & UI/UX elements
   assert.ok(html.includes('id="pdfReviewModal"'), "Interactive PDF Review & Field Mapping modal must exist");

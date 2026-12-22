@@ -113,16 +113,17 @@
               <input id="pdfReviewToggle" type="checkbox" checked />
               <span class="cf-item-label" style="font-weight:600;">Review extracted fields before adding</span>
             </label>
-            <div class="popover-meta">Tip: Drag &amp; drop PDF files anywhere onto this window to import immediately.</div>
+            <div class="popover-meta">Tip: Drag &amp; drop PDF files anywhere onto this window, or import an existing Excel/CSV log.</div>
             <div class="popover-actions">
               <button id="browsePdfBtn" type="button" class="btn btn-primary btn-sm">Choose PDF Files…</button>
+              <button id="openCsvImportBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Upload a .csv file or paste rows directly from Excel / Procore">Import CSV / Excel…</button>
             </div>
           </div>
         </div>
 
         <button id="exportBtn" type="button" class="btn btn-header btn-sm" data-tooltip="Export styled landscape PDF or Excel workbook matching your custom palette">Export</button>
 
-        <button id="settingsBtn" type="button" class="btn btn-header btn-sm" aria-label="Open Settings" data-tooltip="Customize every color, Card mode, User, Folder Links &amp; Backups">
+        <button id="settingsBtn" type="button" class="btn btn-header btn-sm" aria-label="Open Settings" data-tooltip="Customize colors, Dropdown Lists, Card mode, User, Folder Links &amp; Backups">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -203,6 +204,14 @@
           </div>
 
           <div class="filter-bar">
+            <div class="history-btns" role="group" aria-label="Undo and Redo">
+              <button id="undoBtn" type="button" class="icon-btn" disabled aria-label="Undo" data-tooltip="Undo (Ctrl+Z)">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+              </button>
+              <button id="redoBtn" type="button" class="icon-btn" disabled aria-label="Redo" data-tooltip="Redo (Ctrl+Y)">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+              </button>
+            </div>
             <div id="viewModeToggle" class="seg-group" role="radiogroup" aria-label="Log View Mode" data-tooltip="Switch between editable spreadsheet table and Data Cards">
               <button type="button" class="seg-btn active" data-view="table">Table</button>
               <button type="button" class="seg-btn" data-view="cards">Cards</button>
@@ -226,6 +235,7 @@
                 <div id="cardsFilterButtons" class="popover-actions"></div>
               </div>
             </div>
+            <button id="metricsBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="View average turnaround days, on-time rate, and bottlenecks by Ball in Court &amp; Discipline">Metrics</button>
             <button id="clearFiltersBtn" type="button" class="btn btn-warn btn-sm" style="display:none;" data-tooltip="Clear all active column, status, and search filters">Clear Filters</button>
           </div>
         </div>
@@ -320,9 +330,10 @@
       </div>
       <div class="settings-tabs" role="tablist">
         <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" role="tab" aria-selected="true">Appearance &amp; Colors</button>
+        <button type="button" class="settings-tab-btn" data-settings-tab="lists" role="tab" aria-selected="false">Dropdown Lists</button>
         <button type="button" class="settings-tab-btn" data-settings-tab="user" role="tab" aria-selected="false">User &amp; File</button>
         <button type="button" class="settings-tab-btn" data-settings-tab="folders" role="tab" aria-selected="false">Folder Links</button>
-        <button type="button" class="settings-tab-btn" data-settings-tab="backups" role="tab" aria-selected="false">Backups</button>
+        <button type="button" class="settings-tab-btn" data-settings-tab="backups" role="tab" aria-selected="false">Backups &amp; Offline</button>
       </div>
       <div class="modal-body">
         <!-- Tab 1: Appearance & Granular Color Palette -->
@@ -375,7 +386,41 @@
           </div>
         </div>
 
-        <!-- Tab 2: User & Shared File -->
+        <!-- Tab 2: Customizable Project Dropdown Lists -->
+        <div id="settingsPane_lists" class="settings-pane">
+          <div class="settings-row">
+            <div class="settings-row-info" style="flex-basis:100%;">
+              <div class="settings-row-title">Customizable Project Dropdown Lists <span class="scope-badge" data-tooltip="Saved in DO_NOT_DELETE_Log_Data.json so every teammate and Excel export uses the same lists">Shared JSON</span></div>
+              <div class="settings-row-desc">Enter one option per line (for example, add Landscape, Acoustics, AV/IT, or specific consultant names). Existing values on rows are always preserved.</div>
+
+              <div class="edit-grid" style="margin-top:12px;">
+                <div class="field-group">
+                  <label for="listInput_disciplines">Disciplines</label>
+                  <textarea id="listInput_disciplines" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+                <div class="field-group">
+                  <label for="listInput_ballInCourt">Ball in Court</label>
+                  <textarea id="listInput_ballInCourt" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+                <div class="field-group">
+                  <label for="listInput_workStages">Work Stages</label>
+                  <textarea id="listInput_workStages" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+                <div class="field-group">
+                  <label for="listInput_dispositions">Submittal Dispositions</label>
+                  <textarea id="listInput_dispositions" class="edit-textarea list-textarea" rows="6"></textarea>
+                </div>
+              </div>
+
+              <div class="popover-actions" style="margin-top:12px;">
+                <button id="saveListsBtn" type="button" class="btn btn-primary btn-sm">Save Dropdown Lists</button>
+                <button id="resetListsBtn" type="button" class="btn btn-subtle btn-sm">Reset to Defaults</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: User & Shared File -->
         <div id="settingsPane_user" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
@@ -400,7 +445,7 @@
           </div>
         </div>
 
-        <!-- Tab 3: Folder Links & Scanner -->
+        <!-- Tab 4: Folder Links & Scanner -->
         <div id="settingsPane_folders" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
@@ -441,7 +486,7 @@
           </div>
         </div>
 
-        <!-- Tab 4: Automatic Backups -->
+        <!-- Tab 5: Automatic Backups & Offline Readiness -->
         <div id="settingsPane_backups" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
@@ -476,6 +521,14 @@
                 <button id="snapshotNowBtn" type="button" class="btn btn-primary btn-sm" disabled>Snapshot Now</button>
                 <button id="restoreBackupBtn" type="button" class="btn btn-ghost btn-sm" disabled>Restore Backup…</button>
               </div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info" style="flex-basis:100%;">
+              <div class="settings-row-title">Offline &amp; Library Readiness</div>
+              <div class="settings-row-desc">Core editing, shared JSON locking, CSV/Excel paste import, and browser Print-to-PDF work 100% offline. For air-gapped PDF parsing &amp; .xlsx export, run <code>npm run build:offline</code> to bundle libraries directly into the HTML.</div>
+              <div id="offlineReadinessMeta" class="popover-meta" style="margin-top:8px;">Checking library availability…</div>
             </div>
           </div>
         </div>
@@ -589,6 +642,14 @@
           </div>
         </div>
 
+        <div class="field-group">
+          <label>Columns to Include</label>
+          <label class="cf-item" style="padding:4px 0;">
+            <input id="exportVisibleColsOnly" type="checkbox" />
+            <span class="cf-item-label" style="font-weight:600;">Use currently visible columns only <span id="exportHiddenColNote" style="font-weight:500;color:var(--ink-muted);"></span></span>
+          </label>
+        </div>
+
         <div class="note-box" id="exportHintBox">
           Exports <strong>8.5" &times; 11" Landscape</strong> using your custom project colors, stronger title banner, status summary strip, and active Clean/Classic row shading.
         </div>
@@ -597,6 +658,69 @@
         <button id="offlinePrintBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Use browser Print to PDF if working offline">Print / PDF (Offline)</button>
         <button id="cancelExportBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
         <button id="runExportBtn" type="button" class="btn btn-primary btn-sm">Generate Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV / Excel Paste Onboarding Import Modal -->
+  <div id="csvImportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvImportTitle">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2 id="csvImportTitle">Import CSV or Paste from Excel</h2>
+        <button id="closeCsvImportBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="review-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:700;color:var(--ink-secondary);">Target Log:</span>
+            <div id="csvTargetGroup" class="seg-group" role="radiogroup" aria-label="CSV Import Target Log">
+              <button type="button" class="seg-btn active" data-csv-target="submittals">Submittals</button>
+              <button type="button" class="seg-btn" data-csv-target="rfis">RFIs</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="csvUploadFileBtn" type="button" class="btn btn-ghost btn-sm">Choose .csv / .tsv File…</button>
+            <input id="csvFileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" hidden />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="csvPasteArea">Paste cells copied from Excel / Procore / Google Sheets (include header row), or load a file above:</label>
+          <textarea id="csvPasteArea" class="edit-textarea mono-input" style="min-height:110px;font-size:12px;" placeholder="Submittal #, Spec Section, Rev, Description, Discipline, Due Date&#10;095100-001-000, 09 51 00, 000, Acoustic Ceiling Tile, Architectural, 05/20/2026"></textarea>
+        </div>
+
+        <div id="csvMappingSection" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <span class="fact-label" style="font-size:11.5px;">Column Mapping (Auto-Detected)</span>
+            <span id="csvPreviewCount" class="scope-badge">0 rows ready</span>
+          </div>
+          <div id="csvMappingGrid" class="csv-map-grid"></div>
+          <label class="cf-item" style="margin-top:8px;padding:2px 0;">
+            <input id="csvSkipDupsCheck" type="checkbox" checked />
+            <span class="cf-item-label" style="font-weight:600;">Skip items whose Submittal # / RFI # already exists in the log</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelCsvImportBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="runCsvImportBtn" type="button" class="btn btn-primary btn-sm" disabled>Import Rows</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Turnaround & Bottleneck Metrics Modal -->
+  <div id="metricsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="metricsModalTitle">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div>
+          <h2 id="metricsModalTitle">Turnaround &amp; Bottleneck Metrics</h2>
+          <div id="metricsModalSub" style="font-size:12px;opacity:0.85;margin-top:2px;"></div>
+        </div>
+        <button id="closeMetricsBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="metricsModalBody"></div>
+      <div class="modal-foot">
+        <button id="doneMetricsBtn" type="button" class="btn btn-primary btn-sm">Done</button>
       </div>
     </div>
   </div>
