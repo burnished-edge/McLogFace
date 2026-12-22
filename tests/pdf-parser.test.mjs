@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {
   inferDiscipline,
   detectDocType,
+  detectPlatformProfile,
+  parseFlexibleDate,
+  parseWithProfile,
   parseSubmittal,
   parseRfi,
 } from "../src/parsers/pdf-parser.js";
@@ -66,4 +69,46 @@ test("parseRfi extracts fields and flags missing response date cleanly", () => {
   const withDate = parseRfi("RFI_007_RESPONSE.pdf", page1, "Date Responded: 06/05/2026");
   assert.equal(withDate.returnedToCm, "06/05/2026");
   assert.equal(withDate.ballInCourt, "Closed");
+});
+
+test("universal multi-platform parser detects Procore/ACC/Newforma, parses named dates, and applies custom regex overrides", () => {
+  assert.equal(parseFlexibleDate("May 17, 2026"), "05/17/2026");
+  assert.equal(parseFlexibleDate("5 Jun 2026"), "06/05/2026");
+
+  const procoreCover = [
+    "Procore Submittal Cover Sheet",
+    "Submittal #: 233113-004-001",
+    "Specification Section: 23 31 13",
+    "Revision: 001",
+    "Title: Metal Ductwork Shop Drawings",
+    "Submitted Date: May 2, 2026",
+    "Due Date: May 16, 2026",
+    "Ball In Court: Architect",
+  ].join("\n");
+  assert.equal(detectPlatformProfile(procoreCover, ""), "procore");
+
+  const res = parseWithProfile("procore_export.pdf", procoreCover, "", { intakeMode: "auto", profile: "auto" });
+  assert.equal(res.target, "submittals");
+  assert.equal(res.detectedProfile, "procore");
+  assert.equal(res.parsed.submittalNo, "233113-004-001");
+  assert.equal(res.parsed.specSection, "23 31 13");
+  assert.equal(res.parsed.rev, "001");
+  assert.equal(res.parsed.description, "Metal Ductwork Shop Drawings");
+  assert.equal(res.parsed.receivedFromCm, "05/02/2026");
+  assert.equal(res.parsed.dueDate, "05/16/2026");
+  assert.equal(res.parsed.discipline, "MEP");
+
+  const customCover = "GC Form XYZ\nTracking Code: CUSTOM-88\nItem Heading: Roof Flashing Details\nTarget Return: 2026-07-04";
+  const customRes = parseWithProfile("gc_xyz.pdf", customCover, "", {
+    intakeMode: "submittal",
+    profile: "generic",
+    customRules: {
+      submittalNo: "Tracking\\s+Code:\\s*([A-Z0-9-]+)",
+      description: "Item\\s+Heading:\\s*([^\\n]+)",
+      dueDate: "Target\\s+Return:\\s*([0-9-]+)",
+    },
+  });
+  assert.equal(customRes.parsed.submittalNo, "CUSTOM-88");
+  assert.equal(customRes.parsed.description, "Roof Flashing Details");
+  assert.equal(customRes.parsed.dueDate, "07/04/2026");
 });

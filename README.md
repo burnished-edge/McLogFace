@@ -20,26 +20,25 @@ To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_
 
 ---
 
-## Key Features (`v3.3.0`)
+## Key Features (`v4.0.0`)
 
-- **Refined Visual Hierarchy, Typography & Granular 20-Color Customizer:**
-  - Clean Helvetica/Arial typography, custom inline SVG favicon, bold title header banner with labeled `Proj. No.` field, upper-right Light/Dark toggle right next to `+ Add`, and top-anchored Settings modal that never jumps when switching tabs.
-  - **20 Customizable Colors** (Brand & Headers, Surfaces & Text, and all 5 Status Fill/Text pairs) saved in `DO_NOT_DELETE_Log_Data.json` (`project.palette`) with a **Primary Accent → Auto-Generate Complementary Palette** workflow plus per-color picker popouts and `#HEX` inputs.
-- **Halftoned Closed Items, Bold Overdue Rows & Positive Multi-Select Status Toggles:**
-  - Overdue rows render bold in Table View while completed (closed) items are subtly halftoned and desaturated (snapping to full clarity on hover/focus). In Full Card Color mode, all card text matches the corresponding status ink color.
-  - Quiet `--` date cells expand to `MM/DD/YYYY` only while focused; `13px` Days Left pills match adjacent cells.
-  - Status toggles (`All`, `Overdue`, `Due Soon`, `In Progress`, `Open`, `Complete`) act as both the live legend and positive multi-select filter controls.
-- **Excel-Style Column Header Checkbox Filters & Bulk Editing:**
-  - Every table column header includes a filter funnel popover with quick sort, value search, `(Select All)`, `(Blanks)`, and per-value counts (accessible from Cards view too via `Filter Columns…`).
-  - Select multiple cells via **click-and-drag**, **`Shift+Click`** range selection, or **`Ctrl/Cmd+Click`** toggles, or select whole rows via the sticky checkbox gutter. Floating Bulk Edit Bar supports inline single-column edits, **`Ctrl+D` Fill Down**, **`Delete` Clear Cells**, **`Ctrl+C` TSV Copy**, multi-row **Bulk Edit Fields**, and **Bulk Delete** — all with **1-click Undo**.
-- **Integrated Data Cards with Inline Editable Remarks & Smart Folder Scanner:**
-  - Edit item **Remarks** directly inside any Data Card without opening a modal.
-  - Shared Windows/UNC folder paths (`project.paths`) live in the shared JSON. `Connect Project Root…` searches up to 3 levels deep for `Submittals`/`RFIs` folders (or scans the chosen folder directly for both if flat/combined), alongside separate folder pickers and automatic + manual `Refresh Links`.
-- **Frictionless Startup & Shared JSON Locking:**
-  - Returning users skip the full Connect modal (silent auto-reconnect when permission is granted, or a slim one-click/`Enter` reconnect bar after browser restart).
-  - 15s heartbeat / 60s stale timeout, `pagehide`/`beforeunload` best-effort unlock, same-user reclaim with `BroadcastChannel` multi-tab guard, revision conflict guard, and serialized unlock queue.
-- **Palette-Synced PDF & Excel Exports:**
-  - Landscape PDF, offline Print, and styled `.xlsx` exports dynamically adopt your project's custom colors, title hierarchy, status strip borders, muted closed items, and active Clean/Classic row shading.
+- **Universal Multi-Platform PDF Import & Interactive Review Modal:**
+  - Built-in parser profiles for **Auto-Detect**, **Procore**, **Autodesk Build / ACC**, **Newforma**, and **Generic Transmittals** (including named-month dates like `May 17, 2026`).
+  - Optional side-by-side **Review & Field Mapping Modal** displays extracted fields alongside raw Page 1/2 PDF text, with per-project **Custom Regex Overrides** saved in `DO_NOT_DELETE_Log_Data.json`.
+- **Excel-Speed Table UX, Quick Dates & Column Customization:**
+  - Press **`t`** in any date cell for today's date (or type **`+14`** / **`-2`** for relative offsets), and navigate vertically across rows with **`Enter` / `Shift+Enter` / `ArrowUp` / `ArrowDown`**.
+  - Drag column header edges to resize widths (double-click to reset) and toggle column visibility via the **`Columns`** popover (saved per-device in `localStorage`).
+  - Excel-style column header checkbox filters plus **click-and-drag / `Shift+Click` / `Ctrl+Click`** bulk cell selection (`Ctrl+D` Fill Down, `Delete` Clear, `Ctrl+C` TSV Copy, Bulk Edit Fields, Bulk Delete — all with 1-click Undo).
+- **Submittal Revision Chains & 1-Click Resubmit Workflow:**
+  - Click **Resubmit** on any Submittal (Table or Cards) to auto-increment `Rev` (`000` → `001`), update the submittal number, stamp today's received date, and close the superseded revision (with 1-click Undo).
+  - Multi-revision submittals display a clickable **`N revs`** chain badge in Cards View and revision chain tooltips in Table View.
+- **Meeting-Ready Data Cards with Inline Quick Controls & Smart Folder Scanner:**
+  - Edit **Work Stage**, **Ball in Court**, **Returned to CM**, **Disposition**, and **Remarks** directly on Data Cards without opening a modal.
+  - Shared Windows/UNC folder paths (`project.paths`) live in the shared JSON with 3-level deep `Connect Project Root…` auto-discovery and automatic + manual `Refresh Links`.
+- **Saved Status Filters, Granular 20-Color Customizer & Shared JSON Locking:**
+  - Positive multi-select status toggles + 1-click **`Open Only`** preset persist across sessions in `localStorage`.
+  - Bold overdue rows, subtly halftoned completed items, custom inline SVG favicon, Light/Dark header toggle, top-anchored Settings modal, and 20 customizable project colors mirrored in **Landscape PDF** and **Excel (`.xlsx`)** exports.
+  - Frictionless returning-user reconnect + 15s heartbeat / 60s stale timeout / `BroadcastChannel` multi-tab guard / revision conflict detection.
 
 ---
 

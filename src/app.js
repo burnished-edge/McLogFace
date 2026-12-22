@@ -8,11 +8,29 @@ const storageScope = `${APP_CONFIG.instanceId}::${location.pathname || "local"}`
 const hasFsApi = typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
 const supportsFieldSizing = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
 
+function safeJsonLocalGet(key, fallback) {
+  try {
+    const raw = safeLocalGet(key, "");
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function loadSavedActiveStatuses() {
+  const saved = safeJsonLocalGet("log_active_statuses", null);
+  if (Array.isArray(saved)) {
+    const valid = saved.filter(k => ALL_STATUS_KEYS.includes(k));
+    return new Set(valid);
+  }
+  return new Set(ALL_STATUS_KEYS);
+}
+
 const state = {
   data: normalizeLoadedJson(deepClone(SEED_DATA)),
   activeTab: "submittals", // "submittals" | "rfis"
   intakeMode: "auto",      // "auto" | "submittal" | "rfi"
-  activeStatuses: new Set(ALL_STATUS_KEYS), // Positive multi-select status filter
+  activeStatuses: loadSavedActiveStatuses(), // Persisted positive multi-select status filter
   search: "",
   columnFilters: {},       // { [colKey]: Set<string> }
   sort: { key: null, dir: 1 },
@@ -22,6 +40,9 @@ const state = {
   rowStyle: safeLocalGet("log_row_style", "clean") === "classic" ? "classic" : "clean",
   density: safeLocalGet("log_table_density", "comfortable") === "compact" ? "compact" : "comfortable",
   viewMode: safeLocalGet("log_view_mode", "table") === "cards" ? "cards" : "table",
+  reviewBeforeImport: safeLocalGet("log_pdf_review_before_import", "1") !== "0",
+  hiddenCols: safeJsonLocalGet("log_hidden_cols_v1", { submittals: [], rfis: [] }),
+  colWidths: safeJsonLocalGet("log_col_widths_v1", { submittals: {}, rfis: {} }),
   subfoldersExpanded: false,
   editingCardId: null,
 
@@ -1088,6 +1109,150 @@ function askDuplicateChoice(itemLabel, filename) {
   });
 }
 
+function reviewImportedPdf({ filename, page1, page2, fileIndex, totalFiles, initialTarget, initialProfile, initialParsed }) {
+  return new Promise(resolve => {
+    const modal = document.getElementById("pdfReviewModal");
+    const fieldsWrap = document.getElementById("pdfReviewFields");
+    const rulesGrid = document.getElementById("pdfCustomRulesGrid");
+    const rawPre = document.getElementById("pdfReviewRawText");
+    const profileSel = document.getElementById("pdfReviewProfileSelect");
+    const platformBadge = document.getElementById("pdfReviewPlatformBadge");
+    const acceptAllBtn = document.getElementById("pdfReviewAcceptAllBtn");
+
+    let curTarget = initialTarget;
+    let curProfile = state.data.project.parserProfile || "auto";
+    let curDetected = initialProfile;
+    let curParsed = deepClone(initialParsed);
+
+    document.getElementById("pdfReviewTitle").textContent =
+      totalFiles > 1 ? `Review Imported PDF (${fileIndex + 1} of ${totalFiles})` : "Review Imported PDF";
+    document.getElementById("pdfReviewSub").textContent = filename;
+    rawPre.textContent = `--- PAGE 1 ---\n${page1 || "(No text)"}\n\n--- PAGE 2 ---\n${page2 || "(No text)"}`;
+    profileSel.value = curProfile;
+    acceptAllBtn.style.display = totalFiles - fileIndex > 1 ? "inline-flex" : "none";
+
+    const profileLabels = { procore: "Detected: Procore", acc: "Detected: Autodesk Build", newforma: "Detected: Newforma", generic: "Detected: Generic" };
+
+    const renderReviewFields = () => {
+      document.querySelectorAll("#pdfReviewTypeGroup .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.reviewType === curTarget);
+      });
+      platformBadge.textContent = profileLabels[curDetected] || "Universal";
+      const cols = getVisibleColumns(curTarget).filter(c => c.type !== "computed");
+      fieldsWrap.innerHTML = cols.map(col => {
+        const val = curParsed[col.key] ?? "";
+        const spanCls = col.type === "textarea" ? " span-2" : "";
+        if (col.type === "select") {
+          const opts = col.options.map(o =>
+            `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
+          ).join("");
+          return `<div class="field-group${spanCls}"><label for="revField_${col.key}">${escapeHtml(col.label)}</label><select id="revField_${col.key}" class="field-select" data-rev-key="${col.key}">${opts}</select></div>`;
+        }
+        if (col.type === "textarea") {
+          return `<div class="field-group${spanCls}"><label for="revField_${col.key}">${escapeHtml(col.label)}</label><textarea id="revField_${col.key}" class="edit-textarea" data-rev-key="${col.key}">${escapeHtml(val)}</textarea></div>`;
+        }
+        const ph = col.type === "date" ? "MM/DD/YYYY" : "";
+        return `<div class="field-group${spanCls}"><label for="revField_${col.key}">${escapeHtml(col.label)}</label><input id="revField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}" type="text" value="${escapeHtml(val)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-rev-key="${col.key}" /></div>`;
+      }).join("");
+
+      const ruleKeys = curTarget === "submittals"
+        ? [["submittalNo", "Submittal # Regex"], ["specSection", "Spec Section Regex"], ["rev", "Revision Regex"], ["description", "Description Regex"], ["receivedFromCm", "Received Date Regex"], ["dueDate", "Due Date Regex"]]
+        : [["rfiNo", "RFI # Regex"], ["subject", "Subject Regex"], ["receivedFromCm", "Received Date Regex"], ["dueDate", "Due Date Regex"]];
+      const savedRules = state.data.project.customParserRules || {};
+      rulesGrid.innerHTML = ruleKeys.map(([rk, lbl]) => `
+        <div class="field-group">
+          <label for="ruleInput_${rk}">${escapeHtml(lbl)}</label>
+          <input id="ruleInput_${rk}" class="field-input mono-input" style="height:31px;font-size:12px;" type="text" value="${escapeHtml(savedRules[rk] || "")}" placeholder="Optional regex…" data-rule-key="${rk}" autocomplete="off" spellcheck="false" />
+        </div>`).join("");
+    };
+
+    const readFormIntoParsed = () => {
+      fieldsWrap.querySelectorAll("[data-rev-key]").forEach(el => {
+        const k = el.dataset.revKey;
+        curParsed[k] = DATE_KEYS.includes(k) ? normalizeDate(el.value) : el.value;
+      });
+    };
+
+    const reparseCurrent = (saveRules = false) => {
+      const rules = { ...(state.data.project.customParserRules || {}) };
+      rulesGrid.querySelectorAll("[data-rule-key]").forEach(el => {
+        const val = el.value.trim();
+        if (val) rules[el.dataset.ruleKey] = val;
+        else delete rules[el.dataset.ruleKey];
+      });
+      if (saveRules) {
+        state.data.project.customParserRules = rules;
+        state.data.project.parserProfile = curProfile;
+        const popSel = document.getElementById("parserProfileSelect");
+        if (popSel) popSel.value = curProfile;
+        scheduleAutoSave();
+      }
+      const res = parseWithProfile(filename, page1, page2, {
+        intakeMode: curTarget === "submittals" ? "submittal" : "rfi",
+        profile: curProfile,
+        customRules: rules,
+      });
+      curDetected = res.detectedProfile;
+      curParsed = res.parsed;
+      renderReviewFields();
+    };
+
+    renderReviewFields();
+    modal.classList.add("open");
+
+    const typeButtons = Array.from(document.querySelectorAll("#pdfReviewTypeGroup .seg-btn"));
+    const onTypeClick = e => {
+      const next = e.currentTarget.dataset.reviewType;
+      if (!next || next === curTarget) return;
+      curTarget = next;
+      reparseCurrent(false);
+    };
+    typeButtons.forEach(b => b.addEventListener("click", onTypeClick));
+
+    const onProfileChange = () => {
+      curProfile = profileSel.value;
+      reparseCurrent(true);
+    };
+    profileSel.addEventListener("change", onProfileChange);
+
+    const reparseBtn = document.getElementById("pdfReparseRulesBtn");
+    const clearRulesBtn = document.getElementById("pdfClearRulesBtn");
+    const onReparse = () => { reparseCurrent(true); showToast("Re-parsed PDF & saved custom rules to shared JSON."); };
+    const onClearRules = () => {
+      state.data.project.customParserRules = {};
+      rulesGrid.querySelectorAll("[data-rule-key]").forEach(el => { el.value = ""; });
+      reparseCurrent(true);
+      showToast("Cleared custom regex rules.");
+    };
+    reparseBtn.addEventListener("click", onReparse);
+    clearRulesBtn.addEventListener("click", onClearRules);
+
+    const cleanupAndResolve = payload => {
+      modal.classList.remove("open");
+      typeButtons.forEach(b => b.removeEventListener("click", onTypeClick));
+      profileSel.removeEventListener("change", onProfileChange);
+      reparseBtn.removeEventListener("click", onReparse);
+      clearRulesBtn.removeEventListener("click", onClearRules);
+      document.getElementById("pdfReviewAddBtn").onclick = null;
+      document.getElementById("pdfReviewSkipBtn").onclick = null;
+      document.getElementById("closePdfReviewBtn").onclick = null;
+      acceptAllBtn.onclick = null;
+      resolve(payload);
+    };
+
+    document.getElementById("pdfReviewAddBtn").onclick = () => {
+      readFormIntoParsed();
+      cleanupAndResolve({ action: "add", target: curTarget, parsed: curParsed });
+    };
+    acceptAllBtn.onclick = () => {
+      readFormIntoParsed();
+      cleanupAndResolve({ action: "accept_all", target: curTarget, parsed: curParsed });
+    };
+    document.getElementById("pdfReviewSkipBtn").onclick = () => cleanupAndResolve({ action: "skip" });
+    document.getElementById("closePdfReviewBtn").onclick = () => cleanupAndResolve({ action: "cancel" });
+  });
+}
+
 async function handlePdfFiles(fileList) {
   if (state.mode !== "editing") {
     const lock = state.data.meta.lock;
@@ -1107,14 +1272,42 @@ async function handlePdfFiles(fileList) {
 
   document.getElementById("parsingBar").classList.add("active");
   let addedSub = 0, addedRfi = 0, merged = 0, skipped = 0, failed = 0;
+  let reviewRemaining = state.reviewBeforeImport;
 
-  for (const file of files) {
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
     try {
       const { page1, page2 } = await readFirstTwoPages(file);
-      const target = detectDocType(file.name, page1, page2, state.intakeMode);
-      const parsed = target === "submittals"
-        ? parseSubmittal(file.name, page1, page2)
-        : parseRfi(file.name, page1, page2);
+      const profile = state.data.project.parserProfile || "auto";
+      const customRules = state.data.project.customParserRules || {};
+      let { target, detectedProfile, parsed } = parseWithProfile(file.name, page1, page2, {
+        intakeMode: state.intakeMode,
+        profile,
+        customRules,
+      });
+
+      if (reviewRemaining) {
+        document.getElementById("parsingBar").classList.remove("active");
+        const rev = await reviewImportedPdf({
+          filename: file.name,
+          page1,
+          page2,
+          fileIndex: i,
+          totalFiles: files.length,
+          initialTarget: target,
+          initialProfile: detectedProfile,
+          initialParsed: parsed,
+        });
+        document.getElementById("parsingBar").classList.add("active");
+        if (rev.action === "cancel") break;
+        if (rev.action === "skip") {
+          skipped++;
+          continue;
+        }
+        if (rev.action === "accept_all") reviewRemaining = false;
+        target = rev.target;
+        parsed = rev.parsed;
+      }
 
       const idKey = target === "submittals" ? "submittalNo" : "rfiNo";
       const list = state.data[target];
@@ -1175,8 +1368,16 @@ async function handlePdfFiles(fileList) {
 }
 
 // =======================================================================
-// Filtering (Excel Column Checkboxes + Status Strip + Search) & Sorting
+// Filtering (Excel Column Checkboxes + Status Strip + Search) & Column Prefs
 // =======================================================================
+function persistActiveStatuses() {
+  safeLocalSet("log_active_statuses", JSON.stringify(Array.from(state.activeStatuses)));
+}
+
+function isOpenOnlyActive() {
+  return state.activeStatuses.size === 4 && !state.activeStatuses.has("complete");
+}
+
 function hasActiveFilters() {
   return Boolean(
     !isAllStatusesSelected(state.activeStatuses) ||
@@ -1187,6 +1388,30 @@ function hasActiveFilters() {
 
 function getVisibleColumns(tab) {
   return tab === "submittals" ? SUBMITTAL_COLUMNS : RFI_COLUMNS;
+}
+
+function getHiddenColSet(tab) {
+  const arr = (state.hiddenCols && Array.isArray(state.hiddenCols[tab])) ? state.hiddenCols[tab] : [];
+  return new Set(arr);
+}
+
+function getDisplayColumns(tab) {
+  const cols = getVisibleColumns(tab);
+  const hidden = getHiddenColSet(tab);
+  return cols.filter((c, idx) => idx === 0 || !hidden.has(c.key));
+}
+
+function getColumnWidth(tab, col) {
+  const saved = state.colWidths && state.colWidths[tab] && state.colWidths[tab][col.key];
+  return saved || col.width;
+}
+
+function saveHiddenCols() {
+  safeLocalSet("log_hidden_cols_v1", JSON.stringify(state.hiddenCols));
+}
+
+function saveColWidths() {
+  safeLocalSet("log_col_widths_v1", JSON.stringify(state.colWidths));
 }
 
 function getFilteredRows(tab) {
@@ -1384,7 +1609,7 @@ function clearBulkSelection() {
 
 function selectCellRange(from, to) {
   const rows = getFilteredRows(state.activeTab);
-  const cols = getVisibleColumns(state.activeTab);
+  const cols = getDisplayColumns(state.activeTab);
   const rMin = Math.min(from.rowIndex, to.rowIndex);
   const rMax = Math.max(from.rowIndex, to.rowIndex);
   const cMin = Math.min(from.colIndex, to.colIndex);
@@ -1686,6 +1911,8 @@ function updateKpiDisplay() {
   const allRows = state.data[state.activeTab] || [];
   const kpis = computeKpis(allRows);
   document.getElementById("kpiTotal").textContent = kpis.total;
+  const openOnlyEl = document.getElementById("kpiOpenOnly");
+  if (openOnlyEl) openOnlyEl.textContent = Math.max(0, kpis.total - kpis.complete);
   document.getElementById("kpiComplete").textContent = kpis.complete;
   document.getElementById("kpiOverdue").textContent = kpis.overdue;
   document.getElementById("kpiSoon").textContent = kpis.soon;
@@ -1847,24 +2074,50 @@ function renderBannerAndStatus() {
   }
 }
 
+function renderColumnsPopoverList() {
+  const listEl = document.getElementById("columnsCheckboxList");
+  if (!listEl) return;
+  const tab = state.activeTab;
+  const cols = getVisibleColumns(tab);
+  const hidden = getHiddenColSet(tab);
+  listEl.innerHTML = cols.map((c, idx) => `
+    <label class="cf-item">
+      <input type="checkbox" data-col-vis="${c.key}"${idx === 0 || !hidden.has(c.key) ? " checked" : ""}${idx === 0 ? " disabled" : ""} />
+      <span class="cf-item-label">${escapeHtml(c.label)}${idx === 0 ? " (Pinned)" : ""}</span>
+    </label>`).join("");
+}
+
 function renderTableOnly() {
   const isSub = state.activeTab === "submittals";
   const allRows = state.data[state.activeTab] || [];
   const rows = getFilteredRows(state.activeTab);
-  const cols = getVisibleColumns(state.activeTab);
+  const cols = getDisplayColumns(state.activeTab);
   const canEdit = state.mode === "editing";
   const isCards = state.viewMode === "cards";
   const paths = getProjectPaths();
   const activeColFilterCount = countActiveColumnFilters(state.columnFilters);
+  const hiddenCount = getHiddenColSet(state.activeTab).size;
 
   updateKpiDisplay();
 
+  const parserSel = document.getElementById("parserProfileSelect");
+  if (parserSel) {
+    parserSel.value = state.data.project.parserProfile || "auto";
+    parserSel.disabled = !canEdit;
+  }
+  const reviewToggle = document.getElementById("pdfReviewToggle");
+  if (reviewToggle) reviewToggle.checked = state.reviewBeforeImport;
+
   const allStatusesOn = isAllStatusesSelected(state.activeStatuses);
+  const openOnlyOn = isOpenOnlyActive();
   document.querySelectorAll(".status-chip").forEach(chip => {
     const k = chip.dataset.kpi;
-    const isActive = k === "total" ? allStatusesOn : state.activeStatuses.has(k);
+    let isActive = false;
+    if (k === "total") isActive = allStatusesOn;
+    else if (k === "open-only") isActive = openOnlyOn;
+    else isActive = state.activeStatuses.has(k);
     chip.classList.toggle("active", isActive);
-    chip.classList.toggle("inactive", k !== "total" && !isActive);
+    chip.classList.toggle("inactive", k !== "total" && k !== "open-only" && !isActive);
     chip.setAttribute("aria-pressed", String(isActive));
   });
 
@@ -1887,6 +2140,8 @@ function renderTableOnly() {
   document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.view === state.viewMode);
   });
+  document.getElementById("columnsMenuWrap").style.display = isCards ? "none" : "block";
+  document.getElementById("columnsMenuBtn").textContent = hiddenCount ? `Columns (${hiddenCount} hidden)` : "Columns";
   document.getElementById("cardsFilterWrap").style.display = isCards ? "block" : "none";
   document.getElementById("cardsFilterMenuBtn").textContent = activeColFilterCount ? `Filter Columns (${activeColFilterCount})` : "Filter Columns…";
   document.getElementById("cardsToolbar").style.display = isCards ? "flex" : "none";
@@ -1910,6 +2165,7 @@ function renderTableOnly() {
     cardsContainer.innerHTML = rows.length
       ? renderDataCards({
           rows,
+          allTabRows: allRows,
           activeTab: state.activeTab,
           canEdit,
           subBase: paths.submittalsRoot,
@@ -1935,8 +2191,9 @@ function renderTableOnly() {
     const arrow = state.sort.key === c.key ? `<span class="sort-arrow">${state.sort.dir === 1 ? "▲" : "▼"}</span>` : "";
     const isFiltered = state.columnFilters[c.key] instanceof Set;
     const idCls = colIdx === 0 ? " id-col" : "";
+    const w = getColumnWidth(state.activeTab, c);
     return `
-      <th style="width:${c.width}" class="${idCls}">
+      <th style="width:${escapeHtml(w)}" class="${idCls}" data-th-key="${c.key}">
         <div class="th-inner">
           <button type="button" class="th-sort-btn" data-sort="${c.key}" data-tooltip="Click to sort by ${escapeHtml(c.label)}">
             <span>${escapeHtml(c.label)}</span>${arrow}
@@ -1945,6 +2202,7 @@ function renderTableOnly() {
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
           </button>
         </div>
+        <span class="col-resize-handle" data-resize-col="${c.key}" data-tooltip="Drag to resize · Double-click to reset width"></span>
       </th>`;
   }).join("");
 
@@ -1954,6 +2212,7 @@ function renderTableOnly() {
     const daysLabel = formatDaysLeft(days);
     const hasRaw = Boolean(state.rawTextCache[row.id]);
     const isRowSel = state.selectedRowIds.has(row.id);
+    const revChain = isSub ? getRevisionChain(row, allRows) : [];
 
     const cells = cols.map((col, colIdx) => {
       const idCls = colIdx === 0 ? " id-col" : "";
@@ -1978,7 +2237,12 @@ function renderTableOnly() {
       const ph = isDateCol ? "--" : "";
       const centerCls = col.key === "rev" ? " align-center" : "";
       const dateCls = isDateCol ? " date-input" : "";
-      return `<td class="${idCls}" ${dataAttrs}><input class="cell-input${col.mono ? " mono" : ""}${centerCls}${dateCls}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" aria-label="${escapeHtml(col.label)}" autocomplete="off" spellcheck="false" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
+      const tipAttr = isDateCol
+        ? ` data-tooltip="MM/DD/YYYY · Type 't' for today or '+14' for +14 days"`
+        : (col.key === "rev" && revChain.length > 1
+            ? ` data-tooltip="${revChain.length} revisions in chain (${revChain.map(r => `Rev ${r.rev || "?"}`).join(" → ")})"`
+            : "");
+      return `<td class="${idCls}" ${dataAttrs}><input class="cell-input${col.mono ? " mono" : ""}${centerCls}${dateCls}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" aria-label="${escapeHtml(col.label)}" autocomplete="off" spellcheck="false" data-id="${row.id}" data-key="${col.key}"${tipAttr}${canEdit ? "" : " disabled"} /></td>`;
     }).join("");
 
     return `
@@ -1991,6 +2255,9 @@ function renderTableOnly() {
           <div class="row-actions">
             ${hasRaw ? `<button type="button" class="icon-btn" data-action="inspect" data-id="${row.id}" aria-label="Inspect imported PDF text" data-tooltip="Inspect PDF text">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </button>` : ""}
+            ${isSub ? `<button type="button" class="icon-btn" data-action="resubmit" data-id="${row.id}" aria-label="Create next revision"${canEdit ? "" : " disabled"} data-tooltip="Resubmit: create next Revision &amp; close this superseded rev">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             </button>` : ""}
             <button type="button" class="icon-btn" data-action="duplicate" data-id="${row.id}" aria-label="Duplicate row"${canEdit ? "" : " disabled"} data-tooltip="Duplicate row">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -2017,7 +2284,7 @@ function renderTableOnly() {
             <input type="checkbox" id="selectAllRowsCheck" class="row-check" aria-label="Select all visible rows"${canEdit ? "" : " disabled"} data-tooltip="Select or deselect all visible rows for bulk editing" />
           </th>
           ${headerCells}
-          <th style="width:92px;"><div class="th-inner" style="justify-content:center;">Actions</div></th>
+          <th style="width:${isSub ? "116px" : "92px"};"><div class="th-inner" style="justify-content:center;">Actions</div></th>
         </tr>
       </thead>
       <tbody>${bodyHtml}</tbody>
@@ -2079,6 +2346,7 @@ function closeAllPopovers() {
   document.getElementById("sessionPopover").classList.remove("open");
   document.getElementById("importPopover").classList.remove("open");
   document.getElementById("cardsFilterMenu").classList.remove("open");
+  document.getElementById("columnsPopover").classList.remove("open");
   closeColFilterPopover();
 }
 
@@ -2136,23 +2404,70 @@ function closeSettingsModal() {
 const sessionPopover = document.getElementById("sessionPopover");
 const importPopover = document.getElementById("importPopover");
 const cardsFilterMenu = document.getElementById("cardsFilterMenu");
+const columnsPopover = document.getElementById("columnsPopover");
 
 document.getElementById("lockPill").addEventListener("click", e => {
   e.stopPropagation();
   importPopover.classList.remove("open");
   cardsFilterMenu.classList.remove("open");
+  columnsPopover.classList.remove("open");
   sessionPopover.classList.toggle("open");
 });
 document.getElementById("importPdfBtn").addEventListener("click", e => {
   e.stopPropagation();
   sessionPopover.classList.remove("open");
   cardsFilterMenu.classList.remove("open");
+  columnsPopover.classList.remove("open");
   importPopover.classList.toggle("open");
+});
+document.getElementById("parserProfileSelect").addEventListener("change", e => {
+  if (state.mode !== "editing") return;
+  state.data.project.parserProfile = e.target.value;
+  scheduleAutoSave();
+  showToast(`Saved PDF parser profile: ${e.target.options[e.target.selectedIndex].text}.`);
+});
+document.getElementById("pdfReviewToggle").addEventListener("change", e => {
+  state.reviewBeforeImport = Boolean(e.target.checked);
+  safeLocalSet("log_pdf_review_before_import", state.reviewBeforeImport ? "1" : "0");
+});
+document.getElementById("columnsMenuBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  sessionPopover.classList.remove("open");
+  importPopover.classList.remove("open");
+  cardsFilterMenu.classList.remove("open");
+  renderColumnsPopoverList();
+  columnsPopover.classList.toggle("open");
+});
+document.getElementById("columnsCheckboxList").addEventListener("change", e => {
+  const cb = e.target;
+  if (!cb || !cb.dataset.colVis) return;
+  const tab = state.activeTab;
+  const hidden = getHiddenColSet(tab);
+  if (cb.checked) hidden.delete(cb.dataset.colVis);
+  else hidden.add(cb.dataset.colVis);
+  state.hiddenCols[tab] = Array.from(hidden);
+  saveHiddenCols();
+  clearBulkSelection();
+  renderTableOnly();
+});
+document.getElementById("columnsShowAllBtn").addEventListener("click", () => {
+  state.hiddenCols[state.activeTab] = [];
+  saveHiddenCols();
+  renderColumnsPopoverList();
+  renderTableOnly();
+  showToast("Showing all columns.");
+});
+document.getElementById("columnsResetWidthsBtn").addEventListener("click", () => {
+  state.colWidths[state.activeTab] = {};
+  saveColWidths();
+  renderTableOnly();
+  showToast("Reset column widths to defaults.");
 });
 document.getElementById("cardsFilterMenuBtn").addEventListener("click", e => {
   e.stopPropagation();
   sessionPopover.classList.remove("open");
   importPopover.classList.remove("open");
+  columnsPopover.classList.remove("open");
   renderCardsFilterMenu();
   cardsFilterMenu.classList.toggle("open");
 });
@@ -2171,6 +2486,9 @@ document.addEventListener("click", e => {
   }
   if (!cardsFilterMenu.contains(e.target) && !document.getElementById("cardsFilterMenuBtn").contains(e.target)) {
     cardsFilterMenu.classList.remove("open");
+  }
+  if (!columnsPopover.contains(e.target) && !document.getElementById("columnsMenuBtn").contains(e.target)) {
+    columnsPopover.classList.remove("open");
   }
   if (
     colFilterPopover.classList.contains("open") &&
@@ -2553,11 +2871,16 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
   });
 });
 
-// Positive Multi-Select Status Strip Filtering
+// Positive Multi-Select Status Strip Filtering + Open Only Preset (Persisted)
 document.querySelectorAll(".status-chip").forEach(chip => {
   chip.addEventListener("click", () => {
     const k = chip.dataset.kpi;
-    state.activeStatuses = toggleStatusSelection(state.activeStatuses, k);
+    if (k === "open-only") {
+      state.activeStatuses = new Set(["overdue", "soon", "progress", "open"]);
+    } else {
+      state.activeStatuses = toggleStatusSelection(state.activeStatuses, k);
+    }
+    persistActiveStatuses();
     renderTableOnly();
   });
 });
@@ -2600,6 +2923,7 @@ document.getElementById("searchInput").addEventListener("input", e => {
 });
 document.getElementById("clearFiltersBtn").addEventListener("click", () => {
   state.activeStatuses = new Set(ALL_STATUS_KEYS);
+  persistActiveStatuses();
   state.search = "";
   state.columnFilters = {};
   document.getElementById("searchInput").value = "";
@@ -2625,6 +2949,7 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   state.data[state.activeTab].push(newRow);
   if (hasActiveFilters()) {
     state.activeStatuses = new Set(ALL_STATUS_KEYS);
+    persistActiveStatuses();
     state.search = "";
     state.columnFilters = {};
     document.getElementById("searchInput").value = "";
@@ -2639,8 +2964,20 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   }
 });
 
-// Table Delegation: Sort, Excel Header Filter, Row Checkboxes, Drag/Shift/Ctrl Cell Selection, Inline Edits
+// Table Delegation: Sort, Excel Header Filter, Column Resize, Row Checkboxes, Drag/Shift/Ctrl Cell Selection, Keyboard Nav, Inline Edits
 const tableContainer = document.getElementById("tableContainer");
+let activeColResize = null;
+
+tableContainer.addEventListener("dblclick", e => {
+  const handle = e.target.closest(".col-resize-handle");
+  if (!handle) return;
+  const colKey = handle.dataset.resizeCol;
+  if (state.colWidths[state.activeTab]) {
+    delete state.colWidths[state.activeTab][colKey];
+    saveColWidths();
+    renderTableOnly();
+  }
+});
 
 tableContainer.addEventListener("click", e => {
   const filterBtn = e.target.closest("button[data-filter-col]");
@@ -2692,9 +3029,29 @@ tableContainer.addEventListener("click", e => {
   }
 });
 
-// Excel-Style Shift/Ctrl Click & Drag Cell Selection
+// Column Header Drag Resize + Excel-Style Shift/Ctrl Click & Drag Cell Selection
 tableContainer.addEventListener("mousedown", e => {
-  if (e.button !== 0 || state.mode !== "editing") return;
+  if (e.button !== 0) return;
+
+  const resizeHandle = e.target.closest(".col-resize-handle");
+  if (resizeHandle) {
+    e.preventDefault();
+    e.stopPropagation();
+    const th = resizeHandle.closest("th");
+    if (!th) return;
+    activeColResize = {
+      colKey: resizeHandle.dataset.resizeCol,
+      th,
+      handle: resizeHandle,
+      startX: e.clientX,
+      startW: th.getBoundingClientRect().width,
+    };
+    resizeHandle.classList.add("resizing");
+    document.body.classList.add("col-resizing");
+    return;
+  }
+
+  if (state.mode !== "editing") return;
   const td = e.target.closest("tbody td[data-col-key]");
   if (!td) return;
   const colKey = td.dataset.colKey;
@@ -2737,6 +3094,12 @@ tableContainer.addEventListener("mousedown", e => {
   }
 });
 
+window.addEventListener("mousemove", e => {
+  if (!activeColResize) return;
+  const nextW = Math.max(54, Math.round(activeColResize.startW + (e.clientX - activeColResize.startX)));
+  activeColResize.th.style.width = `${nextW}px`;
+});
+
 tableContainer.addEventListener("mouseover", e => {
   if (!state.isDraggingCells || !state.selectionAnchor) return;
   const td = e.target.closest("tbody td[data-col-key]");
@@ -2759,9 +3122,72 @@ tableContainer.addEventListener("mouseover", e => {
 });
 
 window.addEventListener("mouseup", () => {
+  if (activeColResize) {
+    const tab = state.activeTab;
+    if (!state.colWidths[tab]) state.colWidths[tab] = {};
+    state.colWidths[tab][activeColResize.colKey] = activeColResize.th.style.width;
+    saveColWidths();
+    activeColResize.handle.classList.remove("resizing");
+    document.body.classList.remove("col-resizing");
+    activeColResize = null;
+  }
   if (!state.isDraggingCells) return;
   state.isDraggingCells = false;
   tableContainer.classList.remove("selecting");
+});
+
+function focusAdjacentCell(td, rowDelta) {
+  if (!td) return;
+  const rowIndex = parseInt(td.dataset.rowIndex, 10);
+  const colKey = td.dataset.colKey;
+  if (!Number.isFinite(rowIndex) || !colKey) return;
+  const targetTd = tableContainer.querySelector(`tbody td[data-row-index="${rowIndex + rowDelta}"][data-col-key="${colKey}"]`);
+  if (!targetTd) return;
+  const focusable = targetTd.querySelector("input, select, textarea");
+  if (focusable && !focusable.disabled) {
+    focusable.focus();
+    if (focusable.select && focusable.tagName === "INPUT") focusable.select();
+  }
+}
+
+tableContainer.addEventListener("keydown", e => {
+  const el = e.target;
+  if (!el || !el.dataset || !el.dataset.key) return;
+  const td = el.closest("td[data-col-key]");
+
+  // Quick date shortcut: pressing 't' on an empty/fully selected date cell stamps today's MM/DD/YYYY
+  if (
+    state.mode === "editing" &&
+    el.matches("input.date-input") &&
+    !e.ctrlKey && !e.metaKey && !e.altKey &&
+    e.key.toLowerCase() === "t"
+  ) {
+    const allSelected = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    if (el.value.trim() === "" || allSelected) {
+      e.preventDefault();
+      el.value = formatTodayDate();
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
+  }
+
+  // Excel-style vertical navigation: Enter / Shift+Enter / ArrowUp / ArrowDown
+  if (e.key === "Enter") {
+    if (el.tagName === "TEXTAREA" && (e.shiftKey || e.altKey)) return; // Allow multiline inside remarks/description
+    e.preventDefault();
+    if (DATE_KEYS.includes(el.dataset.key)) {
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    focusAdjacentCell(td, e.shiftKey ? -1 : 1);
+  } else if (e.key === "ArrowDown" && el.tagName !== "SELECT") {
+    if (el.tagName === "TEXTAREA" && el.selectionEnd < el.value.length) return;
+    e.preventDefault();
+    focusAdjacentCell(td, 1);
+  } else if (e.key === "ArrowUp" && el.tagName !== "SELECT") {
+    if (el.tagName === "TEXTAREA" && el.selectionStart > 0) return;
+    e.preventDefault();
+    focusAdjacentCell(td, -1);
+  }
 });
 
 tableContainer.addEventListener("focusin", e => {
@@ -2837,6 +3263,21 @@ function handleRowAction(action, id) {
 
   if (action === "edit") {
     openEditItemModal(id);
+  } else if (action === "resubmit" && state.activeTab === "submittals") {
+    const prevSnapshot = deepClone(list);
+    const sourceRow = list[idx];
+    const oldRev = sourceRow.rev || "prior";
+    const newRow = createResubmissionRow(sourceRow, list, { closeSuperseded: true });
+    list.splice(idx + 1, 0, newRow);
+    renderTableOnly();
+    scheduleAutoSave();
+    showToast(`Created ${newRow.submittalNo || `Rev ${newRow.rev}`} (marked Rev ${oldRev} closed/superseded).`, {
+      undo: () => {
+        state.data.submittals = prevSnapshot;
+        renderTableOnly();
+        scheduleAutoSave();
+      },
+    });
   } else if (action === "duplicate") {
     const copy = deepClone(list[idx]);
     copy.id = genRowId(state.activeTab === "submittals" ? "sub" : "rfi");
@@ -2860,7 +3301,7 @@ function handleRowAction(action, id) {
   }
 }
 
-// Cards Actions & Copy Path
+// Cards Actions, Revision Chain Filter, Inline Quick-Status Controls & Copy Path
 function copyTextToClipboard(text, toastPrefix = "Copied path: ") {
   const done = () => showToast(`${toastPrefix}${text}`);
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2889,7 +3330,70 @@ cardsContainerEl.addEventListener("click", e => {
     copyTextToClipboard(btn.dataset.path || "");
     return;
   }
+  if (btn.dataset.action === "filter-chain") {
+    const baseKey = btn.dataset.baseKey || "";
+    if (baseKey) {
+      state.activeStatuses = new Set(ALL_STATUS_KEYS);
+      persistActiveStatuses();
+      state.search = baseKey;
+      document.getElementById("searchInput").value = baseKey;
+      renderTableOnly();
+      showToast(`Showing full revision chain for ${baseKey}.`);
+    }
+    return;
+  }
   handleRowAction(btn.dataset.action, btn.dataset.id);
+});
+
+cardsContainerEl.addEventListener("focusin", e => {
+  const el = e.target;
+  if (el && el.matches && el.matches("input.date-input") && !el.disabled) {
+    el.placeholder = "MM/DD/YYYY";
+  }
+});
+
+cardsContainerEl.addEventListener("focusout", e => {
+  const el = e.target;
+  if (el && el.matches && el.matches("input.date-input")) {
+    el.placeholder = "--";
+  }
+});
+
+cardsContainerEl.addEventListener("keydown", e => {
+  const el = e.target;
+  if (
+    state.mode === "editing" &&
+    el && el.matches && el.matches("input.card-date-input") &&
+    !e.ctrlKey && !e.metaKey && !e.altKey &&
+    e.key.toLowerCase() === "t"
+  ) {
+    const allSelected = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    if (el.value.trim() === "" || allSelected) {
+      e.preventDefault();
+      el.value = formatTodayDate();
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+});
+
+cardsContainerEl.addEventListener("change", e => {
+  if (state.mode !== "editing") return;
+  const el = e.target.closest("[data-card-field]");
+  if (!el) return;
+  const row = (state.data[state.activeTab] || []).find(r => r.id === el.dataset.id);
+  if (!row) return;
+  const field = el.dataset.cardField;
+  if (DATE_KEYS.includes(field)) {
+    row[field] = normalizeDate(el.value);
+    if (el.value !== row[field]) el.value = row[field];
+  } else {
+    row[field] = el.value;
+  }
+  if (field === "returnedToCm" && row[field].trim() !== "" && row.ballInCourt === "Architect") {
+    row.ballInCourt = "Closed";
+  }
+  renderTableOnly();
+  scheduleAutoSave();
 });
 
 cardsContainerEl.addEventListener("input", e => {
@@ -3057,6 +3561,14 @@ document.addEventListener("keydown", e => {
   const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
 
   if (e.key === "Escape") {
+    if (document.getElementById("pdfReviewModal").classList.contains("open")) {
+      document.getElementById("closePdfReviewBtn").click();
+      return;
+    }
+    if (document.getElementById("dupModal").classList.contains("open")) {
+      document.getElementById("dupSkipBtn").click();
+      return;
+    }
     closeDrawer();
     closeAllPopovers();
     closeExport();
@@ -3088,7 +3600,7 @@ document.addEventListener("keydown", e => {
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
       e.preventDefault();
       const rows = getFilteredRows(state.activeTab);
-      const cols = getVisibleColumns(state.activeTab);
+      const cols = getDisplayColumns(state.activeTab);
       const entries = Array.from(state.selectedCells.values());
       const rIndices = [...new Set(entries.map(x => x.rowIndex))].sort((a, b) => a - b);
       const cIndices = [...new Set(entries.map(x => x.colIndex))].sort((a, b) => a - b);

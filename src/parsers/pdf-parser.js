@@ -2,8 +2,52 @@ import { genRowId } from "../core/config.js";
 import { normalizeDate } from "../core/date-status.js";
 
 // =======================================================================
-// 6. PDF Text Extraction & Cover-Page Field Parsers
+// 6. Universal PDF Text Extraction & Multi-Platform Cover-Page Parsers
 // =======================================================================
+export const PARSER_PROFILES = [
+  { id: "auto",     label: "Auto-Detect (Universal)" },
+  { id: "procore",  label: "Procore" },
+  { id: "acc",      label: "Autodesk Build / ACC" },
+  { id: "newforma", label: "Newforma / Info Exchange" },
+  { id: "generic",  label: "Generic Transmittal / Cover Sheet" },
+];
+
+const MONTH_MAP = {
+  jan: "01", january: "01",
+  feb: "02", february: "02",
+  mar: "03", march: "03",
+  apr: "04", april: "04",
+  may: "05",
+  jun: "06", june: "06",
+  jul: "07", july: "07",
+  aug: "08", august: "08",
+  sep: "09", sept: "09", september: "09",
+  oct: "10", october: "10",
+  nov: "11", november: "11",
+  dec: "12", december: "12",
+};
+
+export function parseFlexibleDate(raw) {
+  if (!raw) return "";
+  const s = String(raw).trim();
+  const numeric = normalizeDate(s);
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(numeric)) return numeric;
+
+  // "May 17, 2026" or "May 17 2026"
+  let m = s.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b/);
+  if (m && MONTH_MAP[m[1].toLowerCase()]) {
+    return `${MONTH_MAP[m[1].toLowerCase()]}/${String(parseInt(m[2], 10)).padStart(2, "0")}/${m[3]}`;
+  }
+  // "17 May 2026" or "17-May-2026"
+  m = s.match(/\b(\d{1,2})[\s\-]+([A-Za-z]{3,9})\.?[\s\-]+(\d{4})\b/);
+  if (m && MONTH_MAP[m[2].toLowerCase()]) {
+    return `${MONTH_MAP[m[2].toLowerCase()]}/${String(parseInt(m[1], 10)).padStart(2, "0")}/${m[3]}`;
+  }
+  return "";
+}
+
+const FLEX_DATE_PATTERN = "([0-9]{1,2}[\\/\\-][0-9]{1,2}[\\/\\-][0-9]{2,4}|[0-9]{4}[\\/\\-][0-9]{1,2}[\\/\\-][0-9]{1,2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?\\s+[0-9]{1,2},?\\s+[0-9]{4}|[0-9]{1,2}[\\s\\-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?[\\s\\-]+[0-9]{4})";
+
 export function normalizeText(raw) {
   if (!raw) return "";
   return raw
@@ -81,6 +125,20 @@ export function inferDiscipline(text, specSection) {
   return "Architectural";
 }
 
+export function detectPlatformProfile(page1 = "", page2 = "") {
+  const combined = `${page1}\n${page2}`;
+  if (/\bprocore\b/i.test(combined) || (/Ball\s+In\s+Court/i.test(combined) && /Submittal\s+Manager|Received\s+From/i.test(combined))) {
+    return "procore";
+  }
+  if (/autodesk\s+(?:build|construction\s+cloud)|bim\s*360/i.test(combined) || (/Spec\s+section/i.test(combined) && /Submittal\s+manager|Item\s+ID/i.test(combined))) {
+    return "acc";
+  }
+  if (/newforma|info\s+exchange/i.test(combined) || /Submittal\s+Number\s*:/i.test(combined)) {
+    return "newforma";
+  }
+  return "generic";
+}
+
 export function detectDocType(filename, page1, page2, intakeMode = "auto") {
   if (intakeMode === "submittal") return "submittals";
   if (intakeMode === "rfi") return "rfis";
@@ -89,11 +147,12 @@ export function detectDocType(filename, page1, page2, intakeMode = "auto") {
   let subScore = 0;
   let rfiScore = 0;
   if (/Transmittal\s+(?:No\.?|Date)\s*:/i.test(page1)) subScore += 4;
-  if (/SUBMITTAL\s*#\s*:/i.test(combined)) subScore += 5;
-  if (/SUBMITTAL\s+NAME\s*:/i.test(combined)) subScore += 3;
+  if (/SUBMITTAL\s*(?:#|No\.?|Number|ID)\s*:/i.test(combined)) subScore += 5;
+  if (/SUBMITTAL\s+(?:NAME|TITLE)\s*:/i.test(combined)) subScore += 3;
+  if (/Spec(?:ification)?\s+Section\s*:/i.test(combined)) subScore += 2;
   if (/submittal/i.test(fname) || /^\d{6}-\d{3}-\d{3}/.test(fname)) subScore += 3;
-  if (/REQUEST\s+FOR\s+INFORMATION\s*\(RFI\)/i.test(page1)) rfiScore += 5;
-  if (/RFI\s*No\.?\s*:/i.test(page1)) rfiScore += 4;
+  if (/REQUEST\s+FOR\s+INFORMATION/i.test(page1)) rfiScore += 5;
+  if (/RFI\s*(?:#|No\.?|Number|ID)\s*:/i.test(combined)) rfiScore += 4;
   if (/^rfi[\s_-]*\d+/i.test(fname)) rfiScore += 3;
   return subScore >= rfiScore ? "submittals" : "rfis";
 }
@@ -102,57 +161,116 @@ export function cleanFilenameBase(filename) {
   return filename.replace(/\.pdf$/i, "").replace(/[\s_-]*(WORK|REVIEWED|RESPONSE)\s*$/i, "").trim();
 }
 
-export function parseRfi(filename, page1, page2) {
+export function applyCustomRegex(patternStr, text) {
+  if (!patternStr || typeof patternStr !== "string" || !text) return "";
+  try {
+    const rx = new RegExp(patternStr, "i");
+    const m = text.match(rx);
+    if (!m) return "";
+    return String(m[1] !== undefined ? m[1] : m[0]).trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+function matchFirst(text, regexList) {
+  for (const rx of regexList) {
+    const m = text.match(rx);
+    if (m && m[1] && m[1].trim()) return m[1].trim();
+  }
+  return "";
+}
+
+function formatSpecSection(raw) {
+  if (!raw) return "";
+  const digits = raw.replace(/\s+/g, "");
+  if (/^\d{6}/.test(digits)) {
+    return `${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4)}`;
+  }
+  return raw.trim();
+}
+
+export function parseRfi(filename, page1, page2, options = {}) {
+  const customRules = (options && options.customRules) || {};
+  const combined = `${page1}\n${page2 || ""}`;
   const fnameClean = cleanFilenameBase(filename);
-  let rfiNo = "";
-  const mNo = page1.match(/RFI\s*No\.?\s*:\s*([A-Z0-9\-]+)/i);
-  if (mNo) {
-    const rawNum = mNo[1].trim();
-    rfiNo = /^\d+$/.test(rawNum) ? `RFI ${rawNum.padStart(3, "0")}` : rawNum;
-  } else {
-    const fnNo = filename.match(/RFI[\s_-]*0*(\d+)/i);
-    if (fnNo) rfiNo = `RFI ${fnNo[1].padStart(3, "0")}`;
+
+  let rfiNo = applyCustomRegex(customRules.rfiNo, combined);
+  if (!rfiNo) {
+    const rawNum = matchFirst(combined, [
+      /RFI\s*(?:#|No\.?|Number|ID)\s*[:#]?\s*([A-Z0-9\-]+)/i,
+      /Request\s+for\s+Information\s*#\s*([A-Z0-9\-]+)/i,
+    ]);
+    if (rawNum) {
+      rfiNo = /^\d+$/.test(rawNum) ? `RFI ${rawNum.padStart(3, "0")}` : rawNum;
+    } else {
+      const fnNo = filename.match(/RFI[\s_-]*0*(\d+)/i);
+      if (fnNo) rfiNo = `RFI ${fnNo[1].padStart(3, "0")}`;
+    }
+  } else if (/^\d+$/.test(rfiNo)) {
+    rfiNo = `RFI ${rfiNo.padStart(3, "0")}`;
   }
 
-  const mSub = page1.match(/Date\s+Submitted\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
-  const receivedFromCm = mSub ? normalizeDate(mSub[1]) : "";
-  const mDue = page1.match(/Response\s+Required(?:\s+By)?\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
-  const dueDate = mDue ? normalizeDate(mDue[1]) : "";
+  let receivedFromCm = parseFlexibleDate(applyCustomRegex(customRules.receivedFromCm, combined));
+  if (!receivedFromCm) {
+    const rawSubDate = matchFirst(combined, [
+      new RegExp(`Date\\s+(?:Submitted|Initiated|Created|Opened)\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`Created\\s+(?:On|Date)\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`Submitted\\s+Date\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+    ]);
+    receivedFromCm = parseFlexibleDate(rawSubDate);
+  }
 
-  let subject = "";
-  const mSubj = page1.match(/Subject\s*(?:\([^)]*\))?\s*:?\s*(.*)(?:\n([^\n]+))?/i);
-  if (mSubj) {
-    const s1 = (mSubj[1] || "").trim();
-    const s2 = (mSubj[2] || "").trim();
-    if (s1 && !/^Question\s*\//i.test(s1)) subject = s1;
-    else if (s2 && !/^Question\s*\//i.test(s2)) subject = s2;
+  let dueDate = parseFlexibleDate(applyCustomRegex(customRules.dueDate, combined));
+  if (!dueDate) {
+    const rawDue = matchFirst(combined, [
+      new RegExp(`Response\\s+(?:Required|Needed)(?:\\s+By)?\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`Due\\s+Date\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+    ]);
+    dueDate = parseFlexibleDate(rawDue);
+  }
+
+  let subject = applyCustomRegex(customRules.subject, combined);
+  if (!subject) {
+    const mSubj = combined.match(/(?:Subject|Title)\s*(?:\([^)]*\))?\s*:?\s*(.*)(?:\n([^\n]+))?/i);
+    if (mSubj) {
+      const s1 = (mSubj[1] || "").trim();
+      const s2 = (mSubj[2] || "").trim();
+      if (s1 && !/^Question\s*\//i.test(s1)) subject = s1;
+      else if (s2 && !/^Question\s*\//i.test(s2)) subject = s2;
+    }
   }
   if (!subject) subject = fnameClean.replace(/^RFI[\s_-]*\d+[\s_-]*/i, "").trim();
 
   let originatedBy = "";
-  const mOrig = page1.match(/Originated\s+By\s*(?:\([^)]*\))?\s*:?\s*\n?([^\n]+)/i);
+  const mOrig = combined.match(/(?:Originated\s+By|Created\s+By|Initiated\s+By)\s*(?:\([^)]*\))?\s*:?\s*\n?([^\n]+)/i);
   if (mOrig) {
     originatedBy = mOrig[1]
       .replace(/Spec\s+Section\s*\/\s*Drawing\s+Ref\.?\s*:.*$/i, "")
       .replace(/\bCon\s+tractor\b/gi, "Contractor")
       .trim();
   }
-  const mRef = page1.match(/Drawing\s+Ref\.?\s*:\s*([^\n]+)/i);
+  const mRef = combined.match(/Drawing\s+(?:Ref\.?|Number)\s*:\s*([^\n]+)/i);
   const drawRef = mRef ? mRef[1].trim() : "";
 
-  const isUrgent = /[☒☑✔✓]\s*Urgent/i.test(page1) || /Urgent\s*[☒☑✔✓]/i.test(page1) || /treat\s+this\s+RFI\s+as\s+URGENT/i.test(page1);
-  const costImpact = /Cost\s+Impact\s+Anticipated\?\s*[☒☑✔✓]\s*Yes/i.test(page1);
-  const schedImpact = /Schedule\s+Impact\s+Anticipated\?\s*[☒☑✔✓]\s*Yes/i.test(page1);
+  const isUrgent = /[☒☑✔✓]\s*Urgent/i.test(combined) || /Urgent\s*[☒☑✔✓]/i.test(combined) || /treat\s+this\s+RFI\s+as\s+URGENT/i.test(combined) || /Priority\s*:\s*(?:High|Urgent)/i.test(combined);
+  const costImpact = /Cost\s+Impact(?:\s+Anticipated)?\??\s*[: ]*(?:[☒☑✔✓]\s*)?Yes/i.test(combined);
+  const schedImpact = /Schedule\s+Impact(?:\s+Anticipated)?\??\s*[: ]*(?:[☒☑✔✓]\s*)?Yes/i.test(combined);
   const isWork = /[\s_-]WORK\b/i.test(filename);
   const isResponse = /[\s_-]RESPONSE\b/i.test(filename);
 
   const remarkParts = [];
   let returnedToCm = "";
   if (isResponse) {
-    const mRespDate = (page2 || "").match(/Date\s+Responded[^\d\n]*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
-    if (mRespDate) {
-      returnedToCm = normalizeDate(mRespDate[1]);
-    } else {
+    const rawResp = matchFirst(page2 || page1, [
+      new RegExp(`Date\\s+Responded[^\\dA-Za-z\\n]*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`Response\\s+Date\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`Answered\\s+(?:On|Date)\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+    ]);
+    if (rawResp) {
+      returnedToCm = parseFlexibleDate(rawResp);
+    }
+    if (!returnedToCm) {
       remarkParts.push("Needs Return Date");
     }
   }
@@ -189,50 +307,90 @@ export function parseRfi(filename, page1, page2) {
   };
 }
 
-export function parseSubmittal(filename, page1, page2) {
+export function parseSubmittal(filename, page1, page2, options = {}) {
+  const customRules = (options && options.customRules) || {};
   const fnameClean = cleanFilenameBase(filename);
   const hasCmCover = /Transmittal\s+Date\s*:/i.test(page1);
-  const contractorText = hasCmCover ? (page2 || page1) : `${page1}\n${page2}`;
+  const contractorText = hasCmCover ? (page2 || page1) : `${page1}\n${page2 || ""}`;
+  const combined = `${page1}\n${page2 || ""}`;
 
-  let submittalNo = "";
-  const mSubNo = contractorText.match(/SUBMITTAL\s*#\s*:\s*([A-Z0-9\-]+)/i);
-  if (mSubNo) submittalNo = mSubNo[1].trim();
-  else {
-    const fnNo = filename.match(/^(\d{6}-\d{3}-\d{3})/);
-    if (fnNo) submittalNo = fnNo[1];
+  let submittalNo = applyCustomRegex(customRules.submittalNo, combined);
+  if (!submittalNo) {
+    submittalNo = matchFirst(contractorText, [
+      /SUBMITTAL\s*(?:#|No\.?|Number|ID)\s*[:#]?\s*([A-Z0-9\-\.]+)/i,
+      /Item\s*(?:#|ID|No\.?)\s*[:#]?\s*([A-Z0-9\-\.]+)/i,
+    ]);
+    if (!submittalNo) {
+      const fnNo = filename.match(/^(\d{6}-\d{3}-\d{3}|\d{2}[\s_-]\d{2}[\s_-]\d{2}[\s_-]\d{1,3}(?:[\s_-]\d{1,3})?)/);
+      if (fnNo) submittalNo = fnNo[1].replace(/\s+/g, "-");
+    }
   }
 
-  let specSection = "";
-  const mSpec = contractorText.match(/SPEC\s+SECTION\s*:\s*(\d{2}\s*\d{2}\s*\d{2}(?:\.\d+)?)/i);
-  if (mSpec) {
-    const digits = mSpec[1].replace(/\s+/g, "");
-    specSection = digits.length >= 6 ? `${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4)}` : mSpec[1].trim();
-  } else if (/^\d{6}/.test(submittalNo)) {
-    specSection = `${submittalNo.slice(0, 2)} ${submittalNo.slice(2, 4)} ${submittalNo.slice(4, 6)}`;
+  let specSection = formatSpecSection(applyCustomRegex(customRules.specSection, combined));
+  if (!specSection) {
+    const rawSpec = matchFirst(contractorText, [
+      /SPEC(?:IFICATION)?\s+SECTION\s*:\s*(\d{2}\s*\d{2}\s*\d{2}(?:\.\d+)?)/i,
+      /SPEC(?:IFICATION)?\s*#?\s*:\s*(\d{2}\s*\d{2}\s*\d{2}(?:\.\d+)?)/i,
+    ]);
+    if (rawSpec) {
+      specSection = formatSpecSection(rawSpec);
+    } else if (/^\d{6}/.test(submittalNo)) {
+      specSection = `${submittalNo.slice(0, 2)} ${submittalNo.slice(2, 4)} ${submittalNo.slice(4, 6)}`;
+    }
   }
 
-  let rev = "";
-  const mRevId = submittalNo.match(/-(\d{2,3})$/);
-  if (mRevId) rev = mRevId[1];
-  else {
-    const mRevTbl = page1.match(/\b\d{1,2}\/\d{1,2}\/\d{4}\s+(\d{3})\b/);
-    if (mRevTbl) rev = mRevTbl[1];
+  let rev = applyCustomRegex(customRules.rev, combined);
+  if (!rev) {
+    const explicitRev = matchFirst(contractorText, [
+      /(?:Revision|Rev\.?)\s*(?:#|No\.?)?\s*:\s*([A-Z0-9]+)/i,
+    ]);
+    if (explicitRev) {
+      rev = explicitRev;
+    } else {
+      const mRevId = submittalNo.match(/-(\d{2,3})$/);
+      if (mRevId) rev = mRevId[1];
+      else {
+        const mRevTbl = page1.match(/\b\d{1,2}\/\d{1,2}\/\d{4}\s+(\d{3})\b/);
+        if (mRevTbl) rev = mRevTbl[1];
+      }
+    }
   }
 
-  let description = "";
-  const mName = contractorText.match(/SUBMITTAL\s+NAME\s*:\s*([^\n]+)/i);
-  if (mName) description = mName[1].trim();
-  else {
-    const mRef = page1.match(/REF\s*:\s*[\d\-]+\s+([^\n]+)/i);
-    description = mRef ? mRef[1].trim() : fnameClean.replace(/^\d{6}-\d{3}-\d{3}-submittal-/i, "").trim();
+  let description = applyCustomRegex(customRules.description, combined);
+  if (!description) {
+    description = matchFirst(contractorText, [
+      /SUBMITTAL\s+(?:NAME|TITLE)\s*:\s*([^\n]+)/i,
+      /(?:Title|Subject|Description)\s*:\s*([^\n]+)/i,
+    ]);
+    if (!description) {
+      const mRef = page1.match(/REF\s*:\s*[\d\-]+\s+([^\n]+)/i);
+      description = mRef ? mRef[1].trim() : fnameClean.replace(/^\d{6}-\d{3}-\d{3}-submittal-/i, "").trim();
+    }
   }
 
-  const mTransDate = page1.match(/Transmittal\s+Date\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
-  const mGcDate = contractorText.match(/DATE\s+SUBMITTED\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
-  const receivedFromCm = mTransDate ? normalizeDate(mTransDate[1]) : (mGcDate ? normalizeDate(mGcDate[1]) : "");
+  let receivedFromCm = parseFlexibleDate(applyCustomRegex(customRules.receivedFromCm, combined));
+  let gcDateStr = "";
+  if (!receivedFromCm) {
+    const rawTransDate = matchFirst(page1, [
+      new RegExp(`Transmittal\\s+Date\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+    ]);
+    const rawGcDate = matchFirst(contractorText, [
+      new RegExp(`DATE\\s+SUBMITTED\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`(?:Submitted|Received|Created)\\s+(?:Date|On)\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+    ]);
+    gcDateStr = parseFlexibleDate(rawGcDate);
+    receivedFromCm = parseFlexibleDate(rawTransDate) || gcDateStr;
+  }
 
-  const mDue = contractorText.match(/RESPONSE\s+REQUIRED(?:\s+BY)?\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
-  const dueDate = mDue ? normalizeDate(mDue[1]) : "";
+  let dueDate = parseFlexibleDate(applyCustomRegex(customRules.dueDate, combined));
+  if (!dueDate) {
+    const rawDue = matchFirst(combined, [
+      new RegExp(`RESPONSE\\s+REQUIRED(?:\\s+BY)?\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`(?:Final\\s+)?Due\\s+Date\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+      new RegExp(`Required\\s+On\\s+Site\\s*:\\s*${FLEX_DATE_PATTERN}`, "i"),
+    ]);
+    dueDate = parseFlexibleDate(rawDue);
+  }
 
   const mTransNo = page1.match(/Transmittal\s+No\.?\s*:\s*(\d+)/i);
   const isWork = /[\s_-]WORK\b/i.test(filename);
@@ -241,8 +399,17 @@ export function parseSubmittal(filename, page1, page2) {
   const remarkParts = [];
   if (isReviewed) remarkParts.push("Needs Return Date");
   if (mTransNo) remarkParts.push(`CM Transmittal #${mTransNo[1]}`);
-  if (!hasCmCover) remarkParts.push("No CM cover sheet (used GC date)");
-  else if (mGcDate) remarkParts.push(`GC submitted ${normalizeDate(mGcDate[1])}`);
+  const platform = options.detectedProfile || detectPlatformProfile(page1, page2);
+  if (platform === "generic") {
+    if (!hasCmCover) remarkParts.push("No CM cover sheet (used GC date)");
+    else if (gcDateStr) remarkParts.push(`GC submitted ${gcDateStr}`);
+  } else if (platform === "procore") {
+    remarkParts.push("Imported from Procore PDF");
+  } else if (platform === "acc") {
+    remarkParts.push("Imported from Autodesk Build PDF");
+  } else if (platform === "newforma") {
+    remarkParts.push("Imported from Newforma PDF");
+  }
 
   return {
     id: genRowId("sub"),
@@ -271,4 +438,14 @@ export function parseSubmittal(filename, page1, page2) {
       },
     ],
   };
+}
+
+export function parseWithProfile(filename, page1, page2, { intakeMode = "auto", profile = "auto", customRules = {} } = {}) {
+  const detectedProfile = profile && profile !== "auto" ? profile : detectPlatformProfile(page1, page2);
+  const target = detectDocType(filename, page1, page2, intakeMode);
+  const opts = { detectedProfile, customRules };
+  const parsed = target === "submittals"
+    ? parseSubmittal(filename, page1, page2, opts)
+    : parseRfi(filename, page1, page2, opts);
+  return { target, detectedProfile, parsed };
 }

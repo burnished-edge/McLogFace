@@ -1,9 +1,10 @@
-import { escapeHtml } from "../core/config.js";
+import { escapeHtml, WORK_STAGES, BALL_IN_COURT, DISPOSITIONS } from "../core/config.js";
 import { computeDaysLeft, computeRowStatus, isDatePlaceholder } from "../core/date-status.js";
 import { buildHref, buildDisplayPath } from "../core/paths.js";
+import { getSubmittalBaseKey, getRevisionChain } from "../core/revisions.js";
 
 // =======================================================================
-// Data Cards View Renderer — High-Contrast Cards with Prominent Status Coding
+// Data Cards View Renderer — Inline Quick Controls, Revision Chains & Remarks
 // =======================================================================
 export function getCardStatusBadge(row, referenceDate = null) {
   const key = computeRowStatus(row, referenceDate);
@@ -39,8 +40,15 @@ function renderCardFileRow(fileObj, baseRaw) {
     </li>`;
 }
 
+function renderSelectOptions(options, currentVal) {
+  return options.map(o =>
+    `<option value="${escapeHtml(o)}"${currentVal === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
+  ).join("");
+}
+
 export function renderDataCards({
   rows,
+  allTabRows = null,
   activeTab,
   canEdit,
   subBase,
@@ -51,6 +59,7 @@ export function renderDataCards({
 }) {
   const isSub = activeTab === "submittals";
   const baseRaw = isSub ? subBase : rfiBase;
+  const fullList = Array.isArray(allTabRows) ? allTabRows : rows;
 
   const cardsHtml = rows.map(row => {
     const st = getCardStatusBadge(row);
@@ -59,6 +68,8 @@ export function renderDataCards({
     const hasAlertRemark = /ADDENDUM|URGENT|STILL NEED TO ADD|Needs Return Date/i.test(row.remarks || "");
     const files = Array.isArray(row.files) ? row.files : [];
     const hasRaw = Boolean(rawTextCache && rawTextCache[row.id]);
+    const chain = isSub ? getRevisionChain(row, fullList) : [];
+    const baseKey = isSub ? getSubmittalBaseKey(row) : "";
 
     const primaryFiles = files.filter(f => f.stageCls !== "stage-subfolder");
     const subFolderFiles = files.filter(f => f.stageCls === "stage-subfolder");
@@ -87,20 +98,61 @@ export function renderDataCards({
       }
     }
 
-    const facts = [
-      ["Discipline", row.discipline, false],
-      ["Ball in Court", row.ballInCourt, false],
-      ["Work Stage", row.workStage || (row.ballInCourt === "Closed" ? "Closed" : ""), false],
-      ["Received", row.receivedFromCm, false],
-      ["Due Date", row.dueDate, st.key === "overdue"],
-      ["Returned", row.returnedToCm, false],
-      ["Fwd Cons.", row.fwdConsultant, false],
-      ["Rec'd Cons.", row.recdConsultant, false],
-      ...(isSub ? [["Disposition", row.disposition, false]] : []),
-    ].filter(([, val]) => val && String(val).trim() !== "" && !isDatePlaceholder(val));
+    // In edit mode, Work Stage / Ball in Court / Returned / Disposition live in inline quick controls below
+    const facts = canEdit
+      ? [
+          ["Discipline", row.discipline, false],
+          ["Received", row.receivedFromCm, false],
+          ["Due Date", row.dueDate, st.key === "overdue"],
+          ["Fwd Cons.", row.fwdConsultant, false],
+          ["Rec'd Cons.", row.recdConsultant, false],
+        ].filter(([, val]) => val && String(val).trim() !== "" && !isDatePlaceholder(val))
+      : [
+          ["Discipline", row.discipline, false],
+          ["Ball in Court", row.ballInCourt, false],
+          ["Work Stage", row.workStage || (row.ballInCourt === "Closed" ? "Closed" : ""), false],
+          ["Received", row.receivedFromCm, false],
+          ["Due Date", row.dueDate, st.key === "overdue"],
+          ["Returned", row.returnedToCm, false],
+          ["Fwd Cons.", row.fwdConsultant, false],
+          ["Rec'd Cons.", row.recdConsultant, false],
+          ...(isSub ? [["Disposition", row.disposition, false]] : []),
+        ].filter(([, val]) => val && String(val).trim() !== "" && !isDatePlaceholder(val));
+
+    const retVal = isDatePlaceholder(row.returnedToCm) ? "" : (row.returnedToCm || "");
+    const quickControlsHtml = canEdit ? `
+      <div class="card-quick-grid">
+        <label class="card-quick-field">
+          <span class="fact-label">Work Stage</span>
+          <select class="card-quick-select" data-card-field="workStage" data-id="${escapeHtml(row.id)}" aria-label="Work Stage for ${escapeHtml(num)}">
+            ${renderSelectOptions(WORK_STAGES, row.workStage || "")}
+          </select>
+        </label>
+        <label class="card-quick-field">
+          <span class="fact-label">Ball in Court</span>
+          <select class="card-quick-select" data-card-field="ballInCourt" data-id="${escapeHtml(row.id)}" aria-label="Ball in Court for ${escapeHtml(num)}">
+            ${renderSelectOptions(BALL_IN_COURT, row.ballInCourt || "Architect")}
+          </select>
+        </label>
+        <label class="card-quick-field">
+          <span class="fact-label">Returned to CM</span>
+          <input class="card-date-input date-input" type="text" value="${escapeHtml(retVal)}" placeholder="--" data-card-field="returnedToCm" data-id="${escapeHtml(row.id)}" aria-label="Returned to CM for ${escapeHtml(num)}" autocomplete="off" spellcheck="false" data-tooltip="Type MM/DD/YYYY or 't' for today" />
+        </label>
+        ${isSub ? `
+        <label class="card-quick-field">
+          <span class="fact-label">Disposition</span>
+          <select class="card-quick-select" data-card-field="disposition" data-id="${escapeHtml(row.id)}" aria-label="Disposition for ${escapeHtml(num)}">
+            ${renderSelectOptions(DISPOSITIONS, row.disposition || "")}
+          </select>
+        </label>` : ""}
+      </div>` : "";
 
     const specBadge = isSub && (row.specSection || row.rev)
       ? `<span class="spec-pill">${row.specSection ? escapeHtml(row.specSection) : ""}${row.specSection && row.rev ? " · " : ""}${row.rev ? `Rev ${escapeHtml(row.rev)}` : ""}</span>`
+      : "";
+
+    const chainBadge = isSub && chain.length > 1
+      ? `<button type="button" class="rev-chain-badge" data-action="filter-chain" data-base-key="${escapeHtml(baseKey)}" data-tooltip="Filter to all ${chain.length} revisions of ${escapeHtml(baseKey)}">${chain.length} revs</button>`
       : "";
 
     return `
@@ -109,6 +161,7 @@ export function renderDataCards({
           <div class="card-id-group">
             <span class="item-number">${escapeHtml(num)}</span>
             ${specBadge}
+            ${chainBadge}
           </div>
           <span class="card-status-label">${escapeHtml(st.label)}</span>
         </div>
@@ -124,6 +177,8 @@ export function renderDataCards({
                   <span class="fact-val${isOverdue ? " overdue-date" : ""}">${escapeHtml(val)}</span>
                 </div>`).join("")}
             </div>` : ""}
+
+          ${quickControlsHtml}
 
           ${(canEdit || row.remarks) ? `
             <div class="card-remarks">
@@ -144,7 +199,10 @@ export function renderDataCards({
         </div>
 
         <div class="card-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="${escapeHtml(row.id)}"${canEdit ? "" : " disabled"} data-tooltip="Edit fields in modal">Edit</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="${escapeHtml(row.id)}"${canEdit ? "" : " disabled"} data-tooltip="Edit all fields in modal">Edit</button>
+            ${isSub ? `<button type="button" class="btn btn-ghost btn-sm" data-action="resubmit" data-id="${escapeHtml(row.id)}"${canEdit ? "" : " disabled"} data-tooltip="Create next Revision (auto-increments Rev &amp; closes this superseded rev)">Resubmit</button>` : ""}
+          </div>
           <div class="card-actions-right">
             ${hasRaw ? `<button type="button" class="icon-btn" data-action="inspect" data-id="${escapeHtml(row.id)}" aria-label="Inspect imported PDF text" data-tooltip="Inspect imported PDF text">
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>

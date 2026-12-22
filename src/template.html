@@ -99,6 +99,20 @@
                 <button type="button" class="seg-btn" data-mode="rfi">RFI</button>
               </div>
             </div>
+            <div class="field-group">
+              <label for="parserProfileSelect">Parser Profile <span class="scope-badge" style="margin-left:4px;">Shared JSON</span></label>
+              <select id="parserProfileSelect" class="field-select" style="height:31px;font-size:12.5px;">
+                <option value="auto">Auto-Detect (Universal)</option>
+                <option value="procore">Procore</option>
+                <option value="acc">Autodesk Build / ACC</option>
+                <option value="newforma">Newforma / Info Exchange</option>
+                <option value="generic">Generic Transmittal</option>
+              </select>
+            </div>
+            <label class="cf-item" style="padding:2px 0;">
+              <input id="pdfReviewToggle" type="checkbox" checked />
+              <span class="cf-item-label" style="font-weight:600;">Review extracted fields before adding</span>
+            </label>
             <div class="popover-meta">Tip: Drag &amp; drop PDF files anywhere onto this window to import immediately.</div>
             <div class="popover-actions">
               <button id="browsePdfBtn" type="button" class="btn btn-primary btn-sm">Choose PDF Files…</button>
@@ -144,6 +158,10 @@
           <span>All</span>
           <span class="status-chip-val" id="kpiTotal">0</span>
         </button>
+        <button id="openOnlyBtn" type="button" class="status-chip" data-kpi="open-only" aria-pressed="false" data-tooltip="1-click preset: show all open items (hide Complete) — saved automatically">
+          <span>Open Only</span>
+          <span class="status-chip-val" id="kpiOpenOnly">0</span>
+        </button>
         <button type="button" class="status-chip active" data-kpi="overdue" aria-pressed="true" data-tooltip="Toggle Overdue items on/off">
           <span class="status-chip-dot" aria-hidden="true"></span>
           <span>Overdue</span>
@@ -169,7 +187,7 @@
           <span>Complete</span>
           <span class="status-chip-val" id="kpiComplete">0</span>
         </button>
-        <span class="status-strip-hint">Shift/Ctrl + click or drag cells to bulk edit · Drag PDFs anywhere to import</span>
+        <span class="status-strip-hint">Shift/Ctrl + drag to bulk edit · Type &lsquo;t&rsquo; in dates for today · Drag PDFs to import</span>
       </section>
 
       <!-- Live Log Sheet Panel -->
@@ -190,6 +208,17 @@
               <button type="button" class="seg-btn" data-view="cards">Cards</button>
             </div>
             <input id="searchInput" class="filter-input" type="search" placeholder="Search #, description, file…" aria-label="Search log" autocomplete="off" spellcheck="false" />
+            <div id="columnsMenuWrap" class="popover-anchor">
+              <button id="columnsMenuBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Show/hide table columns or reset resized column widths (saved on this device)">Columns</button>
+              <div id="columnsPopover" class="popover" role="dialog" aria-label="Table Columns Visibility">
+                <h3 class="popover-title">Visible Table Columns</h3>
+                <div id="columnsCheckboxList" class="cf-list" style="max-height:260px;padding:0;"></div>
+                <div class="popover-actions" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--border-hairline);">
+                  <button id="columnsShowAllBtn" type="button" class="btn btn-subtle btn-sm">Show All</button>
+                  <button id="columnsResetWidthsBtn" type="button" class="btn btn-ghost btn-sm">Reset Widths</button>
+                </div>
+              </div>
+            </div>
             <div id="cardsFilterWrap" class="popover-anchor" style="display:none;">
               <button id="cardsFilterMenuBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Filter cards using Excel-style column checkboxes">Filter Columns…</button>
               <div id="cardsFilterMenu" class="popover" role="menu" aria-label="Choose Column to Filter">
@@ -568,6 +597,67 @@
         <button id="offlinePrintBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Use browser Print to PDF if working offline">Print / PDF (Offline)</button>
         <button id="cancelExportBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
         <button id="runExportBtn" type="button" class="btn btn-primary btn-sm">Generate Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Import Review & Field Mapping Modal -->
+  <div id="pdfReviewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfReviewTitle">
+    <div class="modal-card xwide">
+      <div class="modal-head">
+        <div>
+          <h2 id="pdfReviewTitle">Review Imported PDF</h2>
+          <div id="pdfReviewSub" style="font-size:12px;opacity:0.85;margin-top:2px;"></div>
+        </div>
+        <button id="closePdfReviewBtn" type="button" class="icon-btn" aria-label="Cancel remaining imports">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="review-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:700;color:var(--ink-secondary);">Log Type:</span>
+            <div id="pdfReviewTypeGroup" class="seg-group" role="radiogroup" aria-label="Imported Item Type">
+              <button type="button" class="seg-btn active" data-review-type="submittals">Submittal</button>
+              <button type="button" class="seg-btn" data-review-type="rfis">RFI</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label for="pdfReviewProfileSelect" style="font-size:12px;font-weight:700;color:var(--ink-secondary);">Parser Profile:</label>
+            <select id="pdfReviewProfileSelect" class="field-select" style="height:30px;font-size:12.5px;">
+              <option value="auto">Auto-Detect (Universal)</option>
+              <option value="procore">Procore</option>
+              <option value="acc">Autodesk Build / ACC</option>
+              <option value="newforma">Newforma / Info Exchange</option>
+              <option value="generic">Generic Transmittal</option>
+            </select>
+            <span id="pdfReviewPlatformBadge" class="scope-badge"></span>
+          </div>
+        </div>
+
+        <div class="review-split">
+          <div class="review-fields-col">
+            <div id="pdfReviewFields" class="edit-grid"></div>
+            <details id="pdfCustomRulesDetails" class="regex-details">
+              <summary>Custom Field Regex Overrides (Optional · Saved in Shared JSON)</summary>
+              <div class="regex-help">Enter a capture-group regex (e.g. <code>Submittal\s*ID:\s*([^\n]+)</code>) to adapt McLogFace to any custom GC cover sheet. Click Re-Parse to test immediately.</div>
+              <div id="pdfCustomRulesGrid" class="edit-grid" style="margin-top:8px;"></div>
+              <div class="popover-actions" style="margin-top:8px;">
+                <button id="pdfReparseRulesBtn" type="button" class="btn btn-ghost btn-sm">Re-Parse &amp; Save Rules</button>
+                <button id="pdfClearRulesBtn" type="button" class="btn btn-subtle btn-sm">Clear Custom Rules</button>
+              </div>
+            </details>
+          </div>
+          <div class="review-raw-col">
+            <div class="fact-label" style="margin-bottom:6px;">Extracted PDF Text (Page 1 &amp; 2)</div>
+            <pre id="pdfReviewRawText" class="raw-pre review-raw-box"></pre>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button id="pdfReviewSkipBtn" type="button" class="btn btn-subtle btn-sm">Skip File</button>
+        <div style="display:flex;gap:8px;">
+          <button id="pdfReviewAcceptAllBtn" type="button" class="btn btn-ghost btn-sm" style="display:none;">Import All Remaining</button>
+          <button id="pdfReviewAddBtn" type="button" class="btn btn-primary btn-sm">Add to Log</button>
+        </div>
       </div>
     </div>
   </div>

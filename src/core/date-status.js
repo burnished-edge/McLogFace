@@ -5,10 +5,27 @@ export function isDatePlaceholder(str) {
   return /^date\s*tbd$/i.test(String(str ?? "").trim());
 }
 
-export function normalizeDate(str) {
+export function formatTodayDate(referenceDate = null) {
+  const d = referenceDate instanceof Date ? referenceDate : new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${mm}/${dd}/${d.getFullYear()}`;
+}
+
+export function normalizeDate(str, referenceDate = null) {
   if (!str) return "";
   const cleaned = String(str).trim();
   if (isDatePlaceholder(cleaned)) return "";
+  // Quick shortcuts: "t" / "today" or relative "+14" / "-2"
+  if (/^(?:t|today)$/i.test(cleaned)) {
+    return formatTodayDate(referenceDate);
+  }
+  const rel = cleaned.match(/^([+-]\d{1,3})$/);
+  if (rel) {
+    const base = referenceDate instanceof Date ? new Date(referenceDate.getTime()) : new Date();
+    base.setDate(base.getDate() + parseInt(rel[1], 10));
+    return formatTodayDate(base);
+  }
   // MM/DD/YY or MM-DD-YYYY
   let m = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
   if (m) {

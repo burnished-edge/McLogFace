@@ -1,6 +1,6 @@
 {
   "name": "mclogface",
-  "version": "3.3.0",
+  "version": "4.0.0",
   "description": "Standalone browser-based Submittal & RFI Log with shared JSON locking, PDF cover-page import, and styled PDF/Excel export.",
   "type": "module",
   "private": true,

@@ -8,14 +8,21 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_PATH = path.resolve(__dirname, "../dist/Submittal_RFI_Log_Template.html");
 
-test("dist/Submittal_RFI_Log_Template.html exists and passes v3.3.0 integrity checks", () => {
+test("dist/Submittal_RFI_Log_Template.html exists and passes v4.0.0 integrity checks", () => {
   assert.ok(fs.existsSync(DIST_PATH), "Built HTML artifact must exist");
   const html = fs.readFileSync(DIST_PATH, "utf8");
 
   assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved template placeholders allowed");
   assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary or sample project terms allowed in built HTML");
 
-  // v3.3.0 UI/UX & architecture elements
+  // v4.0.0 workflow & UI/UX elements
+  assert.ok(html.includes('id="pdfReviewModal"'), "Interactive PDF Review & Field Mapping modal must exist");
+  assert.ok(html.includes('id="openOnlyBtn"'), "1-click Open Only status preset must exist");
+  assert.ok(html.includes('id="columnsMenuBtn"') && html.includes('id="columnsPopover"'), "Column show/hide popover must exist");
+  assert.ok(html.includes("col-resize-handle"), "Inline column drag-resize handles must exist");
+  assert.ok(html.includes("card-quick-grid"), "Inline Card View quick-status controls must exist");
+  assert.ok(html.includes("createResubmissionRow"), "Revision chain & Resubmit workflow must be bundled");
+  assert.ok(html.includes("parseWithProfile"), "Universal multi-platform PDF parser must be bundled");
   assert.ok(html.includes('rel="icon" type="image/svg+xml"'), "Custom inline SVG favicon must exist");
   assert.ok(html.includes("#settingsModal.modal-backdrop"), "Top-anchored Settings modal rule must exist");
   assert.equal(html.includes('class="legend-inline"'), false, "Redundant bottom legend should be removed");

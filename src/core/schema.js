@@ -73,6 +73,17 @@ export function normalizeLoadedJson(raw) {
   const rawPaths = d.project && d.project.paths && typeof d.project.paths === "object" ? d.project.paths : {};
   const rawPalette = d.project && d.project.palette ? d.project.palette : null;
   const rawCardMode = d.project && d.project.cardColorMode;
+  const rawProfile = d.project && typeof d.project.parserProfile === "string" ? d.project.parserProfile : "auto";
+  const validProfiles = ["auto", "procore", "acc", "newforma", "generic"];
+  const rawCustomRules = d.project && d.project.customParserRules && typeof d.project.customParserRules === "object"
+    ? d.project.customParserRules
+    : {};
+  const customParserRules = {};
+  for (const k of ["submittalNo", "specSection", "rev", "description", "rfiNo", "subject", "receivedFromCm", "dueDate"]) {
+    if (typeof rawCustomRules[k] === "string" && rawCustomRules[k].trim()) {
+      customParserRules[k] = rawCustomRules[k].trim();
+    }
+  }
 
   return {
     _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
@@ -82,6 +93,8 @@ export function normalizeLoadedJson(raw) {
       number: (d.project && typeof d.project.number === "string") ? d.project.number : "",
       colorScheme: resolvedScheme,
       cardColorMode: rawCardMode === "full" ? "full" : "header",
+      parserProfile: validProfiles.includes(rawProfile) ? rawProfile : "auto",
+      customParserRules,
       palette: normalizeProjectPalette(rawPalette, rawPalette ? "" : rawScheme),
       paths: {
         submittalsRoot: typeof rawPaths.submittalsRoot === "string" && rawPaths.submittalsRoot.trim()

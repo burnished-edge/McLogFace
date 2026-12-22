@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isDatePlaceholder,
+  formatTodayDate,
   normalizeDate,
   parseDateObj,
   parseUtcDate,
@@ -11,7 +12,13 @@ import {
   computeKpis,
 } from "../src/core/date-status.js";
 
-test("normalizeDate formats common inputs cleanly and clears Date TBD placeholders", () => {
+test("normalizeDate formats common inputs cleanly, supports quick shortcuts, and clears Date TBD", () => {
+  const ref = new Date(2026, 5, 10); // 06/10/2026
+  assert.equal(formatTodayDate(ref), "06/10/2026");
+  assert.equal(normalizeDate("t", ref), "06/10/2026");
+  assert.equal(normalizeDate("today", ref), "06/10/2026");
+  assert.equal(normalizeDate("+14", ref), "06/24/2026");
+  assert.equal(normalizeDate("-3", ref), "06/07/2026");
   assert.equal(isDatePlaceholder("Date TBD"), true);
   assert.equal(isDatePlaceholder("  date tbd "), true);
   assert.equal(isDatePlaceholder("01/05/2026"), false);
