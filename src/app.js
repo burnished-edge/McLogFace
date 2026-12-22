@@ -1,11 +1,12 @@
 // =======================================================================
-// 9. Runtime State, Shared JSON Lock Engine, UI Wiring & Startup
+// 9. Runtime State, Shared JSON Lock Engine, Scanner, Settings & Startup
 // =======================================================================
 const sessionId = (crypto.randomUUID
   ? crypto.randomUUID()
   : `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 const storageScope = `${APP_CONFIG.instanceId}::${location.pathname || "local"}`;
 const hasFsApi = typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
+const supportsFieldSizing = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
 
 const state = {
   data: deepClone(SEED_DATA),
@@ -16,10 +17,12 @@ const state = {
   disciplineFilter: "",
   bicFilter: "",
   sort: { key: null, dir: 1 },
-  rowStyle: safeLocalGet("log_row_style", "clean"), // "clean" | "classic"
-  viewMode: safeLocalGet("log_view_mode", "table"), // "table" | "cards"
-  subBase: safeLocalGet("log_cards_sub_base", "./Submittals/"),
-  rfiBase: safeLocalGet("log_cards_rfi_base", "./RFIs/"),
+
+  // Local device preferences (stored in localStorage)
+  themeMode: safeLocalGet("log_theme_mode", "light") === "dark" ? "dark" : "light",
+  rowStyle: safeLocalGet("log_row_style", "clean") === "classic" ? "classic" : "clean",
+  density: safeLocalGet("log_table_density", "comfortable") === "compact" ? "compact" : "comfortable",
+  viewMode: safeLocalGet("log_view_mode", "table") === "cards" ? "cards" : "table",
   subfoldersExpanded: false,
   editingCardId: null,
 
@@ -28,11 +31,18 @@ const state = {
   fileHandle: null,
   storedFileHandle: null,
   fileName: "",
-  mode: "disconnected",    // "disconnected" | "preview" | "editing" | "readonly" | "conflict"
+  mode: "disconnected", // "disconnected" | "reconnect_ready" | "preview" | "editing" | "readonly" | "conflict"
   lastSyncedRevision: null,
   hasPendingChanges: false,
   dirtySinceBackup: false,
   lastSavedLabel: "",
+
+  // Folder link scanner handles (cached in IndexedDB)
+  subDirHandle: null,
+  storedSubDirHandle: null,
+  rfiDirHandle: null,
+  storedRfiDirHandle: null,
+  lastScanSummary: "",
 
   // Backup state
   backupDirHandle: null,
@@ -52,6 +62,7 @@ let backupTimer = null;
 let writeQueue = Promise.resolve();
 let toastTimer = null;
 let connectModalEditIdentity = false;
+let dragDepth = 0;
 
 // BroadcastChannel guard so two open tabs for the same user don't silently steal locks from each other
 let presenceChannel = null;
@@ -125,6 +136,77 @@ function checkSameUserOtherTabActive(fileName, userName) {
 }
 
 // =======================================================================
+// Theme, Color Scheme & Project Paths Helpers
+// =======================================================================
+function getProjectPaths() {
+  if (!state.data.project.paths || typeof state.data.project.paths !== "object") {
+    state.data.project.paths = { ...DEFAULT_PROJECT_PATHS };
+  }
+  return state.data.project.paths;
+}
+
+function applyThemeAndScheme() {
+  const scheme = (state.data.project && state.data.project.colorScheme) || "graphite";
+  document.documentElement.dataset.theme = state.themeMode;
+  document.documentElement.dataset.scheme = scheme;
+
+  document.querySelectorAll("#themeModeGroup .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.themeChoice === state.themeMode);
+  });
+  document.querySelectorAll("#rowStyleGroup .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.rowStyle === state.rowStyle);
+  });
+  document.querySelectorAll("#densityGroup .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.density === state.density);
+  });
+
+  renderColorSchemeGrid();
+}
+
+function renderColorSchemeGrid() {
+  const grid = document.getElementById("colorSchemeGrid");
+  if (!grid) return;
+  const activeScheme = (state.data.project && state.data.project.colorScheme) || "graphite";
+  const canEdit = state.mode === "editing";
+  grid.innerHTML = COLOR_SCHEMES.map(s => `
+    <button type="button" class="scheme-btn${activeScheme === s.id ? " active" : ""}" data-scheme-id="${escapeHtml(s.id)}"${canEdit ? "" : " disabled"} data-tooltip="${escapeHtml(canEdit ? s.desc : "Requires edit lock to change project color scheme")}">
+      <span class="scheme-swatch" style="background:${escapeHtml(s.swatch)}" aria-hidden="true"></span>
+      <span>${escapeHtml(s.label)}</span>
+    </button>`).join("");
+}
+
+function updatePathSummary() {
+  const paths = getProjectPaths();
+  const el = document.getElementById("pathPreviewSummary");
+  if (el) {
+    el.textContent = `Submittals: ${paths.submittalsRoot || "./"}  ·  RFIs: ${paths.rfisRoot || "./"}`;
+  }
+  const subInput = document.getElementById("subBaseInput");
+  const rfiInput = document.getElementById("rfiBaseInput");
+  const canEdit = state.mode === "editing";
+  if (subInput && document.activeElement !== subInput) subInput.value = paths.submittalsRoot || "";
+  if (rfiInput && document.activeElement !== rfiInput) rfiInput.value = paths.rfisRoot || "";
+  if (subInput) subInput.disabled = !canEdit;
+  if (rfiInput) rfiInput.disabled = !canEdit;
+  document.querySelectorAll("[data-path-preset]").forEach(btn => {
+    btn.disabled = !canEdit;
+  });
+}
+
+function updateScannerStatusUi() {
+  const meta = document.getElementById("scannerStatusMeta");
+  if (!meta) return;
+  const subLabel = state.subDirHandle
+    ? `Connected (${state.subDirHandle.name}/)`
+    : (state.storedSubDirHandle ? `Remembered (${state.storedSubDirHandle.name}/ — click Refresh Links)` : "Not connected");
+  const rfiLabel = state.rfiDirHandle
+    ? `Connected (${state.rfiDirHandle.name}/)`
+    : (state.storedRfiDirHandle ? `Remembered (${state.storedRfiDirHandle.name}/ — click Refresh Links)` : "Not connected");
+  const extra = state.lastScanSummary ? `  ·  ${state.lastScanSummary}` : "";
+  meta.textContent = `Submittals: ${subLabel}  |  RFIs: ${rfiLabel}${extra}`;
+}
+
+// =======================================================================
 // File I/O Helpers
 // =======================================================================
 async function readJsonFromHandle(handle) {
@@ -180,9 +262,9 @@ function startModeTimers() {
 // User Identity Management (Dual Storage: IndexedDB + localStorage)
 // =======================================================================
 function updateIdentityUi() {
-  const badgeText = document.getElementById("userIdentityText");
-  if (badgeText) {
-    badgeText.textContent = state.userName ? `User: ${state.userName}` : "User: Not Set";
+  const settingsUserInput = document.getElementById("settingsUserNameInput");
+  if (settingsUserInput && document.activeElement !== settingsUserInput) {
+    settingsUserInput.value = state.userName;
   }
 
   const summaryRow = document.getElementById("identitySummaryRow");
@@ -216,11 +298,12 @@ async function setAndPersistUserName(name) {
 
 async function requireUserName() {
   const input = document.getElementById("userNameInput");
-  const inputVisible = document.getElementById("userNameFieldGroup").style.display !== "none";
+  const connectOpen = document.getElementById("connectModal").classList.contains("open");
+  const inputVisible = connectOpen && document.getElementById("userNameFieldGroup").style.display !== "none";
   const val = (inputVisible ? input.value : state.userName).trim() || state.userName.trim();
   if (!val) {
     connectModalEditIdentity = true;
-    updateIdentityUi();
+    openConnectModal();
     input.focus();
     showToast("Enter your name or initials first so teammates know who holds the lock.");
     return null;
@@ -229,27 +312,160 @@ async function requireUserName() {
   return val;
 }
 
-function openSwitchUserModal() {
-  const input = document.getElementById("switchUserNameInput");
-  input.value = state.userName;
-  document.getElementById("switchUserModal").classList.add("open");
-  setTimeout(() => input.focus(), 20);
+// =======================================================================
+// Folder Link Scanner (Automatic on Connect + Manual Refresh Links)
+// =======================================================================
+async function connectFolderForLinks(target) {
+  if (typeof window.showDirectoryPicker !== "function") {
+    showToast("Folder scanning requires Desktop Microsoft Edge or Google Chrome.");
+    return;
+  }
+  try {
+    const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+    const granted = await ensurePermission(dirHandle, "read");
+    if (!granted) {
+      showToast("Read permission to that folder was denied.");
+      return;
+    }
+
+    if (target === "root") {
+      const { subHandle, rfiHandle } = await resolveRootSubfolders(dirHandle);
+      if (!subHandle && !rfiHandle) {
+        showToast(`No "Submittals" or "RFIs" subfolders found inside "${dirHandle.name}". Use the separate folder buttons instead.`);
+        return;
+      }
+      if (subHandle) {
+        state.subDirHandle = subHandle;
+        state.storedSubDirHandle = subHandle;
+        await saveHandle(storageScope, "submittalsDir", subHandle);
+      }
+      if (rfiHandle) {
+        state.rfiDirHandle = rfiHandle;
+        state.storedRfiDirHandle = rfiHandle;
+        await saveHandle(storageScope, "rfisDir", rfiHandle);
+      }
+      updateScannerStatusUi();
+      await refreshLinkedFiles({ interactive: true, silent: false });
+      return;
+    }
+
+    if (target === "submittals") {
+      state.subDirHandle = dirHandle;
+      state.storedSubDirHandle = dirHandle;
+      await saveHandle(storageScope, "submittalsDir", dirHandle);
+    } else if (target === "rfis") {
+      state.rfiDirHandle = dirHandle;
+      state.storedRfiDirHandle = dirHandle;
+      await saveHandle(storageScope, "rfisDir", dirHandle);
+    }
+    updateScannerStatusUi();
+    await refreshLinkedFiles({ interactive: true, silent: false });
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    console.error("Folder connect error:", err);
+    showToast("Could not connect to selected folder.");
+  }
 }
 
-function closeSwitchUserModal() {
-  document.getElementById("switchUserModal").classList.remove("open");
+async function resolveReadableDirHandle(activeHandle, storedHandle, interactive) {
+  const candidate = activeHandle || storedHandle;
+  if (!candidate) return null;
+  try {
+    const perm = await candidate.queryPermission({ mode: "read" });
+    if (perm === "granted") return candidate;
+    if (!interactive) return null;
+    const req = await candidate.requestPermission({ mode: "read" });
+    return req === "granted" ? candidate : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function refreshLinkedFiles({ interactive = true, silent = false } = {}) {
+  const hasAnyHandle = Boolean(
+    state.subDirHandle || state.storedSubDirHandle || state.rfiDirHandle || state.storedRfiDirHandle
+  );
+  if (!hasAnyHandle) {
+    if (interactive && !silent) {
+      openSettingsModal("folders");
+      showToast("Connect your project Submittals/RFIs folder(s) first, then click Refresh Links.");
+    }
+    return false;
+  }
+
+  const subHandle = await resolveReadableDirHandle(state.subDirHandle, state.storedSubDirHandle, interactive);
+  const rfiHandle = await resolveReadableDirHandle(state.rfiDirHandle, state.storedRfiDirHandle, interactive);
+  if (subHandle) state.subDirHandle = subHandle;
+  if (rfiHandle) state.rfiDirHandle = rfiHandle;
+
+  if (!subHandle && !rfiHandle) {
+    updateScannerStatusUi();
+    if (interactive && !silent) {
+      showToast("Folder read permission was not granted.");
+    }
+    return false;
+  }
+
+  document.getElementById("parsingBar").classList.add("active");
+  let totalMatched = 0;
+  let totalUpdated = 0;
+
+  try {
+    if (subHandle) {
+      const paths = await walkDirectoryHandle(subHandle);
+      const res = mergeScannedFilesIntoRows(state.data.submittals, paths, "submittals");
+      totalMatched += res.matchedFiles;
+      totalUpdated += res.updatedRows;
+    }
+    if (rfiHandle) {
+      const paths = await walkDirectoryHandle(rfiHandle);
+      const res = mergeScannedFilesIntoRows(state.data.rfis, paths, "rfis");
+      totalMatched += res.matchedFiles;
+      totalUpdated += res.updatedRows;
+    }
+  } catch (err) {
+    console.error("Folder scan error:", err);
+    document.getElementById("parsingBar").classList.remove("active");
+    if (!silent) showToast("Folder scan failed — verify network folder access.");
+    return false;
+  }
+
+  document.getElementById("parsingBar").classList.remove("active");
+  state.lastScanSummary = `Last refreshed ${formatClock()} (${totalMatched} files matched)`;
+  updateScannerStatusUi();
+
+  if (totalUpdated > 0) {
+    renderTableOnly();
+    if (state.mode === "editing") scheduleAutoSave();
+  }
+
+  if (!silent) {
+    const saveNote = totalUpdated > 0 && state.mode !== "editing" ? " (Read-Only: connect with edit lock to save)" : "";
+    showToast(`Refreshed links: ${totalMatched} files matched, ${totalUpdated} item${totalUpdated === 1 ? "" : "s"} updated.${saveNote}`);
+  }
+  return true;
 }
 
 // =======================================================================
 // Shared File Connection, Auto-Lock & Conflict Handling
 // =======================================================================
-async function connectToFileHandle(handle, { forceTakeover = false } = {}) {
+async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt = false } = {}) {
   const userName = await requireUserName();
   if (!userName) return;
 
-  const granted = await ensurePermission(handle, "readwrite");
+  let granted = false;
+  try {
+    if (silentPrompt) {
+      granted = (await handle.queryPermission({ mode: "readwrite" })) === "granted";
+    } else {
+      granted = await ensurePermission(handle, "readwrite");
+    }
+  } catch (_) {
+    granted = false;
+  }
+
   if (!granted) {
-    showToast("Write permission was denied for that file.");
+    if (!silentPrompt) showToast("Write permission was denied for that file.");
     return;
   }
 
@@ -263,6 +479,7 @@ async function connectToFileHandle(handle, { forceTakeover = false } = {}) {
   }
 
   state.fileHandle = handle;
+  state.storedFileHandle = handle;
   state.fileName = handle.name;
   await saveHandle(storageScope, "sharedJson", handle);
 
@@ -326,6 +543,9 @@ async function connectToFileHandle(handle, { forceTakeover = false } = {}) {
   if (state.backupDirHandle && state.backupSchedule !== "manual") {
     takeBackupSnapshot("connect");
   }
+
+  // Automatically refresh linked files silently if folder handles already have read permission
+  refreshLinkedFiles({ interactive: false, silent: true });
 }
 
 async function createNewSharedJson() {
@@ -374,6 +594,7 @@ async function createNewSharedJson() {
   }
 
   state.fileHandle = handle;
+  state.storedFileHandle = handle;
   state.fileName = handle.name;
   state.data = fresh;
   state.lastSyncedRevision = fresh.meta.revision;
@@ -460,7 +681,6 @@ async function performSafeWrite({ isHeartbeatOnly = false } = {}) {
 async function releaseLock() {
   if (state.mode !== "editing" || !state.fileHandle) return;
   clearTimeout(saveTimer);
-  // Stop timers before enqueueing unlock so no heartbeat races after release
   stopBackgroundTimers();
 
   let released = false;
@@ -520,7 +740,6 @@ function attemptCloseLockRelease() {
     payload.meta.lastSavedBy = state.userName;
   }
   payload.meta.lock = null;
-  // Best-effort async write; shorter 60s stale timeout guarantees recovery if Chromium kills tab early
   writeJsonToHandle(state.fileHandle, payload).catch(() => {});
 }
 
@@ -544,7 +763,7 @@ async function refreshReadOnlyFromDisk(silent = false) {
 }
 
 // =======================================================================
-// Automatic Backup Snapshots to User-Chosen Folder
+// Automatic Backup Snapshots
 // =======================================================================
 function setupBackupInterval() {
   clearInterval(backupTimer);
@@ -674,8 +893,6 @@ async function restoreFromBackup() {
 }
 
 function updateBackupUi() {
-  const dot = document.getElementById("backupDot");
-  const label = document.getElementById("backupBtnLabel");
   const folderStatus = document.getElementById("backupFolderStatus");
   const reconnectBtn = document.getElementById("reconnectBackupBtn");
   const snapBtn = document.getElementById("snapshotNowBtn");
@@ -683,21 +900,15 @@ function updateBackupUi() {
   const lastMeta = document.getElementById("lastBackupMeta");
 
   if (state.backupDirHandle) {
-    dot.style.background = "var(--st-complete-bar)";
-    label.textContent = `Backups (${state.backupCount})`;
-    folderStatus.textContent = `Connected: ${state.backupDirHandle.name}/`;
+    folderStatus.textContent = `Connected: ${state.backupDirHandle.name}/ (${state.backupCount} snapshot${state.backupCount === 1 ? "" : "s"} this session)`;
     reconnectBtn.style.display = "none";
     snapBtn.disabled = false;
   } else if (state.storedBackupDirHandle) {
-    dot.style.background = "var(--st-soon-bar)";
-    label.textContent = "Backups";
     folderStatus.textContent = `Remembered folder: ${state.storedBackupDirHandle.name}/ (click Reconnect)`;
     reconnectBtn.style.display = "inline-flex";
     reconnectBtn.textContent = `Reconnect "${state.storedBackupDirHandle.name}"`;
     snapBtn.disabled = true;
   } else {
-    dot.style.background = "var(--ink-muted)";
-    label.textContent = "Backups";
     folderStatus.textContent = "Not configured — choose a folder to enable automatic timestamped snapshots.";
     reconnectBtn.style.display = "none";
     snapBtn.disabled = true;
@@ -770,10 +981,15 @@ async function handlePdfFiles(fileList) {
           continue;
         } else if (choice === "merge") {
           for (const k of Object.keys(parsed)) {
-            if (k === "id") continue;
+            if (k === "id" || k === "files") continue;
             if ((!existing[k] || String(existing[k]).trim() === "") && parsed[k]) {
               existing[k] = parsed[k];
             }
+          }
+          if (Array.isArray(parsed.files) && parsed.files.length) {
+            existing.files = Array.isArray(existing.files) ? existing.files : [];
+            const already = existing.files.some(f => f.name === parsed.files[0].name);
+            if (!already) existing.files.push(parsed.files[0]);
           }
           state.rawTextCache[existing.id] = { filename: file.name, page1, page2 };
           merged++;
@@ -798,6 +1014,7 @@ async function handlePdfFiles(fileList) {
   if (addedSub || addedRfi || merged) {
     renderAll();
     scheduleAutoSave();
+    refreshLinkedFiles({ interactive: false, silent: true });
   }
 
   const parts = [];
@@ -831,7 +1048,6 @@ function getFilteredRows(tab) {
     if (state.disciplineFilter && r.discipline !== state.disciplineFilter) return false;
     if (state.bicFilter && r.ballInCourt !== state.bicFilter) return false;
     if (q) {
-      // Search visible column values and linked file paths/names (never internal row IDs)
       const fileTerms = Array.isArray(r.files) ? r.files.map(f => `${f.path || ""} ${f.name || ""}`) : [];
       const hay = [...searchKeys.map(k => r[k] ?? ""), ...fileTerms].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
@@ -866,10 +1082,13 @@ function getFilteredRows(tab) {
 }
 
 function autoSizeAllTextareas() {
-  document.querySelectorAll("#tableContainer textarea.cell-textarea").forEach(ta => {
-    ta.style.height = "auto";
-    ta.style.height = `${Math.max(42, ta.scrollHeight)}px`;
-  });
+  if (supportsFieldSizing) return;
+  const minH = state.density === "compact" ? 34 : 40;
+  const nodes = Array.from(document.querySelectorAll("#tableContainer textarea.cell-textarea"));
+  // Batch writes then reads to avoid layout thrashing
+  for (const ta of nodes) ta.style.height = "auto";
+  const heights = nodes.map(ta => Math.max(minH, ta.scrollHeight));
+  nodes.forEach((ta, i) => { ta.style.height = `${heights[i]}px`; });
 }
 
 function updateKpiDisplay() {
@@ -904,50 +1123,56 @@ function updateRowInPlace(row) {
   updateKpiDisplay();
 }
 
-function updateRowStyleToggleUi() {
-  const btn = document.getElementById("rowStyleToggleBtn");
-  const isClassic = state.rowStyle === "classic";
-  if (btn) {
-    btn.textContent = isClassic ? "Clean View" : "Classic Colors";
-    btn.title = isClassic
-      ? "Switch to Clean View with white/zebra rows and status pills"
-      : "Switch to Classic View with full-row status colors";
-  }
-  const table = document.querySelector("#tableContainer table.log-grid");
-  if (table) table.classList.toggle("classic-rows", isClassic);
-}
-
 function updateTopStatus() {
   const pill = document.getElementById("lockPill");
   const text = document.getElementById("lockPillText");
   const meta = document.getElementById("saveMetaText");
   const relBtn = document.getElementById("releaseLockBtn");
+  const settingsRelBtn = document.getElementById("settingsReleaseLockBtn");
+  const sessionMeta = document.getElementById("sessionPopoverMeta");
+  const settingsFileStatus = document.getElementById("settingsFileStatus");
   const lock = state.data.meta.lock;
 
   pill.className = "lock-pill";
   relBtn.style.display = "none";
+  if (settingsRelBtn) settingsRelBtn.style.display = "none";
+
+  let detail = "Not connected to a shared JSON file.";
 
   if (state.mode === "editing") {
     pill.classList.add("editing");
     text.textContent = `Editing · ${state.userName}`;
-    meta.textContent = state.hasPendingChanges ? "Saving..." : (state.lastSavedLabel ? `· ${state.lastSavedLabel}` : "");
+    meta.textContent = state.hasPendingChanges ? "Saving…" : (state.lastSavedLabel ? `· ${state.lastSavedLabel}` : "");
     relBtn.style.display = "inline-flex";
+    if (settingsRelBtn) settingsRelBtn.style.display = "inline-flex";
+    detail = `File: ${state.fileName}\nMode: Editing as ${state.userName}\n${state.hasPendingChanges ? "Saving changes…" : (state.lastSavedLabel || "Synced")}`;
   } else if (state.mode === "readonly") {
     pill.classList.add("readonly");
     const holder = lock && lock.lockedBy && !isLockStale(lock) ? lock.lockedBy : null;
-    text.textContent = holder ? `Read-Only · Locked by ${holder}` : "Read-Only · Unlocked";
+    text.textContent = holder ? `Read-Only · ${holder}` : "Read-Only · Unlocked";
     meta.textContent = "";
+    detail = `File: ${state.fileName}\nMode: Read-Only${holder ? ` (locked by ${holder})` : " (unlocked)"}`;
   } else if (state.mode === "conflict") {
     pill.classList.add("conflict");
-    text.textContent = "Lock Taken Over";
+    text.textContent = "Lock Conflict";
     meta.textContent = "";
+    detail = `File: ${state.fileName}\nConflict detected — reload latest from server.`;
+  } else if (state.mode === "reconnect_ready") {
+    pill.classList.add("reconnect");
+    text.textContent = "Reconnect Ready";
+    meta.textContent = "";
+    detail = `Last file: ${state.storedFileHandle ? state.storedFileHandle.name : "—"}\nSigned in as: ${state.userName}`;
   } else if (state.mode === "preview") {
-    text.textContent = "Preview Only (Not Saved)";
+    text.textContent = "Preview Only";
     meta.textContent = "";
+    detail = "Preview mode — changes are not saved until you connect a shared JSON file.";
   } else {
     text.textContent = "Not Connected";
     meta.textContent = "";
   }
+
+  if (sessionMeta) sessionMeta.textContent = detail;
+  if (settingsFileStatus) settingsFileStatus.textContent = detail;
 
   const pName = state.data.project.name || "Submittal & RFI Log";
   const pNum = state.data.project.number ? ` (${state.data.project.number})` : "";
@@ -958,6 +1183,17 @@ function renderBannerAndStatus() {
   updateTopStatus();
   updateBackupUi();
   updateIdentityUi();
+  updateScannerStatusUi();
+  applyThemeAndScheme();
+
+  const reconnectBar = document.getElementById("reconnectBar");
+  if (state.mode === "reconnect_ready" && state.storedFileHandle) {
+    document.getElementById("reconnectBarUser").textContent = state.userName || "User";
+    document.getElementById("reconnectBarFile").textContent = state.storedFileHandle.name;
+    reconnectBar.classList.add("visible");
+  } else {
+    reconnectBar.classList.remove("visible");
+  }
 
   const banner = document.getElementById("modeBanner");
   const msg = document.getElementById("modeBannerMsg");
@@ -971,13 +1207,13 @@ function renderBannerAndStatus() {
     banner.classList.add("visible", "readonly");
     const activeOther = lock && lock.lockedBy && !isLockStale(lock);
     if (activeOther) {
-      msg.innerHTML = `<strong>Read-Only Mode:</strong> Currently being edited by <strong>${escapeHtml(lock.lockedBy)}</strong> (last active ${escapeHtml(formatAgo(lock.heartbeatAt))}). Viewing live updates every ${Math.round(READONLY_POLL_MS / 1000)}s.`;
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> Currently edited by <strong>${escapeHtml(lock.lockedBy)}</strong> (last active ${escapeHtml(formatAgo(lock.heartbeatAt))}). Refreshing every ${Math.round(READONLY_POLL_MS / 1000)}s.`;
       actions.innerHTML = `
         <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
         <button type="button" class="btn btn-warn btn-sm" id="bannerTakeoverBtn">Force Takeover</button>`;
     } else {
       const staleNote = lock && lock.lockedBy ? ` (previous lock by ${escapeHtml(lock.lockedBy)} expired after ${LOCK_STALE_SECONDS}s idle)` : "";
-      msg.innerHTML = `<strong>Read-Only Mode:</strong> The shared log is currently unlocked${staleNote}. Claim the lock to start editing.`;
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> Shared log is unlocked${staleNote}. Claim the lock to start editing.`;
       actions.innerHTML = `
         <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
         <button type="button" class="btn btn-primary btn-sm" id="bannerClaimBtn">Claim Edit Lock</button>`;
@@ -1016,7 +1252,7 @@ function renderBannerAndStatus() {
     document.getElementById("conflictReloadBtn").onclick = () => connectToFileHandle(state.fileHandle, { forceTakeover: false });
   } else if (state.mode === "preview") {
     banner.classList.add("visible", "offline");
-    msg.innerHTML = `<strong>Preview Only:</strong> Not connected to a shared server JSON. Connect <code>DO_NOT_DELETE_Log_Data.json</code> to enable editing and live saving.`;
+    msg.innerHTML = `<strong>Preview Only:</strong> Not connected to a shared server JSON. Connect <code>DO_NOT_DELETE_Log_Data.json</code> to enable live editing.`;
     actions.innerHTML = `<button type="button" class="btn btn-primary btn-sm" id="bannerConnectBtn">Connect Shared JSON</button>`;
     document.getElementById("bannerConnectBtn").onclick = openConnectModal;
   }
@@ -1028,69 +1264,70 @@ function renderTableOnly() {
   const rows = getFilteredRows(state.activeTab);
   const cols = getVisibleColumns(state.activeTab);
   const canEdit = state.mode === "editing";
+  const isCards = state.viewMode === "cards";
+  const paths = getProjectPaths();
 
   updateKpiDisplay();
 
-  document.querySelectorAll(".kpi-card").forEach(card => {
-    const k = card.dataset.kpi;
-    card.classList.toggle("active", k !== "total" && state.kpiFilter === k);
+  document.querySelectorAll(".status-chip").forEach(chip => {
+    const k = chip.dataset.kpi;
+    const isActive = k === "total" ? !state.kpiFilter : state.kpiFilter === k;
+    chip.classList.toggle("active", isActive);
   });
 
-  const isCards = state.viewMode === "cards";
   document.getElementById("countSubmittals").textContent = state.data.submittals.length;
   document.getElementById("countRfis").textContent = state.data.rfis.length;
   document.getElementById("tabSubmittals").classList.toggle("active", isSub);
+  document.getElementById("tabSubmittals").setAttribute("aria-selected", String(isSub));
   document.getElementById("tabRfis").classList.toggle("active", !isSub);
+  document.getElementById("tabRfis").setAttribute("aria-selected", String(!isSub));
   document.getElementById("clearFiltersBtn").style.display = hasActiveFilters() ? "inline-flex" : "none";
   document.getElementById("addRowBtn").disabled = !canEdit;
-  document.getElementById("dropZone").classList.toggle("disabled", !canEdit);
+  document.getElementById("importPdfBtn").disabled = !canEdit;
   document.getElementById("projectNameInput").disabled = !canEdit;
   document.getElementById("projectNumberInput").disabled = !canEdit;
 
   document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.view === state.viewMode);
   });
-  document.getElementById("rowStyleToggleBtn").style.display = isCards ? "none" : "inline-flex";
   document.getElementById("cardsToolbar").style.display = isCards ? "flex" : "none";
   document.getElementById("tableContainer").style.display = isCards ? "none" : "block";
   document.getElementById("cardsContainer").style.display = isCards ? "block" : "none";
   updatePathSummary();
 
   document.getElementById("footerCountText").textContent =
-    `Showing ${rows.length} of ${allRows.length} ${isSub ? "submittals" : "RFIs"}${state.fileName ? ` · File: ${state.fileName}` : ""}`;
+    `Showing ${rows.length} of ${allRows.length} ${isSub ? "submittals" : "RFIs"}${state.fileName ? ` · ${state.fileName}` : ""}`;
 
   const emptyHtml = allRows.length
-    ? `<div class="empty-state"><p>No matching rows for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click the active KPI card to show all ${allRows.length} items.</p></div>`
-    : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drop PDFs above or click "+ Add Row" to start logging.</p></div>`;
+    ? `<div class="empty-state"><p>No matching items for the current filters.</p><p class="empty-hint">Click "Clear" or click "All" in the status strip to view all ${allRows.length} items.</p></div>`
+    : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drag PDF files anywhere onto this window or click "+ Add" to begin.</p></div>`;
 
   if (isCards) {
     const cardsContainer = document.getElementById("cardsContainer");
-    if (!rows.length) {
-      cardsContainer.innerHTML = emptyHtml;
-    } else {
-      cardsContainer.innerHTML = renderDataCards({
-        rows,
-        activeTab: state.activeTab,
-        canEdit,
-        subBase: state.subBase,
-        rfiBase: state.rfiBase,
-        subfoldersExpanded: state.subfoldersExpanded,
-        rawTextCache: state.rawTextCache,
-      });
-    }
+    cardsContainer.innerHTML = rows.length
+      ? renderDataCards({
+          rows,
+          activeTab: state.activeTab,
+          canEdit,
+          subBase: paths.submittalsRoot,
+          rfiBase: paths.rfisRoot,
+          subfoldersExpanded: state.subfoldersExpanded,
+          rawTextCache: state.rawTextCache,
+        })
+      : emptyHtml;
     return;
   }
 
   const container = document.getElementById("tableContainer");
   if (!rows.length) {
     container.innerHTML = emptyHtml;
-    updateRowStyleToggleUi();
     return;
   }
 
   const headerCells = cols.map(c => {
     const arrow = state.sort.key === c.key ? `<span class="sort-arrow">${state.sort.dir === 1 ? "▲" : "▼"}</span>` : "";
-    return `<th style="width:${c.width}" class="${c.alignLeft ? "align-left" : ""}" data-sort="${c.key}">${escapeHtml(c.label)}${arrow}</th>`;
+    const alignCls = c.type === "computed" || c.key === "rev" ? "align-center" : "";
+    return `<th style="width:${c.width}" class="${alignCls}" data-sort="${c.key}">${escapeHtml(c.label)}${arrow}</th>`;
   }).join("");
 
   const bodyHtml = rows.map(row => {
@@ -1099,23 +1336,23 @@ function renderTableOnly() {
     const daysLabel = formatDaysLeft(days);
     const hasRaw = Boolean(state.rawTextCache[row.id]);
 
-    const cells = cols.map((col, idx) => {
-      const edge = idx === 0 ? "status-edge" : "";
+    const cells = cols.map(col => {
       if (col.type === "computed") {
         const pill = daysLabel ? `<span class="status-pill">${escapeHtml(daysLabel)}</span>` : "";
-        return `<td class="${edge}"><div class="cell-computed">${pill}</div></td>`;
+        return `<td><div class="cell-computed">${pill}</div></td>`;
       }
       if (col.type === "select") {
         const opts = col.options.map(o =>
           `<option value="${escapeHtml(o)}"${row[col.key] === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
         ).join("");
-        return `<td class="${edge}"><select class="cell-select" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${opts}</select></td>`;
+        return `<td><select class="cell-select" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${opts}</select></td>`;
       }
       if (col.type === "textarea") {
-        return `<td class="${edge}"><textarea class="cell-textarea" rows="1" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${escapeHtml(row[col.key] || "")}</textarea></td>`;
+        return `<td><textarea class="cell-textarea" rows="1" aria-label="${escapeHtml(col.label)}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${escapeHtml(row[col.key] || "")}</textarea></td>`;
       }
       const ph = col.type === "date" ? "MM/DD/YYYY" : "";
-      return `<td class="${edge}"><input class="cell-input${col.mono ? " mono" : ""}" type="text" value="${escapeHtml(row[col.key] || "")}" placeholder="${canEdit ? ph : ""}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
+      const centerCls = col.key === "rev" ? " align-center" : "";
+      return `<td><input class="cell-input${col.mono ? " mono" : ""}${centerCls}" type="text" value="${escapeHtml(row[col.key] || "")}" placeholder="${canEdit ? ph : ""}" aria-label="${escapeHtml(col.label)}" autocomplete="off" spellcheck="false" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
     }).join("");
 
     return `
@@ -1123,32 +1360,37 @@ function renderTableOnly() {
         ${cells}
         <td>
           <div class="row-actions">
-            ${hasRaw ? `<button type="button" class="icon-btn" data-action="inspect" data-id="${row.id}" title="Inspect imported PDF text">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            ${hasRaw ? `<button type="button" class="icon-btn" data-action="inspect" data-id="${row.id}" aria-label="Inspect imported PDF text" data-tooltip="Inspect PDF text" data-tooltip-align="right">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             </button>` : ""}
-            <button type="button" class="icon-btn" data-action="duplicate" data-id="${row.id}" title="Duplicate row"${canEdit ? "" : " disabled"}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <button type="button" class="icon-btn" data-action="duplicate" data-id="${row.id}" aria-label="Duplicate row"${canEdit ? "" : " disabled"} data-tooltip="Duplicate row" data-tooltip-align="right">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
-            <button type="button" class="icon-btn danger" data-action="delete" data-id="${row.id}" title="Delete row"${canEdit ? "" : " disabled"}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <button type="button" class="icon-btn danger" data-action="delete" data-id="${row.id}" aria-label="Delete row"${canEdit ? "" : " disabled"} data-tooltip="Delete row" data-tooltip-align="right">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
             </button>
           </div>
         </td>
       </tr>`;
   }).join("");
 
+  const tableClasses = [
+    "log-grid",
+    state.rowStyle === "classic" ? "classic-rows" : "",
+    state.density === "compact" ? "density-compact" : "",
+  ].filter(Boolean).join(" ");
+
   container.innerHTML = `
-    <table class="log-grid${state.rowStyle === "classic" ? " classic-rows" : ""}">
+    <table class="${tableClasses}">
       <thead>
         <tr>
           ${headerCells}
-          <th class="no-sort" style="width:86px;">Actions</th>
+          <th class="no-sort align-center" style="width:92px;">Actions</th>
         </tr>
       </thead>
       <tbody>${bodyHtml}</tbody>
     </table>`;
 
-  updateRowStyleToggleUi();
   autoSizeAllTextareas();
 }
 
@@ -1169,7 +1411,7 @@ function getExportRows(tab, rowScope) {
 }
 
 // =======================================================================
-// Toast, Modals, Drawer & Event Wiring
+// Toast, Modals, Settings, Popovers & Event Wiring
 // =======================================================================
 function showToast(msg, { undo = null } = {}) {
   const toast = document.getElementById("toast");
@@ -1190,7 +1432,14 @@ function showToast(msg, { undo = null } = {}) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), undo ? 6000 : 3800);
 }
 
+function closeAllPopovers() {
+  document.getElementById("sessionPopover").classList.remove("open");
+  document.getElementById("importPopover").classList.remove("open");
+}
+
 function openConnectModal() {
+  closeAllPopovers();
+  closeSettingsModal();
   connectModalEditIdentity = !state.userName;
   updateIdentityUi();
   document.getElementById("fsApiWarning").style.display = hasFsApi ? "none" : "block";
@@ -1211,32 +1460,204 @@ function closeConnectModal() {
   document.getElementById("connectModal").classList.remove("open");
 }
 
-// User Identity Badge & Switch User Modal Wiring
-document.getElementById("userIdentityBtn").addEventListener("click", openSwitchUserModal);
-document.getElementById("changeIdentityInlineBtn").addEventListener("click", () => {
-  connectModalEditIdentity = true;
+function switchSettingsTab(tabName) {
+  document.querySelectorAll(".settings-tab-btn").forEach(btn => {
+    const active = btn.dataset.settingsTab === tabName;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".settings-pane").forEach(pane => {
+    pane.classList.toggle("active", pane.id === `settingsPane_${tabName}`);
+  });
+}
+
+function openSettingsModal(initialTab = "appearance") {
+  closeAllPopovers();
+  switchSettingsTab(initialTab);
+  applyThemeAndScheme();
   updateIdentityUi();
-  document.getElementById("userNameInput").focus();
+  updatePathSummary();
+  updateScannerStatusUi();
+  updateBackupUi();
+  updateTopStatus();
+  document.getElementById("settingsModal").classList.add("open");
+}
+
+function closeSettingsModal() {
+  document.getElementById("settingsModal").classList.remove("open");
+}
+
+// Topbar Popovers (Session / Import PDF)
+const sessionPopover = document.getElementById("sessionPopover");
+const importPopover = document.getElementById("importPopover");
+
+document.getElementById("lockPill").addEventListener("click", e => {
+  e.stopPropagation();
+  importPopover.classList.remove("open");
+  sessionPopover.classList.toggle("open");
 });
-document.getElementById("closeSwitchUserBtn").addEventListener("click", closeSwitchUserModal);
-document.getElementById("cancelSwitchUserBtn").addEventListener("click", closeSwitchUserModal);
-document.getElementById("saveSwitchUserBtn").addEventListener("click", async () => {
-  const input = document.getElementById("switchUserNameInput");
+document.getElementById("importPdfBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  sessionPopover.classList.remove("open");
+  importPopover.classList.toggle("open");
+});
+document.addEventListener("click", e => {
+  if (!sessionPopover.contains(e.target) && !document.getElementById("lockPill").contains(e.target)) {
+    sessionPopover.classList.remove("open");
+  }
+  if (!importPopover.contains(e.target) && !document.getElementById("importPdfBtn").contains(e.target)) {
+    importPopover.classList.remove("open");
+  }
+});
+
+// Returning-user Slim Reconnect Bar
+document.getElementById("quickReconnectBtn").addEventListener("click", () => {
+  if (state.storedFileHandle) connectToFileHandle(state.storedFileHandle);
+});
+document.getElementById("reconnectSwitchFileBtn").addEventListener("click", openConnectModal);
+
+// Settings Modal Controls
+document.getElementById("settingsBtn").addEventListener("click", () => openSettingsModal("appearance"));
+document.getElementById("openFolderSettingsBtn").addEventListener("click", () => openSettingsModal("folders"));
+document.getElementById("closeSettingsBtn").addEventListener("click", closeSettingsModal);
+document.getElementById("doneSettingsBtn").addEventListener("click", closeSettingsModal);
+document.querySelectorAll(".settings-tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchSettingsTab(btn.dataset.settingsTab));
+});
+
+// Appearance Settings (Light/Dark, Color Scheme, Row Style, Density)
+document.querySelectorAll("#themeModeGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.themeMode = btn.dataset.themeChoice === "dark" ? "dark" : "light";
+    safeLocalSet("log_theme_mode", state.themeMode);
+    applyThemeAndScheme();
+  });
+});
+
+document.getElementById("colorSchemeGrid").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-scheme-id]");
+  if (!btn || btn.disabled) return;
+  if (state.mode !== "editing") {
+    showToast("You need the edit lock to change the project's shared color scheme.");
+    return;
+  }
+  state.data.project.colorScheme = btn.dataset.schemeId;
+  applyThemeAndScheme();
+  scheduleAutoSave();
+  showToast(`Updated project color scheme.`);
+});
+
+document.querySelectorAll("#rowStyleGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.rowStyle = btn.dataset.rowStyle === "classic" ? "classic" : "clean";
+    safeLocalSet("log_row_style", state.rowStyle);
+    applyThemeAndScheme();
+    renderTableOnly();
+  });
+});
+
+document.querySelectorAll("#densityGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.density = btn.dataset.density === "compact" ? "compact" : "comfortable";
+    safeLocalSet("log_table_density", state.density);
+    applyThemeAndScheme();
+    renderTableOnly();
+  });
+});
+
+// Settings -> User & File
+document.getElementById("settingsSaveUserBtn").addEventListener("click", async () => {
+  const input = document.getElementById("settingsUserNameInput");
   const ok = await setAndPersistUserName(input.value);
   if (!ok) {
     input.focus();
     showToast("Enter your name or initials.");
     return;
   }
-  closeSwitchUserModal();
   if (state.mode === "editing") scheduleAutoSave();
-  showToast(`Switched active user to ${state.userName}.`);
+  showToast(`Saved user identity: ${state.userName}.`);
 });
-document.getElementById("switchUserNameInput").addEventListener("keydown", e => {
-  if (e.key === "Enter") document.getElementById("saveSwitchUserBtn").click();
+document.getElementById("settingsUserNameInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("settingsSaveUserBtn").click();
+});
+document.getElementById("settingsSwitchFileBtn").addEventListener("click", openConnectModal);
+document.getElementById("settingsReleaseLockBtn").addEventListener("click", () => {
+  closeSettingsModal();
+  releaseLock();
 });
 
-// Connect Modal Buttons
+// Settings -> Shared Folder Paths (saved inside shared JSON!) & Folder Scanner
+const subBaseInput = document.getElementById("subBaseInput");
+const rfiBaseInput = document.getElementById("rfiBaseInput");
+
+subBaseInput.addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  getProjectPaths().submittalsRoot = e.target.value;
+  updatePathSummary();
+  if (state.viewMode === "cards") renderTableOnly();
+  scheduleAutoSave();
+});
+rfiBaseInput.addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  getProjectPaths().rfisRoot = e.target.value;
+  updatePathSummary();
+  if (state.viewMode === "cards") renderTableOnly();
+  scheduleAutoSave();
+});
+
+document.querySelectorAll("[data-path-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (state.mode !== "editing") {
+      showToast("Hold the edit lock to update shared project folder paths.");
+      return;
+    }
+    const preset = btn.dataset.pathPreset;
+    const paths = getProjectPaths();
+    if (preset === "relative") {
+      paths.submittalsRoot = "./";
+      paths.rfisRoot = "./";
+    } else if (preset === "split") {
+      paths.submittalsRoot = "./Submittals/";
+      paths.rfisRoot = "./RFIs/";
+    } else if (preset === "unc") {
+      paths.submittalsRoot = "\\\\Server\\Projects\\ProjectName\\Submittals\\";
+      paths.rfisRoot = "\\\\Server\\Projects\\ProjectName\\RFIs\\";
+    }
+    subBaseInput.value = paths.submittalsRoot;
+    rfiBaseInput.value = paths.rfisRoot;
+    updatePathSummary();
+    if (state.viewMode === "cards") renderTableOnly();
+    scheduleAutoSave();
+    showToast("Updated shared folder paths in project JSON.");
+  });
+});
+
+document.getElementById("connectRootFolderBtn").addEventListener("click", () => connectFolderForLinks("root"));
+document.getElementById("connectSubFolderBtn").addEventListener("click", () => connectFolderForLinks("submittals"));
+document.getElementById("connectRfiFolderBtn").addEventListener("click", () => connectFolderForLinks("rfis"));
+document.getElementById("settingsRefreshLinksBtn").addEventListener("click", () => refreshLinkedFiles({ interactive: true, silent: false }));
+document.getElementById("refreshLinksBtn").addEventListener("click", () => refreshLinkedFiles({ interactive: true, silent: false }));
+
+// Settings -> Backups
+const backupScheduleSelect = document.getElementById("backupScheduleSelect");
+backupScheduleSelect.value = state.backupSchedule;
+document.getElementById("chooseBackupFolderBtn").addEventListener("click", chooseBackupFolder);
+document.getElementById("reconnectBackupBtn").addEventListener("click", reconnectBackupFolder);
+document.getElementById("snapshotNowBtn").addEventListener("click", () => takeBackupSnapshot("manual"));
+document.getElementById("restoreBackupBtn").addEventListener("click", restoreFromBackup);
+backupScheduleSelect.addEventListener("change", e => {
+  state.backupSchedule = e.target.value;
+  safeLocalSet("log_backup_schedule", state.backupSchedule);
+  setupBackupInterval();
+  showToast("Updated automatic backup schedule.");
+});
+
+// Connect Modal Wiring
+document.getElementById("changeIdentityInlineBtn").addEventListener("click", () => {
+  connectModalEditIdentity = true;
+  updateIdentityUi();
+  document.getElementById("userNameInput").focus();
+});
 document.getElementById("connectBtn").addEventListener("click", openConnectModal);
 document.getElementById("closeConnectModalBtn").addEventListener("click", () => {
   if (state.mode === "disconnected") state.mode = "preview";
@@ -1283,7 +1704,10 @@ document.getElementById("fallbackJsonInput").addEventListener("change", async e 
   e.target.value = "";
 });
 document.getElementById("createSharedJsonBtn").addEventListener("click", createNewSharedJson);
-document.getElementById("releaseLockBtn").addEventListener("click", releaseLock);
+document.getElementById("releaseLockBtn").addEventListener("click", () => {
+  closeAllPopovers();
+  releaseLock();
+});
 
 // Project Name & Number inline editing
 document.getElementById("projectNameInput").addEventListener("input", e => {
@@ -1299,35 +1723,10 @@ document.getElementById("projectNumberInput").addEventListener("input", e => {
   scheduleAutoSave();
 });
 
-// Backups Popover
-const backupBtn = document.getElementById("backupBtn");
-const backupPopover = document.getElementById("backupPopover");
-const backupScheduleSelect = document.getElementById("backupScheduleSelect");
-backupScheduleSelect.value = state.backupSchedule;
-
-backupBtn.addEventListener("click", e => {
-  e.stopPropagation();
-  backupPopover.classList.toggle("open");
-});
-document.addEventListener("click", e => {
-  if (!backupPopover.contains(e.target) && !backupBtn.contains(e.target)) {
-    backupPopover.classList.remove("open");
-  }
-});
-document.getElementById("chooseBackupFolderBtn").addEventListener("click", chooseBackupFolder);
-document.getElementById("reconnectBackupBtn").addEventListener("click", reconnectBackupFolder);
-document.getElementById("snapshotNowBtn").addEventListener("click", () => takeBackupSnapshot("manual"));
-document.getElementById("restoreBackupBtn").addEventListener("click", restoreFromBackup);
-backupScheduleSelect.addEventListener("change", e => {
-  state.backupSchedule = e.target.value;
-  safeLocalSet("log_backup_schedule", state.backupSchedule);
-  setupBackupInterval();
-  showToast("Updated automatic backup schedule.");
-});
-
 // Export Modal
 const exportModal = document.getElementById("exportModal");
 document.getElementById("exportBtn").addEventListener("click", () => {
+  closeAllPopovers();
   document.getElementById("exportFilterRowWrap").style.display = hasActiveFilters() ? "flex" : "none";
   exportModal.classList.add("open");
 });
@@ -1367,17 +1766,17 @@ document.getElementById("offlinePrintBtn").addEventListener("click", () => {
   exportViaBrowserPrint({ data: state.data, scope, rowScope, getExportRows });
 });
 
-// KPI Click Filtering
-document.querySelectorAll(".kpi-card").forEach(card => {
-  card.addEventListener("click", () => {
-    const k = card.dataset.kpi;
+// Status Strip Click Filtering
+document.querySelectorAll(".status-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    const k = chip.dataset.kpi;
     if (k === "total") state.kpiFilter = "";
     else state.kpiFilter = (state.kpiFilter === k) ? "" : k;
     renderTableOnly();
   });
 });
 
-// Tabs, Row Style Toggle & Filter Controls
+// Tabs, View Mode & Filter Controls
 document.getElementById("tabSubmittals").addEventListener("click", () => {
   state.activeTab = "submittals";
   state.sort = { key: null, dir: 1 };
@@ -1388,10 +1787,19 @@ document.getElementById("tabRfis").addEventListener("click", () => {
   state.sort = { key: null, dir: 1 };
   renderTableOnly();
 });
-document.getElementById("rowStyleToggleBtn").addEventListener("click", () => {
-  state.rowStyle = state.rowStyle === "classic" ? "clean" : "classic";
-  safeLocalSet("log_row_style", state.rowStyle);
-  updateRowStyleToggleUi();
+document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const nextView = btn.dataset.view;
+    if (!nextView || nextView === state.viewMode) return;
+    state.viewMode = nextView;
+    safeLocalSet("log_view_mode", state.viewMode);
+    renderTableOnly();
+  });
+});
+document.getElementById("expandSubfoldersBtn").addEventListener("click", () => {
+  state.subfoldersExpanded = !state.subfoldersExpanded;
+  document.getElementById("expandSubfoldersBtn").textContent = state.subfoldersExpanded ? "Collapse Subfolders" : "Expand Subfolders";
+  renderTableOnly();
 });
 document.getElementById("searchInput").addEventListener("input", e => {
   state.search = e.target.value;
@@ -1463,46 +1871,7 @@ tableContainer.addEventListener("click", e => {
 
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
-  const action = btn.dataset.action;
-  const id = btn.dataset.id;
-  const list = state.data[state.activeTab];
-  const idx = list.findIndex(r => r.id === id);
-  if (idx === -1) return;
-
-  if (action === "inspect") {
-    const cached = state.rawTextCache[id];
-    if (!cached) return;
-    document.getElementById("drawerTitle").textContent = list[idx].submittalNo || list[idx].rfiNo || "Imported PDF Text";
-    document.getElementById("drawerSub").textContent = cached.filename;
-    document.getElementById("drawerBody").innerHTML = `
-      <div><h4 style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--ink-muted);">Page 1</h4><pre class="raw-pre">${escapeHtml(cached.page1 || "(No text)")}</pre></div>
-      <div><h4 style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--ink-muted);">Page 2</h4><pre class="raw-pre">${escapeHtml(cached.page2 || "(No text)")}</pre></div>`;
-    document.getElementById("inspectorBackdrop").classList.add("open");
-    return;
-  }
-
-  if (state.mode !== "editing") return;
-
-  if (action === "duplicate") {
-    const copy = deepClone(list[idx]);
-    copy.id = genRowId(state.activeTab === "submittals" ? "sub" : "rfi");
-    list.splice(idx + 1, 0, copy);
-    renderTableOnly();
-    scheduleAutoSave();
-    showToast("Duplicated row.");
-  } else if (action === "delete") {
-    const removed = list.splice(idx, 1)[0];
-    const savedTab = state.activeTab;
-    renderTableOnly();
-    scheduleAutoSave();
-    showToast(`Deleted ${removed.submittalNo || removed.rfiNo || "row"}.`, {
-      undo: () => {
-        state.data[savedTab].splice(Math.min(idx, state.data[savedTab].length), 0, removed);
-        renderTableOnly();
-        scheduleAutoSave();
-      },
-    });
-  }
+  handleRowAction(btn.dataset.action, btn.dataset.id);
 });
 
 tableContainer.addEventListener("input", e => {
@@ -1512,9 +1881,10 @@ tableContainer.addEventListener("input", e => {
   const row = state.data[state.activeTab].find(r => r.id === el.dataset.id);
   if (!row) return;
   row[el.dataset.key] = el.value;
-  if (el.tagName === "TEXTAREA") {
+  if (!supportsFieldSizing && el.tagName === "TEXTAREA") {
+    const minH = state.density === "compact" ? 34 : 40;
     el.style.height = "auto";
-    el.style.height = `${Math.max(42, el.scrollHeight)}px`;
+    el.style.height = `${Math.max(minH, el.scrollHeight)}px`;
   }
   scheduleAutoSave();
 });
@@ -1532,13 +1902,10 @@ tableContainer.addEventListener("change", e => {
   } else {
     row[key] = el.value;
   }
-  // Smart sync: setting Returned to CM sets Ball in Court -> Closed if still Architect
   if (key === "returnedToCm" && row[key].trim() !== "" && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";
   }
 
-  // Only rebuild the whole table if active filters or sorting could move/hide this row.
-  // Otherwise update in place so Tab keyboard navigation never loses focus.
   if (hasActiveFilters() || state.sort.key) {
     renderTableOnly();
   } else {
@@ -1547,233 +1914,8 @@ tableContainer.addEventListener("change", e => {
   scheduleAutoSave();
 });
 
-// PDF Drop Zone Wiring
-const dropZone = document.getElementById("dropZone");
-const pdfInput = document.getElementById("pdfFileInput");
-dropZone.addEventListener("click", () => {
-  if (state.mode !== "editing") {
-    handlePdfFiles([]);
-    return;
-  }
-  pdfInput.click();
-});
-dropZone.addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dropZone.click(); }
-});
-pdfInput.addEventListener("change", e => {
-  if (e.target.files.length) handlePdfFiles(e.target.files);
-  pdfInput.value = "";
-});
-["dragenter", "dragover"].forEach(evt => {
-  dropZone.addEventListener(evt, e => {
-    e.preventDefault(); e.stopPropagation();
-    if (state.mode === "editing") dropZone.classList.add("drag-over");
-  });
-});
-["dragleave", "drop"].forEach(evt => {
-  dropZone.addEventListener(evt, e => {
-    e.preventDefault(); e.stopPropagation();
-    dropZone.classList.remove("drag-over");
-  });
-});
-dropZone.addEventListener("drop", e => {
-  if (e.dataTransfer && e.dataTransfer.files.length) handlePdfFiles(e.dataTransfer.files);
-});
-window.addEventListener("dragover", e => e.preventDefault());
-window.addEventListener("drop", e => {
-  e.preventDefault();
-  if (e.target !== dropZone && !dropZone.contains(e.target) && e.dataTransfer?.files?.length) {
-    handlePdfFiles(e.dataTransfer.files);
-  }
-});
-
-// Scope PDF routing toggle to #dropZone so it never collides with #viewModeToggle
-document.querySelectorAll("#dropZone .seg-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#dropZone .seg-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.intakeMode = btn.dataset.mode;
-  });
-});
-
-// =======================================================================
-// Data Cards View: Folder Links, Copy Path & Quick-Edit Modal
-// =======================================================================
-function updatePathSummary() {
-  const el = document.getElementById("pathPreviewSummary");
-  if (!el) return;
-  el.textContent = `Submittals: ${state.subBase || "./"}  |  RFIs: ${state.rfiBase || "./"}`;
-}
-
-function copyTextToClipboard(text) {
-  const done = () => showToast(`Copied path: ${text}`);
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyText(text, done));
-  } else {
-    fallbackCopyText(text, done);
-  }
-}
-
-function fallbackCopyText(text, cb) {
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand("copy"); } catch (_) {}
-  ta.remove();
-  if (cb) cb();
-}
-
-function openEditItemModal(id) {
-  if (state.mode !== "editing") return;
-  const list = state.data[state.activeTab];
-  const row = list.find(r => r.id === id);
-  if (!row) return;
-
-  state.editingCardId = id;
-  const isSub = state.activeTab === "submittals";
-  const cols = getVisibleColumns(state.activeTab).filter(c => c.type !== "computed");
-  document.getElementById("editItemModalTitle").textContent =
-    `Edit ${isSub ? "Submittal" : "RFI"}${row.submittalNo || row.rfiNo ? ` — ${row.submittalNo || row.rfiNo}` : ""}`;
-
-  const fieldsEl = document.getElementById("editItemFields");
-  fieldsEl.innerHTML = cols.map(col => {
-    const val = row[col.key] ?? "";
-    const spanCls = col.type === "textarea" ? " span-2" : "";
-    if (col.type === "select") {
-      const opts = col.options.map(o =>
-        `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
-      ).join("");
-      return `
-        <div class="field-group${spanCls}">
-          <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
-          <select id="editField_${col.key}" class="field-select" data-edit-key="${col.key}">${opts}</select>
-        </div>`;
-    }
-    if (col.type === "textarea") {
-      return `
-        <div class="field-group${spanCls}">
-          <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
-          <textarea id="editField_${col.key}" class="edit-textarea" data-edit-key="${col.key}">${escapeHtml(val)}</textarea>
-        </div>`;
-    }
-    const ph = col.type === "date" ? "MM/DD/YYYY" : "";
-    return `
-      <div class="field-group${spanCls}">
-        <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
-        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}" type="text" value="${escapeHtml(val)}" placeholder="${ph}" data-edit-key="${col.key}" />
-      </div>`;
-  }).join("");
-
-  document.getElementById("editItemModal").classList.add("open");
-}
-
-function closeEditItemModal() {
-  state.editingCardId = null;
-  document.getElementById("editItemModal").classList.remove("open");
-}
-
-function saveEditItemModal() {
-  if (state.mode !== "editing" || !state.editingCardId) return;
-  const list = state.data[state.activeTab];
-  const row = list.find(r => r.id === state.editingCardId);
-  if (!row) {
-    closeEditItemModal();
-    return;
-  }
-
-  document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
-    const key = el.dataset.editKey;
-    if (DATE_KEYS.includes(key)) {
-      row[key] = normalizeDate(el.value);
-    } else {
-      row[key] = el.value;
-    }
-  });
-  if (row.returnedToCm && row.returnedToCm.trim() !== "" && row.ballInCourt === "Architect") {
-    row.ballInCourt = "Closed";
-  }
-
-  closeEditItemModal();
-  renderTableOnly();
-  scheduleAutoSave();
-  showToast(`Saved changes to ${row.submittalNo || row.rfiNo || "item"}.`);
-}
-
-document.getElementById("closeEditItemBtn").addEventListener("click", closeEditItemModal);
-document.getElementById("cancelEditItemBtn").addEventListener("click", closeEditItemModal);
-document.getElementById("saveEditItemBtn").addEventListener("click", saveEditItemModal);
-
-// View Mode Switcher (Table / Cards)
-document.querySelectorAll("#viewModeToggle .seg-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const nextView = btn.dataset.view;
-    if (!nextView || nextView === state.viewMode) return;
-    state.viewMode = nextView;
-    safeLocalSet("log_view_mode", state.viewMode);
-    renderTableOnly();
-  });
-});
-
-// Cards Toolbar: Folder Links, Subfolder Expansion & Presets
-const subBaseInput = document.getElementById("subBaseInput");
-const rfiBaseInput = document.getElementById("rfiBaseInput");
-document.getElementById("togglePathsBtn").addEventListener("click", () => {
-  document.getElementById("pathPanel").classList.toggle("collapsed");
-});
-document.getElementById("expandSubfoldersBtn").addEventListener("click", () => {
-  state.subfoldersExpanded = !state.subfoldersExpanded;
-  document.getElementById("expandSubfoldersBtn").textContent = state.subfoldersExpanded ? "Collapse Subfolders" : "Expand Subfolders";
-  renderTableOnly();
-});
-subBaseInput.addEventListener("input", e => {
-  state.subBase = e.target.value;
-  safeLocalSet("log_cards_sub_base", state.subBase);
-  updatePathSummary();
-  renderTableOnly();
-});
-rfiBaseInput.addEventListener("input", e => {
-  state.rfiBase = e.target.value;
-  safeLocalSet("log_cards_rfi_base", state.rfiBase);
-  updatePathSummary();
-  renderTableOnly();
-});
-document.querySelectorAll("[data-path-preset]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const preset = btn.dataset.pathPreset;
-    if (preset === "relative") {
-      state.subBase = "./";
-      state.rfiBase = "./";
-    } else if (preset === "split") {
-      state.subBase = "./Submittals/";
-      state.rfiBase = "./RFIs/";
-    } else if (preset === "unc") {
-      state.subBase = "\\\\Server\\Projects\\ProjectName\\Submittals\\";
-      state.rfiBase = "\\\\Server\\Projects\\ProjectName\\RFIs\\";
-      document.getElementById("pathPanel").classList.remove("collapsed");
-    }
-    subBaseInput.value = state.subBase;
-    rfiBaseInput.value = state.rfiBase;
-    safeLocalSet("log_cards_sub_base", state.subBase);
-    safeLocalSet("log_cards_rfi_base", state.rfiBase);
-    updatePathSummary();
-    renderTableOnly();
-    showToast("Updated folder link paths.");
-  });
-});
-
-// Delegated Card Actions (copy-path, edit, inspect, duplicate, delete)
-document.getElementById("cardsContainer").addEventListener("click", e => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  const action = btn.dataset.action;
-
-  if (action === "copy-path") {
-    copyTextToClipboard(btn.dataset.path || "");
-    return;
-  }
-
-  const id = btn.dataset.id;
+// Shared Row / Card Action Handler
+function handleRowAction(action, id) {
   const list = state.data[state.activeTab];
   const idx = list.findIndex(r => r.id === id);
   if (idx === -1) return;
@@ -1814,21 +1956,183 @@ document.getElementById("cardsContainer").addEventListener("click", e => {
       },
     });
   }
+}
+
+// Cards Actions & Copy Path
+function copyTextToClipboard(text) {
+  const done = () => showToast(`Copied path: ${text}`);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyText(text, done));
+  } else {
+    fallbackCopyText(text, done);
+  }
+}
+
+function fallbackCopyText(text, cb) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (_) {}
+  ta.remove();
+  if (cb) cb();
+}
+
+document.getElementById("cardsContainer").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  if (btn.dataset.action === "copy-path") {
+    copyTextToClipboard(btn.dataset.path || "");
+    return;
+  }
+  handleRowAction(btn.dataset.action, btn.dataset.id);
 });
 
-// Inspector Drawer close
+// Quick-Edit Modal (used in Cards view)
+function openEditItemModal(id) {
+  if (state.mode !== "editing") return;
+  const list = state.data[state.activeTab];
+  const row = list.find(r => r.id === id);
+  if (!row) return;
+
+  state.editingCardId = id;
+  const isSub = state.activeTab === "submittals";
+  const cols = getVisibleColumns(state.activeTab).filter(c => c.type !== "computed");
+  document.getElementById("editItemModalTitle").textContent =
+    `Edit ${isSub ? "Submittal" : "RFI"}${row.submittalNo || row.rfiNo ? ` — ${row.submittalNo || row.rfiNo}` : ""}`;
+
+  document.getElementById("editItemFields").innerHTML = cols.map(col => {
+    const val = row[col.key] ?? "";
+    const spanCls = col.type === "textarea" ? " span-2" : "";
+    if (col.type === "select") {
+      const opts = col.options.map(o =>
+        `<option value="${escapeHtml(o)}"${val === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
+      ).join("");
+      return `
+        <div class="field-group${spanCls}">
+          <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
+          <select id="editField_${col.key}" class="field-select" data-edit-key="${col.key}">${opts}</select>
+        </div>`;
+    }
+    if (col.type === "textarea") {
+      return `
+        <div class="field-group${spanCls}">
+          <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
+          <textarea id="editField_${col.key}" class="edit-textarea" data-edit-key="${col.key}">${escapeHtml(val)}</textarea>
+        </div>`;
+    }
+    const ph = col.type === "date" ? "MM/DD/YYYY" : "";
+    return `
+      <div class="field-group${spanCls}">
+        <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
+        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}" type="text" value="${escapeHtml(val)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-edit-key="${col.key}" />
+      </div>`;
+  }).join("");
+
+  document.getElementById("editItemModal").classList.add("open");
+}
+
+function closeEditItemModal() {
+  state.editingCardId = null;
+  document.getElementById("editItemModal").classList.remove("open");
+}
+
+function saveEditItemModal() {
+  if (state.mode !== "editing" || !state.editingCardId) return;
+  const list = state.data[state.activeTab];
+  const row = list.find(r => r.id === state.editingCardId);
+  if (!row) {
+    closeEditItemModal();
+    return;
+  }
+
+  document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
+    const key = el.dataset.editKey;
+    row[key] = DATE_KEYS.includes(key) ? normalizeDate(el.value) : el.value;
+  });
+  if (row.returnedToCm && row.returnedToCm.trim() !== "" && row.ballInCourt === "Architect") {
+    row.ballInCourt = "Closed";
+  }
+
+  closeEditItemModal();
+  renderTableOnly();
+  scheduleAutoSave();
+  showToast(`Saved changes to ${row.submittalNo || row.rfiNo || "item"}.`);
+}
+
+document.getElementById("closeEditItemBtn").addEventListener("click", closeEditItemModal);
+document.getElementById("cancelEditItemBtn").addEventListener("click", closeEditItemModal);
+document.getElementById("saveEditItemBtn").addEventListener("click", saveEditItemModal);
+
+// Global Window Drag-and-Drop PDF Overlay + Compact Import Popover
+const pdfInput = document.getElementById("pdfFileInput");
+const dragOverlay = document.getElementById("dragOverlay");
+
+document.getElementById("browsePdfBtn").addEventListener("click", () => {
+  closeAllPopovers();
+  if (state.mode !== "editing") {
+    handlePdfFiles([]);
+    return;
+  }
+  pdfInput.click();
+});
+document.querySelectorAll("#intakeModeGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#intakeModeGroup .seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.intakeMode = btn.dataset.mode;
+  });
+});
+pdfInput.addEventListener("change", e => {
+  if (e.target.files.length) handlePdfFiles(e.target.files);
+  pdfInput.value = "";
+});
+
+window.addEventListener("dragenter", e => {
+  if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+  e.preventDefault();
+  dragDepth += 1;
+  if (state.mode === "editing") dragOverlay.classList.add("visible");
+});
+window.addEventListener("dragover", e => {
+  if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+  e.preventDefault();
+});
+window.addEventListener("dragleave", () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dragOverlay.classList.remove("visible");
+});
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  dragDepth = 0;
+  dragOverlay.classList.remove("visible");
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    handlePdfFiles(e.dataTransfer.files);
+  }
+});
+
+// Inspector Drawer & Keyboard Shortcuts
 const closeDrawer = () => document.getElementById("inspectorBackdrop").classList.remove("open");
 document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
 document.getElementById("inspectorBackdrop").addEventListener("click", e => {
   if (e.target.id === "inspectorBackdrop") closeDrawer();
 });
+
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closeDrawer();
-    backupPopover.classList.remove("open");
+    closeAllPopovers();
     closeExport();
-    closeSwitchUserModal();
+    closeSettingsModal();
     closeEditItemModal();
+    if (state.mode !== "disconnected") closeConnectModal();
+  } else if (
+    e.key === "Enter" &&
+    state.mode === "reconnect_ready" &&
+    state.storedFileHandle &&
+    document.activeElement === document.body
+  ) {
+    connectToFileHandle(state.storedFileHandle);
   }
 });
 
@@ -1856,15 +2160,39 @@ window.addEventListener("beforeunload", e => {
 });
 
 // =======================================================================
-// Startup Initialization (Silent Dual-Storage Identity Hydration)
+// Frictionless Startup Initialization
 // =======================================================================
 window.addEventListener("DOMContentLoaded", async () => {
   initPresenceChannel();
-  subBaseInput.value = state.subBase;
-  rfiBaseInput.value = state.rfiBase;
+  applyThemeAndScheme();
+
   state.userName = await loadPersistedUserName();
   state.storedFileHandle = await loadHandle(storageScope, "sharedJson");
   state.storedBackupDirHandle = await loadHandle(storageScope, "backupDir");
+  state.storedSubDirHandle = await loadHandle(storageScope, "submittalsDir");
+  state.storedRfiDirHandle = await loadHandle(storageScope, "rfisDir");
+
+  // Returning user with saved initials + saved shared JSON file: never bother with startup popup
+  if (hasFsApi && state.userName && state.storedFileHandle) {
+    let perm = "prompt";
+    try {
+      perm = await state.storedFileHandle.queryPermission({ mode: "readwrite" });
+    } catch (_) {
+      perm = "prompt";
+    }
+
+    if (perm === "granted") {
+      renderAll();
+      await connectToFileHandle(state.storedFileHandle, { silentPrompt: true });
+      return;
+    }
+
+    // Browser restarted — Chromium requires 1 click; show slim reconnect bar instead of full modal
+    state.mode = "reconnect_ready";
+    renderAll();
+    return;
+  }
+
   renderAll();
   openConnectModal();
 });

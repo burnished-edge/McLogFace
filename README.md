@@ -16,24 +16,25 @@ Copy **only one file** into your project folder on the shared server:
 └── DO_NOT_DELETE_Log_Data.json       <-- created automatically on first run
 ```
 
-To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_Template.html` in place — all project data remains untouched in `DO_NOT_DELETE_Log_Data.json`. The active version is displayed in the bottom-right footer of the sheet.
+To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_Template.html` in place — all project data, shared folder paths, and color scheme settings remain intact in `DO_NOT_DELETE_Log_Data.json`. The active version is displayed in the bottom-right footer.
 
 ---
 
-## Key Features
+## Key Features (`v3.0.0`)
 
-- **Shared JSON Concurrency Locking:** First user holds the edit lock; teammates open in live-polling Read-Only mode. Includes:
-  - Best-effort lock auto-release on tab close (`pagehide` / `beforeunload`) and edit flush on tab hide (`visibilitychange`).
-  - **15-second heartbeat** and **60-second stale-lock timeout** so ungraceful closes clear quickly.
-  - Automatic same-user lock reclaim with a `BroadcastChannel` guard preventing duplicate tabs from silently stealing each other's lock.
-  - Revision-based conflict detection preventing silent overwrites after a lock takeover and release.
-  - Serialized unlock queue so heartbeats cannot race with `Release Lock`.
-- **Persistent User Identity:** Name/initials are stored in both IndexedDB (`SubmittalRfiLogHandles_v1`, global key) and `localStorage` so users aren't repeatedly prompted on startup, with a clickable `User: <Name> · Switch` badge in the top bar.
-- **High-Contrast, Readable UI:** WCAG-friendly `#0F172A` / `#334155` / `#475569` ink palette, larger typography (`14px` base / `13.5px` table cells), sticky table headers, in-place inline edits that preserve `Tab` navigation, and a **Clean View / Classic Colors** row toggle.
-- **Integrated Data Cards View (`Table / Cards` Switcher):** Switch between spreadsheet table and card views on the same live shared JSON, with status badges, metadata grids, alert remarks, collapsible linked-file subfolders, configurable Windows/UNC/relative folder link presets, `Copy Path` buttons, and a Quick-Edit modal.
-- **PDF Cover-Page Importer:** Drag and drop submittal or RFI PDFs to parse fields locally in the browser with duplicate resolution and a raw text inspector drawer. (Flags missing return dates cleanly in Remarks instead of filling invalid dates.)
+- **Frictionless Startup & Shared JSON Locking:**
+  - Returning users with saved initials and a remembered shared JSON file **never see the full startup Connect modal**: if browser write permission is active it auto-reconnects silently; after a full browser restart a slim one-click (or `Enter`) reconnect bar appears at the top.
+  - Best-effort lock auto-release on close (`pagehide` / `beforeunload`), edit flush on tab hide, **15s heartbeat / 60s stale timeout**, same-user reclaim with a `BroadcastChannel` multi-tab guard, revision conflict protection, and a serialized unlock queue.
+- **Architectural Spec Sheet UI & Unified Settings Panel:**
+  - **Light & Dark Mode** (defaults to Light, persisted per-user in `localStorage`).
+  - **5 Project Color Schemes** (`Studio Graphite`, `Architectural Steel`, `Studio Terracotta`, `Sage & Pine`, `Drafting Indigo`) stored inside `DO_NOT_DELETE_Log_Data.json` (`project.colorScheme`) so every project has a distinct visual identity shared across teammates.
+  - Slim clickable status filter strip, decluttered topbar, sticky table headers **and** sticky first ID column, quiet resting table cells, Comfortable/Compact density, Clean/Classic row shading toggle, guided hover tooltips (`[data-tooltip]`), and an **Overall Settings** modal (`Appearance`, `User & File`, `Folder Links`, `Backups`).
+- **Integrated Data Cards View & Live Folder Link Scanner:**
+  - Switch between `Table` and `Cards` views on the same live shared JSON.
+  - **Shared Windows/UNC Folder Paths** (`project.paths.submittalsRoot` and `project.paths.rfisRoot`) live inside `DO_NOT_DELETE_Log_Data.json` so links stay consistent for all users.
+  - **Automatic + Manual `Refresh Links`:** Connect either a single project root folder (auto-detecting Submittals/RFIs subfolders) or separate Submittals and RFIs folders via the File System Access API to recursively match files and workflow stages into `row.files`.
+- **Zero-Chrome PDF Cover-Page Importer:** Drag and drop PDFs anywhere onto the window (a clean drop overlay appears only while dragging) or use the compact `Import PDF` button with duplicate resolution and raw text inspector.
 - **Landscape PDF & Styled Excel Export:** Exports 8.5"×11" landscape PDFs (with offline print fallback) and `.xlsx` workbooks with dynamic row ranges, live KPI formulas, dropdown validations, and 5-tier conditional formatting.
-- **Automatic Backups:** Optional timestamped JSON snapshots saved to a user-selected backup folder.
 
 ---
 
@@ -50,32 +51,4 @@ npm test
 
 # Build and test together
 npm run check
-```
-
-### Repository Structure
-
-```text
-McLogFace/
-├── src/
-│   ├── styles/
-│   │   ├── tokens.css        # High-contrast WCAG palette & design tokens
-│   │   └── layout.css        # Layout, sticky table, modals, print styles
-│   ├── core/
-│   │   ├── config.js         # Constants, columns, lock timings, helpers
-│   │   ├── date-status.js    # Strict date validation, 5-tier status & KPIs
-│   │   ├── schema.js         # Shared JSON normalization
-│   │   ├── lock-logic.js     # Pure lock expiration, reclaim & conflict rules
-│   │   └── storage.js        # IndexedDB + localStorage dual persistence
-│   ├── parsers/
-│   │   └── pdf-parser.js     # Generic cover-page PDF parser
-│   ├── exports/
-│   │   ├── pdf-export.js     # Landscape jsPDF + offline print export
-│   │   └── excel-export.js   # ExcelJS export with dynamic row ceiling
-│   ├── template.html         # Single-file HTML shell
-│   └── app.js                # State, locking, rendering & event wiring
-├── scripts/
-│   └── build.mjs             # Zero-dependency single-file bundler & validator
-├── tests/                    # Native Node unit & build integrity tests
-└── dist/
-    └── Submittal_RFI_Log_Template.html   # Ready-to-deploy standalone artifact
 ```

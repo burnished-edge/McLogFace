@@ -2,12 +2,28 @@
 // 1. Instance Seed, Constants & General Helpers
 // =======================================================================
 export const APP_CONFIG = { instanceId: "blank-project-template", isPrefilled: false };
+
+export const COLOR_SCHEMES = [
+  { id: "graphite",   label: "Studio Graphite",     swatch: "#18181B", desc: "Warm stone paper with monochrome charcoal accents" },
+  { id: "blueprint",  label: "Architectural Steel", swatch: "#1E3A5F", desc: "Cool neutral canvas with drafting steel-blue accents" },
+  { id: "terracotta", label: "Studio Terracotta",   swatch: "#9A3412", desc: "Warm sand paper with architectural terracotta accents" },
+  { id: "forest",     label: "Sage & Pine",         swatch: "#1B4332", desc: "Crisp alabaster paper with deep pine accents" },
+  { id: "slate",      label: "Drafting Indigo",     swatch: "#312E81", desc: "Cool drafting vellum with restrained slate-indigo accents" },
+];
+
+export const DEFAULT_PROJECT_PATHS = {
+  submittalsRoot: "./Submittals/",
+  rfisRoot: "./RFIs/",
+};
+
 export const SEED_DATA = {
   _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
   schemaVersion: 1,
   project: {
     name: "",
     number: "",
+    colorScheme: "graphite",
+    paths: { ...DEFAULT_PROJECT_PATHS },
   },
   meta: {
     revision: 1,

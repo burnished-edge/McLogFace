@@ -1,70 +1,287 @@
-:root {
-  /* High-contrast WCAG AA/AAA surface & ink palette */
-  --bg-canvas: #F8FAFC;
+/* =======================================================================
+   Design Tokens — Light Mode (Default), Dark Mode, and 5 Project Schemes
+   ======================================================================= */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Warm architectural paper surfaces */
+  --bg-canvas: #F6F6F3;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F1F5F9;
-  --bg-hover: #E2E8F0;
-  --bg-zebra: #F8FAFC;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #F0F0EC;
+  --bg-hover: #EAEAE4;
+  --bg-zebra: #FAF9F7;
+  --bg-table-head: #F3F3EF;
+  --ink-table-head: #27272A;
 
-  --border-hairline: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --border-focus: #1D4ED8;
+  --border-hairline: #E6E5E0;
+  --border-strong: #D2D0C8;
+  --border-subtle-grid: #ECEBE6;
 
-  --ink-primary: #0F172A;
-  --ink-secondary: #334155;
-  --ink-muted: #475569;
+  --ink-primary: #141413;
+  --ink-secondary: #484742;
+  --ink-muted: #6C6B64;
   --ink-inverse: #FFFFFF;
 
-  --navy: #0F2942;
-  --navy-header: #1E3A5F;
-  --accent: #1D4ED8;
-  --accent-hover: #1E40AF;
-  --accent-tint: #EFF6FF;
+  /* Default Scheme: Studio Graphite */
+  --accent: #18181B;
+  --accent-hover: #2E2E33;
+  --accent-ink: #FFFFFF;
+  --accent-tint: #F1F1EE;
+  --accent-border: #C8C7C0;
+  --focus-ring: rgba(24, 24, 27, 0.24);
 
-  /* 5-tier high-contrast status palette */
-  --st-complete-bg: #DCFCE7;
+  /* Semantic Status Tokens (Light — WCAG AA+) */
+  --st-complete-bg: #E7F5EC;
   --st-complete-ink: #14532D;
-  --st-complete-bar: #16A34A;
-  --st-complete-tint: #F0FDF4;
+  --st-complete-dot: #16A34A;
 
-  --st-overdue-bg: #FEE2E2;
-  --st-overdue-ink: #7F1D1D;
-  --st-overdue-bar: #DC2626;
-  --st-overdue-tint: #FEF2F2;
+  --st-overdue-bg: #FDECEC;
+  --st-overdue-ink: #881313;
+  --st-overdue-dot: #DC2626;
 
-  --st-soon-bg: #FEF3C7;
-  --st-soon-ink: #78350F;
-  --st-soon-bar: #D97706;
-  --st-soon-tint: #FFFBEB;
+  --st-soon-bg: #FEF5DF;
+  --st-soon-ink: #7C4408;
+  --st-soon-dot: #D97706;
 
-  --st-progress-bg: #DBEAFE;
-  --st-progress-ink: #1E3A8A;
-  --st-progress-bar: #2563EB;
-  --st-progress-tint: #EFF6FF;
+  --st-progress-bg: #EBF2FC;
+  --st-progress-ink: #1E3A6E;
+  --st-progress-dot: #2563EB;
 
-  --st-open-bg: #F1F5F9;
-  --st-open-ink: #1E293B;
-  --st-open-bar: #64748B;
-  --st-open-tint: #FFFFFF;
+  --st-open-bg: #F0F0EC;
+  --st-open-ink: #3F3F3A;
+  --st-open-dot: #78776F;
 
-  --warn-bg: #FFFBEB;
-  --warn-border: #D97706;
-  --warn-ink: #78350F;
-  --err-bg: #FEF2F2;
-  --err-border: #DC2626;
-  --err-ink: #7F1D1D;
-  --ok-bg: #F0FDF4;
-  --ok-border: #16A34A;
+  --warn-bg: #FEF7E4;
+  --warn-border: #E2B857;
+  --warn-ink: #6B3F05;
+  --err-bg: #FDF0F0;
+  --err-border: #E5A0A0;
+  --err-ink: #881313;
+  --ok-bg: #EBF7EF;
+  --ok-border: #96CFA8;
   --ok-ink: #14532D;
 
-  --radius-sm: 5px;
-  --radius-md: 7px;
+  /* Stage Tag Tokens (Light) */
+  --tag-rec-bg: #ECECE7;      --tag-rec-ink: #33332E;
+  --tag-done-bg: #E8EAEF;     --tag-done-ink: #3B4252;
+  --tag-work-bg: #E7F0FA;     --tag-work-ink: #1E3A6E;
+  --tag-cons-bg: #F1ECFA;     --tag-cons-ink: #4C1D95;
+  --tag-sub-bg: #FDF3DA;      --tag-sub-ink: #78350F;
+  --tag-ret-bg: #E5F5EB;      --tag-ret-ink: #14532D;
+
+  --tooltip-bg: #18181B;
+  --tooltip-ink: #FAFAFA;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
   --radius-lg: 10px;
 
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  --shadow-xs: 0 1px 2px rgba(20, 20, 19, 0.04);
+  --shadow-sm: 0 2px 6px rgba(20, 20, 19, 0.06);
+  --shadow-popover: 0 12px 32px rgba(20, 20, 19, 0.14), 0 2px 6px rgba(20, 20, 19, 0.06);
+  --backdrop-scrim: rgba(20, 20, 19, 0.44);
+}
+
+/* =======================================================================
+   Project Color Schemes — Light Mode
+   ======================================================================= */
+:root[data-theme="light"][data-scheme="blueprint"] {
+  --bg-canvas: #F4F6F8;
+  --bg-subtle: #EDF1F5;
+  --bg-hover: #E3E9F0;
+  --bg-table-head: #EEF2F6;
+  --accent: #1E3A5F;
+  --accent-hover: #152B47;
+  --accent-ink: #FFFFFF;
+  --accent-tint: #EAF1F8;
+  --accent-border: #B6CBE0;
+  --focus-ring: rgba(30, 58, 95, 0.25);
+}
+
+:root[data-theme="light"][data-scheme="terracotta"] {
+  --bg-canvas: #F7F5F1;
+  --bg-subtle: #F1ECE4;
+  --bg-hover: #E9E2D7;
+  --bg-table-head: #F3EFE9;
+  --accent: #9A3412;
+  --accent-hover: #7C2D12;
+  --accent-ink: #FFFFFF;
+  --accent-tint: #FDF2EC;
+  --accent-border: #E5B9A3;
+  --focus-ring: rgba(154, 52, 18, 0.24);
+}
+
+:root[data-theme="light"][data-scheme="forest"] {
+  --bg-canvas: #F4F6F4;
+  --bg-subtle: #ECF0EC;
+  --bg-hover: #E1E8E1;
+  --bg-table-head: #EEF2EE;
+  --accent: #1B4332;
+  --accent-hover: #133124;
+  --accent-ink: #FFFFFF;
+  --accent-tint: #EBF4EE;
+  --accent-border: #B4D1BF;
+  --focus-ring: rgba(27, 67, 50, 0.24);
+}
+
+:root[data-theme="light"][data-scheme="slate"] {
+  --bg-canvas: #F5F5F8;
+  --bg-subtle: #EEEEF4;
+  --bg-hover: #E4E4EE;
+  --bg-table-head: #EFEFF5;
+  --accent: #312E81;
+  --accent-hover: #242164;
+  --accent-ink: #FFFFFF;
+  --accent-tint: #EEF0FA;
+  --accent-border: #C1C3E6;
+  --focus-ring: rgba(49, 46, 129, 0.24);
+}
+
+/* =======================================================================
+   Dark Mode — Calibrated High-Contrast Charcoal Surfaces
+   ======================================================================= */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #111110;
+  --bg-surface: #181817;
+  --bg-elevated: #20201E;
+  --bg-subtle: #222220;
+  --bg-hover: #2A2A27;
+  --bg-zebra: #1B1B19;
+  --bg-table-head: #1E1E1C;
+  --ink-table-head: #E4E4E0;
+
+  --border-hairline: #2A2A27;
+  --border-strong: #3A3A36;
+  --border-subtle-grid: #252522;
+
+  --ink-primary: #F2F2EE;
+  --ink-secondary: #BEBEB7;
+  --ink-muted: #93928A;
+  --ink-inverse: #111110;
+
+  /* Default Scheme (Dark): Studio Graphite */
+  --accent: #EAEAE4;
+  --accent-hover: #FFFFFF;
+  --accent-ink: #111110;
+  --accent-tint: #282825;
+  --accent-border: #4A4A44;
+  --focus-ring: rgba(234, 234, 228, 0.32);
+
+  /* Semantic Status Tokens (Dark — WCAG AA+) */
+  --st-complete-bg: #142B1E;
+  --st-complete-ink: #86EFAC;
+  --st-complete-dot: #22C55E;
+
+  --st-overdue-bg: #321617;
+  --st-overdue-ink: #FCA5A5;
+  --st-overdue-dot: #EF4444;
+
+  --st-soon-bg: #302411;
+  --st-soon-ink: #FCD34D;
+  --st-soon-dot: #F59E0B;
+
+  --st-progress-bg: #16243A;
+  --st-progress-ink: #93C5FD;
+  --st-progress-dot: #60A5FA;
+
+  --st-open-bg: #242422;
+  --st-open-ink: #D4D4CE;
+  --st-open-dot: #8F8E86;
+
+  --warn-bg: #2E2210;
+  --warn-border: #7A5416;
+  --warn-ink: #FDE68A;
+  --err-bg: #331617;
+  --err-border: #8B2B2D;
+  --err-ink: #FECACA;
+  --ok-bg: #132A1D;
+  --ok-border: #276942;
+  --ok-ink: #BBF7D0;
+
+  /* Stage Tag Tokens (Dark) */
+  --tag-rec-bg: #2A2A27;      --tag-rec-ink: #D4D4CE;
+  --tag-done-bg: #262A32;     --tag-done-ink: #CBD5E1;
+  --tag-work-bg: #182942;     --tag-work-ink: #93C5FD;
+  --tag-cons-bg: #281E3E;     --tag-cons-ink: #D8B4FE;
+  --tag-sub-bg: #332612;      --tag-sub-ink: #FCD34D;
+  --tag-ret-bg: #142C1E;      --tag-ret-ink: #86EFAC;
+
+  --tooltip-bg: #F2F2EE;
+  --tooltip-ink: #111110;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --backdrop-scrim: rgba(0, 0, 0, 0.65);
+}
+
+/* =======================================================================
+   Project Color Schemes — Dark Mode
+   ======================================================================= */
+:root[data-theme="dark"][data-scheme="blueprint"] {
+  --bg-canvas: #0E1318;
+  --bg-surface: #141B22;
+  --bg-elevated: #1B242D;
+  --bg-subtle: #1A222B;
+  --bg-hover: #222D38;
+  --bg-table-head: #182028;
+  --accent: #60A5FA;
+  --accent-hover: #93C5FD;
+  --accent-ink: #0B192C;
+  --accent-tint: #17273C;
+  --accent-border: #2C486B;
+  --focus-ring: rgba(96, 165, 250, 0.34);
+}
+
+:root[data-theme="dark"][data-scheme="terracotta"] {
+  --bg-canvas: #141110;
+  --bg-surface: #1C1816;
+  --bg-elevated: #241F1C;
+  --bg-subtle: #241E1B;
+  --bg-hover: #2E2723;
+  --bg-table-head: #201B19;
+  --accent: #EA7A47;
+  --accent-hover: #F59A6E;
+  --accent-ink: #1B0D06;
+  --accent-tint: #311D14;
+  --accent-border: #683621;
+  --focus-ring: rgba(234, 122, 71, 0.34);
+}
+
+:root[data-theme="dark"][data-scheme="forest"] {
+  --bg-canvas: #0F1411;
+  --bg-surface: #151C18;
+  --bg-elevated: #1C2520;
+  --bg-subtle: #1B241F;
+  --bg-hover: #232F28;
+  --bg-table-head: #19211C;
+  --accent: #52B788;
+  --accent-hover: #74C69D;
+  --accent-ink: #091E13;
+  --accent-tint: #162B20;
+  --accent-border: #2A5740;
+  --focus-ring: rgba(82, 183, 136, 0.34);
+}
+
+:root[data-theme="dark"][data-scheme="slate"] {
+  --bg-canvas: #101016;
+  --bg-surface: #171720;
+  --bg-elevated: #1F1F2B;
+  --bg-subtle: #1E1E29;
+  --bg-hover: #272736;
+  --bg-table-head: #1B1B26;
+  --accent: #818CF8;
+  --accent-hover: #A5B4FC;
+  --accent-ink: #121036;
+  --accent-tint: #1E1F3A;
+  --accent-border: #3A3D75;
+  --focus-ring: rgba(129, 140, 248, 0.34);
 }

@@ -59,3 +59,25 @@ test("normalizeLoadedJson defaults missing files to empty array and drops blank 
   assert.deepEqual(out.submittals[0].files, []);
   assert.deepEqual(out.rfis[0].files, []);
 });
+
+test("normalizeLoadedJson preserves shared project paths and valid colorScheme", () => {
+  const out = normalizeLoadedJson({
+    project: {
+      name: "Civic Center",
+      number: "2026-04",
+      colorScheme: "terracotta",
+      paths: {
+        submittalsRoot: "\\\\Server\\Share\\Submittals\\",
+        rfisRoot: "\\\\Server\\Share\\RFIs\\",
+      },
+    },
+  });
+  assert.equal(out.project.colorScheme, "terracotta");
+  assert.equal(out.project.paths.submittalsRoot, "\\\\Server\\Share\\Submittals\\");
+  assert.equal(out.project.paths.rfisRoot, "\\\\Server\\Share\\RFIs\\");
+
+  const fallback = normalizeLoadedJson({ project: { colorScheme: "unknown-scheme" } });
+  assert.equal(fallback.project.colorScheme, "graphite");
+  assert.equal(fallback.project.paths.submittalsRoot, "./Submittals/");
+  assert.equal(fallback.project.paths.rfisRoot, "./RFIs/");
+});

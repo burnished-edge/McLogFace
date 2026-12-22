@@ -1,4 +1,12 @@
-import { DISCIPLINES, WORK_STAGES, BALL_IN_COURT, DISPOSITIONS, genRowId } from "./config.js";
+import {
+  DISCIPLINES,
+  WORK_STAGES,
+  BALL_IN_COURT,
+  DISPOSITIONS,
+  COLOR_SCHEMES,
+  DEFAULT_PROJECT_PATHS,
+  genRowId,
+} from "./config.js";
 
 // =======================================================================
 // 3. JSON Schema Normalization
@@ -58,12 +66,25 @@ export function normalizeRfiRow(r) {
 
 export function normalizeLoadedJson(raw) {
   const d = raw && typeof raw === "object" ? raw : {};
+  const validSchemeIds = COLOR_SCHEMES.map(s => s.id);
+  const rawScheme = d.project && typeof d.project.colorScheme === "string" ? d.project.colorScheme : "";
+  const rawPaths = d.project && d.project.paths && typeof d.project.paths === "object" ? d.project.paths : {};
+
   return {
     _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
     schemaVersion: 1,
     project: {
       name: (d.project && typeof d.project.name === "string") ? d.project.name : "",
       number: (d.project && typeof d.project.number === "string") ? d.project.number : "",
+      colorScheme: validSchemeIds.includes(rawScheme) ? rawScheme : "graphite",
+      paths: {
+        submittalsRoot: typeof rawPaths.submittalsRoot === "string" && rawPaths.submittalsRoot.trim()
+          ? rawPaths.submittalsRoot
+          : DEFAULT_PROJECT_PATHS.submittalsRoot,
+        rfisRoot: typeof rawPaths.rfisRoot === "string" && rawPaths.rfisRoot.trim()
+          ? rawPaths.rfisRoot
+          : DEFAULT_PROJECT_PATHS.rfisRoot,
+      },
     },
     meta: {
       revision: (d.meta && Number.isFinite(d.meta.revision)) ? d.meta.revision : 1,

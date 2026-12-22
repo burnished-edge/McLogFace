@@ -20,6 +20,7 @@ const JS_FILES = [
   "src/core/date-status.js",
   "src/core/schema.js",
   "src/core/paths.js",
+  "src/core/folder-scanner.js",
   "src/core/lock-logic.js",
   "src/core/storage.js",
   "src/parsers/pdf-parser.js",
