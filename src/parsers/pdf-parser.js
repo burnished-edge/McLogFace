@@ -1,0 +1,254 @@
+import { genRowId } from "../core/config.js";
+import { normalizeDate } from "../core/date-status.js";
+
+// =======================================================================
+// 6. PDF Text Extraction & Cover-Page Field Parsers
+// =======================================================================
+export function normalizeText(raw) {
+  if (!raw) return "";
+  return raw
+    .replace(/\u01EA/g, "Q")
+    .replace(/\u01EB/g, "q")
+    .replace(/\u0391/g, "A")
+    .replace(/\u00A0/g, " ")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .trim();
+}
+
+export async function extractPageLines(page) {
+  const content = await page.getTextContent();
+  const items = content.items.filter(it => typeof it.str === "string" && it.str.length > 0);
+  if (!items.length) return "";
+  const lines = [];
+  for (const it of items) {
+    const x = it.transform[4];
+    const y = it.transform[5];
+    const w = it.width || 0;
+    let line = lines.find(l => Math.abs(l.y - y) <= 3.5);
+    if (!line) {
+      line = { y, chunks: [] };
+      lines.push(line);
+    }
+    line.chunks.push({ x, w, str: it.str });
+  }
+  lines.sort((a, b) => b.y - a.y);
+  return normalizeText(lines.map(line => {
+    line.chunks.sort((a, b) => a.x - b.x);
+    let out = "";
+    let prevEnd = null;
+    for (const c of line.chunks) {
+      if (prevEnd !== null && (c.x - prevEnd) > 2.5 && !out.endsWith(" ") && !c.str.startsWith(" ")) out += " ";
+      out += c.str;
+      prevEnd = c.x + c.w;
+    }
+    return out.trim();
+  }).filter(Boolean).join("\n"));
+}
+
+export async function readFirstTwoPages(file) {
+  if (!window.pdfjsLib) throw new Error("PDF.js not loaded.");
+  const buf = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf), useSystemFonts: true }).promise;
+  const pages = [];
+  const maxP = Math.min(2, pdf.numPages);
+  for (let p = 1; p <= maxP; p++) {
+    pages.push(await extractPageLines(await pdf.getPage(p)));
+  }
+  await pdf.destroy();
+  return { page1: pages[0] || "", page2: pages[1] || "" };
+}
+
+export function inferDiscipline(text, specSection) {
+  const d = (specSection || "").replace(/\s+/g, "");
+  if (d.length >= 2) {
+    const div = d.slice(0, 2);
+    if (div === "28") return "Fire Alarm";
+    if (["21", "22", "23", "26", "27"].includes(div)) return "MEP";
+    if (div === "03") return "Structural";
+    if (div === "05") return d.startsWith("0540") ? "Architectural" : "Structural";
+    if (["31", "32", "33"].includes(div)) return "Civil";
+    if (["04", "06", "07", "08", "09", "10", "11", "12"].includes(div)) return "Architectural";
+  }
+  const hay = (text || "").toLowerCase();
+  if (/\bfire\s*alarm\b|\b28\s*31\b/.test(hay)) return "Fire Alarm";
+  if (/\bsteel\b|\bstructural\b|\bhss\b|\bcolumn|\bs[1-9]\.\d{2}\b/.test(hay)) return "Structural";
+  if (/\bhvac\b|\bmep\b|\bduct|\bdamper|\bgrille|\bdiffuser|\blighting|\belectrical|\bconduit|\bplumbing|\btab\b|\bcircuit/.test(hay)) return "MEP";
+  if (/\bcivil\b|\bgrading\b|\bsite\s*utility/.test(hay)) return "Civil";
+  return "Architectural";
+}
+
+export function detectDocType(filename, page1, page2, intakeMode = "auto") {
+  if (intakeMode === "submittal") return "submittals";
+  if (intakeMode === "rfi") return "rfis";
+  const combined = `${page1}\n${page2}`;
+  const fname = filename.toLowerCase();
+  let subScore = 0;
+  let rfiScore = 0;
+  if (/Transmittal\s+(?:No\.?|Date)\s*:/i.test(page1)) subScore += 4;
+  if (/SUBMITTAL\s*#\s*:/i.test(combined)) subScore += 5;
+  if (/SUBMITTAL\s+NAME\s*:/i.test(combined)) subScore += 3;
+  if (/submittal/i.test(fname) || /^\d{6}-\d{3}-\d{3}/.test(fname)) subScore += 3;
+  if (/REQUEST\s+FOR\s+INFORMATION\s*\(RFI\)/i.test(page1)) rfiScore += 5;
+  if (/RFI\s*No\.?\s*:/i.test(page1)) rfiScore += 4;
+  if (/^rfi[\s_-]*\d+/i.test(fname)) rfiScore += 3;
+  return subScore >= rfiScore ? "submittals" : "rfis";
+}
+
+export function cleanFilenameBase(filename) {
+  return filename.replace(/\.pdf$/i, "").replace(/[\s_-]*(WORK|REVIEWED|RESPONSE)\s*$/i, "").trim();
+}
+
+export function parseRfi(filename, page1, page2) {
+  const fnameClean = cleanFilenameBase(filename);
+  let rfiNo = "";
+  const mNo = page1.match(/RFI\s*No\.?\s*:\s*([A-Z0-9\-]+)/i);
+  if (mNo) {
+    const rawNum = mNo[1].trim();
+    rfiNo = /^\d+$/.test(rawNum) ? `RFI ${rawNum.padStart(3, "0")}` : rawNum;
+  } else {
+    const fnNo = filename.match(/RFI[\s_-]*0*(\d+)/i);
+    if (fnNo) rfiNo = `RFI ${fnNo[1].padStart(3, "0")}`;
+  }
+
+  const mSub = page1.match(/Date\s+Submitted\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const receivedFromCm = mSub ? normalizeDate(mSub[1]) : "";
+  const mDue = page1.match(/Response\s+Required(?:\s+By)?\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const dueDate = mDue ? normalizeDate(mDue[1]) : "";
+
+  let subject = "";
+  const mSubj = page1.match(/Subject\s*(?:\([^)]*\))?\s*:?\s*(.*)(?:\n([^\n]+))?/i);
+  if (mSubj) {
+    const s1 = (mSubj[1] || "").trim();
+    const s2 = (mSubj[2] || "").trim();
+    if (s1 && !/^Question\s*\//i.test(s1)) subject = s1;
+    else if (s2 && !/^Question\s*\//i.test(s2)) subject = s2;
+  }
+  if (!subject) subject = fnameClean.replace(/^RFI[\s_-]*\d+[\s_-]*/i, "").trim();
+
+  let originatedBy = "";
+  const mOrig = page1.match(/Originated\s+By\s*(?:\([^)]*\))?\s*:?\s*\n?([^\n]+)/i);
+  if (mOrig) {
+    originatedBy = mOrig[1]
+      .replace(/Spec\s+Section\s*\/\s*Drawing\s+Ref\.?\s*:.*$/i, "")
+      .replace(/\bCon\s+tractor\b/gi, "Contractor")
+      .trim();
+  }
+  const mRef = page1.match(/Drawing\s+Ref\.?\s*:\s*([^\n]+)/i);
+  const drawRef = mRef ? mRef[1].trim() : "";
+
+  const isUrgent = /[☒☑✔✓]\s*Urgent/i.test(page1) || /Urgent\s*[☒☑✔✓]/i.test(page1) || /treat\s+this\s+RFI\s+as\s+URGENT/i.test(page1);
+  const costImpact = /Cost\s+Impact\s+Anticipated\?\s*[☒☑✔✓]\s*Yes/i.test(page1);
+  const schedImpact = /Schedule\s+Impact\s+Anticipated\?\s*[☒☑✔✓]\s*Yes/i.test(page1);
+  const isWork = /[\s_-]WORK\b/i.test(filename);
+  const isResponse = /[\s_-]RESPONSE\b/i.test(filename);
+
+  const remarkParts = [];
+  let returnedToCm = "";
+  if (isResponse) {
+    const mRespDate = (page2 || "").match(/Date\s+Responded[^\d\n]*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+    if (mRespDate) {
+      returnedToCm = normalizeDate(mRespDate[1]);
+    } else {
+      remarkParts.push("Needs Return Date");
+    }
+  }
+
+  if (isUrgent) remarkParts.push("URGENT");
+  if (originatedBy) remarkParts.push(`Sub: ${originatedBy}`);
+  if (costImpact && schedImpact) remarkParts.push("Cost & Schedule impact");
+  else if (costImpact) remarkParts.push("Cost impact");
+  else if (schedImpact) remarkParts.push("Schedule impact");
+
+  return {
+    id: genRowId("rfi"),
+    rfiNo,
+    subject,
+    discipline: inferDiscipline(`${originatedBy} ${drawRef} ${subject}`, ""),
+    workStage: isResponse ? (returnedToCm ? "" : "Ready to Return") : (isWork ? "In Progress" : "Not Started"),
+    ballInCourt: isResponse && returnedToCm ? "Closed" : "Architect",
+    receivedFromCm,
+    dueDate,
+    fwdConsultant: "",
+    recdConsultant: "",
+    returnedToCm,
+    remarks: remarkParts.join(" | "),
+  };
+}
+
+export function parseSubmittal(filename, page1, page2) {
+  const fnameClean = cleanFilenameBase(filename);
+  const hasCmCover = /Transmittal\s+Date\s*:/i.test(page1);
+  const contractorText = hasCmCover ? (page2 || page1) : `${page1}\n${page2}`;
+
+  let submittalNo = "";
+  const mSubNo = contractorText.match(/SUBMITTAL\s*#\s*:\s*([A-Z0-9\-]+)/i);
+  if (mSubNo) submittalNo = mSubNo[1].trim();
+  else {
+    const fnNo = filename.match(/^(\d{6}-\d{3}-\d{3})/);
+    if (fnNo) submittalNo = fnNo[1];
+  }
+
+  let specSection = "";
+  const mSpec = contractorText.match(/SPEC\s+SECTION\s*:\s*(\d{2}\s*\d{2}\s*\d{2}(?:\.\d+)?)/i);
+  if (mSpec) {
+    const digits = mSpec[1].replace(/\s+/g, "");
+    specSection = digits.length >= 6 ? `${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4)}` : mSpec[1].trim();
+  } else if (/^\d{6}/.test(submittalNo)) {
+    specSection = `${submittalNo.slice(0, 2)} ${submittalNo.slice(2, 4)} ${submittalNo.slice(4, 6)}`;
+  }
+
+  let rev = "";
+  const mRevId = submittalNo.match(/-(\d{2,3})$/);
+  if (mRevId) rev = mRevId[1];
+  else {
+    const mRevTbl = page1.match(/\b\d{1,2}\/\d{1,2}\/\d{4}\s+(\d{3})\b/);
+    if (mRevTbl) rev = mRevTbl[1];
+  }
+
+  let description = "";
+  const mName = contractorText.match(/SUBMITTAL\s+NAME\s*:\s*([^\n]+)/i);
+  if (mName) description = mName[1].trim();
+  else {
+    const mRef = page1.match(/REF\s*:\s*[\d\-]+\s+([^\n]+)/i);
+    description = mRef ? mRef[1].trim() : fnameClean.replace(/^\d{6}-\d{3}-\d{3}-submittal-/i, "").trim();
+  }
+
+  const mTransDate = page1.match(/Transmittal\s+Date\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const mGcDate = contractorText.match(/DATE\s+SUBMITTED\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const receivedFromCm = mTransDate ? normalizeDate(mTransDate[1]) : (mGcDate ? normalizeDate(mGcDate[1]) : "");
+
+  const mDue = contractorText.match(/RESPONSE\s+REQUIRED(?:\s+BY)?\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const dueDate = mDue ? normalizeDate(mDue[1]) : "";
+
+  const mTransNo = page1.match(/Transmittal\s+No\.?\s*:\s*(\d+)/i);
+  const isWork = /[\s_-]WORK\b/i.test(filename);
+  const isReviewed = /[\s_-]REVIEWED\b/i.test(filename);
+
+  const remarkParts = [];
+  if (isReviewed) remarkParts.push("Needs Return Date");
+  if (mTransNo) remarkParts.push(`CM Transmittal #${mTransNo[1]}`);
+  if (!hasCmCover) remarkParts.push("No CM cover sheet (used GC date)");
+  else if (mGcDate) remarkParts.push(`GC submitted ${normalizeDate(mGcDate[1])}`);
+
+  return {
+    id: genRowId("sub"),
+    submittalNo,
+    specSection,
+    rev,
+    description,
+    discipline: inferDiscipline(`${description} ${contractorText.slice(0, 600)}`, specSection),
+    workStage: isReviewed ? "Ready to Return" : (isWork ? "In Progress" : "Not Started"),
+    ballInCourt: "Architect",
+    receivedFromCm,
+    dueDate,
+    fwdConsultant: "",
+    recdConsultant: "",
+    returnedToCm: "",
+    disposition: isReviewed ? "" : "Pending",
+    remarks: remarkParts.join(" | "),
+  };
+}

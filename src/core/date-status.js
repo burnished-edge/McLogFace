@@ -1,0 +1,84 @@
+// =======================================================================
+// 2. Date Validation, Status & KPI Engine
+// =======================================================================
+export function normalizeDate(str) {
+  if (!str) return "";
+  const cleaned = String(str).trim();
+  // MM/DD/YY or MM-DD-YYYY
+  let m = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m) {
+    const mm = String(parseInt(m[1], 10)).padStart(2, "0");
+    const dd = String(parseInt(m[2], 10)).padStart(2, "0");
+    let yyyy = parseInt(m[3], 10);
+    if (yyyy < 100) yyyy += 2000;
+    return `${mm}/${dd}/${yyyy}`;
+  }
+  // YYYY-MM-DD
+  m = cleaned.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) {
+    return `${String(parseInt(m[2], 10)).padStart(2, "0")}/${String(parseInt(m[3], 10)).padStart(2, "0")}/${m[1]}`;
+  }
+  return cleaned;
+}
+
+export function parseDateObj(str) {
+  if (!str) return null;
+  const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const mm = parseInt(m[1], 10);
+  const dd = parseInt(m[2], 10);
+  const yyyy = parseInt(m[3], 10);
+  const d = new Date(yyyy, mm - 1, dd);
+  if (Number.isNaN(d.getTime())) return null;
+  if (d.getFullYear() !== yyyy || d.getMonth() !== mm - 1 || d.getDate() !== dd) return null;
+  return d;
+}
+
+export function parseUtcDate(str) {
+  if (!str) return null;
+  const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const mm = parseInt(m[1], 10);
+  const dd = parseInt(m[2], 10);
+  const yyyy = parseInt(m[3], 10);
+  const d = new Date(Date.UTC(yyyy, mm - 1, dd));
+  if (Number.isNaN(d.getTime())) return null;
+  if (d.getUTCFullYear() !== yyyy || d.getUTCMonth() !== mm - 1 || d.getUTCDate() !== dd) return null;
+  return d;
+}
+
+export function computeDaysLeft(row, referenceDate = null) {
+  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return null;
+  const due = parseDateObj(row.dueDate);
+  if (!due) return null;
+  const now = referenceDate instanceof Date ? referenceDate : new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((due - today) / 86400000);
+}
+
+export function formatDaysLeft(days) {
+  if (days === null || days === undefined) return "";
+  if (days === 0) return "Due Today";
+  return `${days} d`;
+}
+
+export function computeRowStatus(row, referenceDate = null) {
+  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return "complete";
+  const days = computeDaysLeft(row, referenceDate);
+  if (days !== null) {
+    if (days < 0) return "overdue";
+    if (days <= 3) return "soon";
+  }
+  if (["In Progress", "With Consultant", "Ready to Return"].includes(row.workStage)) {
+    return "progress";
+  }
+  return "open";
+}
+
+export function computeKpis(rows, referenceDate = null) {
+  const counts = { total: rows.length, complete: 0, overdue: 0, soon: 0, progress: 0, open: 0 };
+  for (const r of rows) {
+    counts[computeRowStatus(r, referenceDate)] += 1;
+  }
+  return counts;
+}

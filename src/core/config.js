@@ -1,0 +1,112 @@
+// =======================================================================
+// 1. Instance Seed, Constants & General Helpers
+// =======================================================================
+export const APP_CONFIG = { instanceId: "blank-project-template", isPrefilled: false };
+export const SEED_DATA = {
+  _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
+  schemaVersion: 1,
+  project: {
+    name: "",
+    number: "",
+  },
+  meta: {
+    revision: 1,
+    lastSavedAt: "",
+    lastSavedBy: "",
+    lock: null,
+  },
+  submittals: [],
+  rfis: [],
+};
+
+export const DISCIPLINES = ["Architectural", "MEP", "Structural", "Fire Alarm", "Civil", "Other"];
+export const WORK_STAGES = ["", "Not Started", "In Progress", "With Consultant", "Ready to Return", "On Hold"];
+export const BALL_IN_COURT = ["Architect", "Consultant", "CM", "Owner", "Closed"];
+export const DISPOSITIONS = ["", "Pending", "No Exceptions Taken", "Make Corrections Noted", "Revise & Resubmit", "Rejected", "For Record Only"];
+
+export const LOCK_STALE_SECONDS = 60;
+export const HEARTBEAT_MS = 15000;
+export const READONLY_POLL_MS = 10000;
+
+export const DATE_KEYS = ["receivedFromCm", "dueDate", "fwdConsultant", "recdConsultant", "returnedToCm"];
+
+export const SUBMITTAL_COLUMNS = [
+  { key: "submittalNo",    label: "Submittal #",       width: "136px", type: "text",     mono: true },
+  { key: "specSection",    label: "Spec Section",      width: "96px",  type: "text",     mono: true },
+  { key: "rev",            label: "Rev",               width: "58px",  type: "text",     mono: true },
+  { key: "description",    label: "Description",       width: "260px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Discipline",        width: "120px", type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",        width: "138px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",     width: "114px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Received from CM",  width: "112px", type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",          width: "112px", type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",         width: "92px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant", width: "112px", type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",  width: "112px", type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",    width: "112px", type: "date",     mono: true },
+  { key: "disposition",    label: "Disposition",       width: "162px", type: "select",   options: DISPOSITIONS },
+  { key: "remarks",        label: "Remarks",           width: "250px", type: "textarea", alignLeft: true },
+];
+
+export const RFI_COLUMNS = [
+  { key: "rfiNo",          label: "RFI #",                 width: "96px",  type: "text",     mono: true },
+  { key: "subject",        label: "Subject / Description", width: "280px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Discipline",            width: "122px", type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",            width: "140px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",         width: "116px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Received from CM",      width: "114px", type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",              width: "114px", type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",             width: "92px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant",     width: "114px", type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",      width: "114px", type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",        width: "114px", type: "date",     mono: true },
+  { key: "remarks",        label: "Remarks",               width: "300px", type: "textarea", alignLeft: true },
+];
+
+export const STATUS_COLORS = {
+  complete: { bg: [220, 252, 231], text: [20, 83, 45],  hexBg: "FFDCFCE7", hexText: "FF14532D" },
+  overdue:  { bg: [254, 226, 226], text: [127, 29, 29], hexBg: "FFFEE2E2", hexText: "FF7F1D1D" },
+  soon:     { bg: [254, 243, 199], text: [120, 53, 15], hexBg: "FFFEF3C7", hexText: "FF78350F" },
+  progress: { bg: [219, 234, 254], text: [30, 58, 138], hexBg: "FFDBEAFE", hexText: "FF1E3A8A" },
+  open:     { bg: [241, 245, 249], text: [30, 41, 59],  hexBg: "FFF1F5F9", hexText: "FF1E293B" },
+};
+
+export function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+export function genRowId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function slugify(str) {
+  return (str || "Project_Log").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "Project_Log";
+}
+
+export function timestampForFile(d = new Date()) {
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+}
+
+export function formatAgo(iso) {
+  const ts = Date.parse(iso || "");
+  if (Number.isNaN(ts)) return "unknown time";
+  const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (sec < 60) return `${sec}s ago`;
+  const min = Math.round(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.round(min / 60);
+  return `${hr}h ago`;
+}
+
+export function formatClock(date = new Date()) {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}

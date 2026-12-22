@@ -1,0 +1,4523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Submittal &amp; RFI Log (Template)</title>
+
+  <!-- PDF.js v3 UMD + in-thread worker (local PDF parsing on file://) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';"></script>
+
+  <!-- jsPDF + AutoTable (8.5" x 11" Landscape PDF export) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js';"></script>
+
+  <!-- ExcelJS (Styled .xlsx workbook export with live formulas & conditional formatting) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';"></script>
+
+  <style>
+    /* --- src/styles/tokens.css --- */
+:root {
+  /* High-contrast WCAG AA/AAA surface & ink palette */
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --bg-hover: #E2E8F0;
+  --bg-zebra: #F8FAFC;
+
+  --border-hairline: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --border-focus: #1D4ED8;
+
+  --ink-primary: #0F172A;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
+  --ink-inverse: #FFFFFF;
+
+  --navy: #0F2942;
+  --navy-header: #1E3A5F;
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-tint: #EFF6FF;
+
+  /* 5-tier high-contrast status palette */
+  --st-complete-bg: #DCFCE7;
+  --st-complete-ink: #14532D;
+  --st-complete-bar: #16A34A;
+  --st-complete-tint: #F0FDF4;
+
+  --st-overdue-bg: #FEE2E2;
+  --st-overdue-ink: #7F1D1D;
+  --st-overdue-bar: #DC2626;
+  --st-overdue-tint: #FEF2F2;
+
+  --st-soon-bg: #FEF3C7;
+  --st-soon-ink: #78350F;
+  --st-soon-bar: #D97706;
+  --st-soon-tint: #FFFBEB;
+
+  --st-progress-bg: #DBEAFE;
+  --st-progress-ink: #1E3A8A;
+  --st-progress-bar: #2563EB;
+  --st-progress-tint: #EFF6FF;
+
+  --st-open-bg: #F1F5F9;
+  --st-open-ink: #1E293B;
+  --st-open-bar: #64748B;
+  --st-open-tint: #FFFFFF;
+
+  --warn-bg: #FFFBEB;
+  --warn-border: #D97706;
+  --warn-ink: #78350F;
+  --err-bg: #FEF2F2;
+  --err-border: #DC2626;
+  --err-ink: #7F1D1D;
+  --ok-bg: #F0FDF4;
+  --ok-border: #16A34A;
+  --ok-ink: #14532D;
+
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+    /* --- src/styles/layout.css --- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Parsing Progress Bar */
+.parsing-bar {
+  height: 3px;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  overflow: hidden;
+  pointer-events: none;
+}
+.parsing-bar.active::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 35%;
+  background: var(--accent);
+  animation: slideProgress 900ms infinite ease-in-out;
+}
+@keyframes slideProgress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+/* Top Title Block Bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 20px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-strong);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.project-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.project-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.proj-name-input {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 5px 9px;
+  min-width: 210px;
+  width: 280px;
+  max-width: 100%;
+  outline: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.proj-name-input:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-canvas);
+}
+.proj-name-input:focus {
+  border-color: var(--border-focus);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+}
+.proj-name-input::placeholder {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.proj-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  height: 32px;
+}
+
+.proj-num-input {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  border: none;
+  background: transparent;
+  width: 104px;
+  outline: none;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Status Pill */
+.lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+.lock-pill.editing {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-ink);
+}
+.lock-pill.readonly {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-ink);
+}
+.lock-pill.conflict {
+  background: var(--err-bg);
+  border-color: var(--err-border);
+  color: var(--err-ink);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  flex-shrink: 0;
+}
+.lock-pill.editing .status-dot { background: var(--st-complete-bar); }
+.lock-pill.readonly .status-dot { background: var(--st-soon-bar); }
+.lock-pill.conflict .status-dot { background: var(--st-overdue-bar); }
+
+.save-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: inherit;
+}
+
+/* User Identity Badge in Topbar */
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.user-badge:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+}
+.user-badge-action {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
+  white-space: nowrap;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--ink-inverse);
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+.btn-navy {
+  background: var(--navy);
+  color: #FFFFFF;
+}
+.btn-navy:hover:not(:disabled) { background: #0A1C2E; }
+
+.btn-ghost {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--ink-secondary);
+}
+
+.btn-subtle {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+.btn-subtle:hover:not(:disabled) { background: var(--bg-hover); }
+
+.btn-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: var(--warn-border);
+}
+.btn-warn:hover:not(:disabled) { background: #FDE68A; }
+
+.btn-danger {
+  background: var(--err-bg);
+  color: var(--err-ink);
+  border-color: var(--err-border);
+}
+.btn-danger:hover:not(:disabled) { background: #FECACA; }
+
+.btn-sm {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+
+/* Notice Banners (Read-only, Offline, Conflict) */
+.mode-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  border-bottom: 1px solid transparent;
+  flex-wrap: wrap;
+}
+.mode-banner.visible { display: flex; }
+.mode-banner.readonly {
+  background: var(--warn-bg);
+  border-bottom-color: var(--warn-border);
+  color: var(--warn-ink);
+}
+.mode-banner.offline {
+  background: var(--accent-tint);
+  border-bottom-color: #93C5FD;
+  color: #1E3A8A;
+}
+.mode-banner.conflict {
+  background: var(--err-bg);
+  border-bottom-color: var(--err-border);
+  color: var(--err-ink);
+}
+.banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Main Workspace */
+.workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 28px;
+  gap: 14px;
+}
+
+/* KPI Summary Cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(130px, 1fr));
+  gap: 10px;
+}
+@media (max-width: 1020px) {
+  .kpi-grid { grid-template-columns: repeat(3, minmax(120px, 1fr)); }
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 100ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--navy);
+}
+.kpi-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.kpi-card.active {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-color: var(--accent);
+}
+
+.kpi-card[data-kpi="total"]::before { background: var(--navy); }
+.kpi-card[data-kpi="complete"] { background: var(--st-complete-tint); }
+.kpi-card[data-kpi="complete"]::before { background: var(--st-complete-bar); }
+.kpi-card[data-kpi="overdue"] { background: var(--st-overdue-tint); }
+.kpi-card[data-kpi="overdue"]::before { background: var(--st-overdue-bar); }
+.kpi-card[data-kpi="soon"] { background: var(--st-soon-tint); }
+.kpi-card[data-kpi="soon"]::before { background: var(--st-soon-bar); }
+.kpi-card[data-kpi="progress"] { background: var(--st-progress-tint); }
+.kpi-card[data-kpi="progress"]::before { background: var(--st-progress-bar); }
+.kpi-card[data-kpi="open"] { background: var(--bg-surface); }
+.kpi-card[data-kpi="open"]::before { background: var(--st-open-bar); }
+
+.kpi-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  padding-left: 6px;
+}
+.kpi-value {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-top: 4px;
+  padding-left: 6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.kpi-card[data-kpi="complete"] .kpi-value { color: var(--st-complete-ink); }
+.kpi-card[data-kpi="overdue"] .kpi-value  { color: var(--st-overdue-ink); }
+.kpi-card[data-kpi="soon"] .kpi-value     { color: var(--st-soon-ink); }
+.kpi-card[data-kpi="progress"] .kpi-value { color: var(--st-progress-ink); }
+
+/* Compact PDF Drop Bar */
+.drop-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 16px;
+  background: var(--bg-surface);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+  flex-wrap: wrap;
+}
+.drop-bar:hover:not(.disabled) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.drop-bar.drag-over {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.drop-bar.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.drop-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.drop-bar-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.drop-bar-sub {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.drop-browse-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 700;
+}
+
+.seg-group {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.seg-btn:hover { color: var(--ink-primary); }
+.seg-btn.active {
+  background: var(--bg-surface);
+  color: var(--accent-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Main Log Sheet Panel */
+.sheet-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.sheet-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 52px;
+}
+
+.tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 0 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.tab-btn:hover { color: var(--ink-primary); }
+.tab-btn.active {
+  color: var(--accent-hover);
+  font-weight: 700;
+}
+.tab-btn.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--accent);
+}
+
+.tab-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.tab-btn.active .tab-count {
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+
+.filter-input, .filter-select {
+  height: 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  padding: 0 9px;
+  outline: none;
+}
+.filter-input { width: 220px; }
+.filter-input::placeholder { color: var(--ink-muted); }
+.filter-input:focus, .filter-select:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+}
+
+/* Table Grid with Sticky Header */
+.table-wrap {
+  overflow: auto;
+  width: 100%;
+  max-height: calc(100vh - 300px);
+  min-height: 260px;
+}
+
+table.log-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13.5px;
+}
+
+table.log-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--navy-header);
+  color: #FFFFFF;
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 2px solid var(--navy);
+  padding: 10px 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  user-select: none;
+  vertical-align: middle;
+  cursor: pointer;
+  white-space: normal;
+  line-height: 1.25;
+  transition: background-color 100ms ease;
+}
+table.log-grid thead th:hover { background: #162B47; }
+table.log-grid thead th.no-sort { cursor: default; }
+table.log-grid thead th.no-sort:hover { background: var(--navy-header); }
+table.log-grid thead th:last-child { border-right: none; }
+table.log-grid thead th.align-left { text-align: left; }
+
+.sort-arrow {
+  font-size: 10px;
+  margin-left: 4px;
+  opacity: 0.95;
+}
+
+table.log-grid tbody td {
+  padding: 0;
+  border-right: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-strong);
+  vertical-align: middle;
+  position: relative;
+}
+table.log-grid tbody td:last-child { border-right: none; }
+
+/* Default "Clean View": crisp high-contrast white/zebra rows + hover + status accent */
+table.log-grid tbody tr {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  transition: background-color 90ms ease;
+}
+table.log-grid tbody tr:nth-child(even) {
+  background: var(--bg-zebra);
+}
+table.log-grid tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+/* Status edge bar */
+td.status-edge { border-left: 5px solid var(--st-open-bar); }
+tr[data-status="complete"] td.status-edge { border-left-color: var(--st-complete-bar); }
+tr[data-status="overdue"]  td.status-edge { border-left-color: var(--st-overdue-bar); }
+tr[data-status="soon"]     td.status-edge { border-left-color: var(--st-soon-bar); }
+tr[data-status="progress"] td.status-edge { border-left-color: var(--st-progress-bar); }
+
+/* Days Left / Status pill emphasis in Clean View */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+tr[data-status="complete"] .status-pill { background: var(--st-complete-bg); color: var(--st-complete-ink); }
+tr[data-status="overdue"]  .status-pill { background: var(--st-overdue-bg);  color: var(--st-overdue-ink); }
+tr[data-status="soon"]     .status-pill { background: var(--st-soon-bg);     color: var(--st-soon-ink); }
+tr[data-status="progress"] .status-pill { background: var(--st-progress-bg); color: var(--st-progress-ink); }
+tr[data-status="open"]     .status-pill { background: var(--st-open-bg);     color: var(--st-open-ink); }
+
+/* Classic full-row shading mode */
+table.log-grid.classic-rows tbody tr[data-status="complete"] { background: var(--st-complete-bg); color: var(--st-complete-ink); }
+table.log-grid.classic-rows tbody tr[data-status="overdue"]  { background: var(--st-overdue-bg);  color: var(--st-overdue-ink); }
+table.log-grid.classic-rows tbody tr[data-status="soon"]     { background: var(--st-soon-bg);     color: var(--st-soon-ink); }
+table.log-grid.classic-rows tbody tr[data-status="progress"] { background: var(--st-progress-bg); color: var(--st-progress-ink); }
+table.log-grid.classic-rows tbody tr[data-status="open"]     { background: var(--st-open-bg);     color: var(--st-open-ink); }
+table.log-grid.classic-rows tbody tr:hover { filter: brightness(0.97); }
+table.log-grid.classic-rows tbody td { border-right-color: rgba(15, 23, 42, 0.14); }
+table.log-grid.classic-rows .status-pill { background: transparent; color: inherit; padding: 0; }
+
+.cell-input, .cell-select, .cell-textarea {
+  width: 100%;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.4;
+  outline: none;
+  border-radius: 0;
+}
+
+.cell-input, .cell-select {
+  height: 42px;
+  padding: 0 8px;
+  text-align: center;
+}
+.cell-input.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cell-select {
+  text-align-last: center;
+  cursor: pointer;
+}
+.cell-select option {
+  background: #FFFFFF;
+  color: var(--ink-primary);
+}
+
+.cell-textarea {
+  display: block;
+  padding: 8px 10px;
+  min-height: 42px;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.45;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cell-input:hover:not(:disabled),
+.cell-select:hover:not(:disabled),
+.cell-textarea:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.cell-input:focus,
+.cell-select:focus,
+.cell-textarea:focus {
+  background: #FFFFFF;
+  color: var(--ink-primary);
+  border-color: var(--border-focus);
+  box-shadow: inset 0 0 0 1px var(--border-focus);
+  position: relative;
+  z-index: 2;
+}
+
+.cell-input:disabled,
+.cell-select:disabled,
+.cell-textarea:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.cell-computed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 4px;
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+table.log-grid.classic-rows .icon-btn { color: inherit; opacity: 0.85; }
+.icon-btn:hover:not(:disabled) {
+  opacity: 1;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--ink-primary);
+}
+.icon-btn.danger:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.14);
+  color: #991B1B;
+}
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.empty-state {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--ink-secondary);
+}
+.empty-state p { margin: 0; font-size: 14px; font-weight: 500; }
+.empty-state .empty-hint {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.sheet-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.legend-inline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  display: inline-block;
+}
+
+.version-tag {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* Popover (Backups) */
+.popover-anchor { position: relative; }
+.popover {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 370px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  padding: 16px;
+  z-index: 60;
+  text-align: left;
+}
+.popover.open { display: block; }
+.popover h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.popover-row {
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.popover-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.popover-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  word-break: break-word;
+}
+.popover-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* Modals (Startup Connect, Switch User, Export, Duplicate PDF) */
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.52);
+  z-index: 90;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal-card {
+  width: min(520px, 95vw);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+  overflow: hidden;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--navy);
+  color: #FFFFFF;
+}
+.modal-head h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.modal-head .icon-btn { color: #FFFFFF; }
+.modal-head .icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+.modal-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-strong);
+}
+
+.identity-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--accent-tint);
+  border: 1px solid #BFDBFE;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+.identity-summary strong { color: var(--accent-hover); }
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field-group label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+.field-input, .field-select {
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+  outline: none;
+}
+.field-input:focus, .field-select:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+}
+
+.connect-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.connect-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.connect-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.connect-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+.connect-btn.primary:hover { background: var(--accent-hover); }
+.connect-btn strong { font-size: 14px; }
+.connect-btn span { font-size: 12.5px; color: var(--ink-muted); }
+.connect-btn.primary span { color: rgba(255, 255, 255, 0.92); }
+
+.radio-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.radio-pill {
+  flex: 1 1 130px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+.radio-pill:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  font-weight: 700;
+  color: var(--accent-hover);
+}
+.radio-pill input { accent-color: var(--accent); margin: 0; }
+
+.note-box {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-strong);
+}
+.note-box.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-ink);
+}
+
+/* Slide-over Raw Text Inspector Drawer */
+.drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.36);
+  z-index: 95;
+  justify-content: flex-end;
+}
+.drawer-backdrop.open { display: flex; }
+.drawer {
+  width: min(580px, 92vw);
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.16);
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.raw-pre {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-primary);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Toast Notification with optional Undo button */
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  padding: 11px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-popover);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.toast-undo {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: transparent;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.toast-undo:hover { background: rgba(255, 255, 255, 0.18); }
+
+/* Offline Print Container (Hidden on screen, formatted for 8.5"x11" Landscape on print) */
+#printRoot { display: none; }
+
+@media print {
+  @page {
+    size: letter landscape;
+    margin: 0.35in;
+  }
+  body {
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .app-shell, .modal-backdrop, .drawer-backdrop, .toast, .parsing-bar {
+    display: none !important;
+  }
+  #printRoot {
+    display: block !important;
+    width: 100%;
+  }
+  .print-section {
+    page-break-after: always;
+  }
+  .print-section:last-child {
+    page-break-after: auto;
+  }
+  .print-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0F2942;
+    color: #FFFFFF;
+    padding: 7px 11px;
+    margin-bottom: 6px;
+  }
+  .print-banner h1 { margin: 0; font-size: 12pt; font-weight: 700; }
+  .print-banner span { font-size: 8.5pt; opacity: 0.92; }
+  .print-kpis {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+  .print-kpi {
+    border: 0.5pt solid #CBD5E1;
+    padding: 4px 6px;
+    text-align: center;
+  }
+  .print-kpi-lbl { font-size: 6.5pt; font-weight: 700; text-transform: uppercase; }
+  .print-kpi-val { font-size: 11pt; font-weight: 700; font-family: var(--font-mono); }
+  table.print-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 7pt;
+  }
+  table.print-table thead { display: table-header-group; }
+  table.print-table tr { page-break-inside: avoid; }
+  table.print-table th {
+    background: #1E3A5F;
+    color: #FFFFFF;
+    border: 0.5pt solid #0F2942;
+    padding: 4px 3px;
+    text-align: center;
+    font-weight: 700;
+  }
+  table.print-table td {
+    border: 0.5pt solid #CBD5E1;
+    padding: 3.5px 3px;
+    vertical-align: middle;
+    word-wrap: break-word;
+  }
+  table.print-table td.c { text-align: center; }
+  table.print-table td.l { text-align: left; }
+  table.print-table td.b { font-weight: 700; }
+}
+  </style>
+</head>
+<body>
+  <div id="parsingBar" class="parsing-bar"></div>
+
+  <div class="app-shell">
+    <!-- Top Title Block -->
+    <header class="topbar">
+      <div class="project-block">
+        <span class="brand-badge" title="Submittal &amp; RFI Log">LOG</span>
+        <div class="project-fields">
+          <input id="projectNameInput" class="proj-name-input" type="text" placeholder="Enter Project Name..." aria-label="Project Name" />
+          <label class="proj-num-wrap" title="Project Number">
+            <span>#</span>
+            <input id="projectNumberInput" class="proj-num-input" type="text" placeholder="Project No." aria-label="Project Number" />
+          </label>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="userIdentityBtn" type="button" class="user-badge" title="Change your display name or initials">
+          <span id="userIdentityText">User: Not Set</span>
+          <span class="user-badge-action">Switch</span>
+        </button>
+
+        <div id="lockPill" class="lock-pill" title="Shared JSON connection &amp; edit lock status">
+          <span class="status-dot"></span>
+          <span id="lockPillText">Not Connected</span>
+          <span id="saveMetaText" class="save-meta"></span>
+        </div>
+
+        <button id="releaseLockBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;" title="Save and release your edit lock so teammates can edit">Release Lock</button>
+        <button id="connectBtn" type="button" class="btn btn-ghost btn-sm">Connect File</button>
+
+        <!-- Automatic Backups Popover -->
+        <div class="popover-anchor">
+          <button id="backupBtn" type="button" class="btn btn-ghost btn-sm" title="Configure automatic backup snapshots">
+            <span id="backupDot" class="status-dot"></span>
+            <span id="backupBtnLabel">Backups</span>
+          </button>
+          <div id="backupPopover" class="popover" role="dialog" aria-label="Automatic Backup Snapshots">
+            <h3>Automatic Backup Snapshots</h3>
+            <div class="popover-row">
+              <span class="popover-label">Backup Folder</span>
+              <div id="backupFolderStatus" class="popover-meta">Not configured — choose a folder to enable automatic timestamped snapshots.</div>
+              <div class="popover-actions">
+                <button id="reconnectBackupBtn" type="button" class="btn btn-primary btn-sm" style="display:none;">Reconnect Folder</button>
+                <button id="chooseBackupFolderBtn" type="button" class="btn btn-ghost btn-sm">Choose Backup Folder</button>
+              </div>
+            </div>
+            <div class="popover-row">
+              <label class="popover-label" for="backupScheduleSelect">Auto-Snapshot Schedule</label>
+              <select id="backupScheduleSelect" class="field-select" style="height:34px;font-size:13px;">
+                <option value="15">On Connect + Every 15 min (when changed)</option>
+                <option value="30">On Connect + Every 30 min (when changed)</option>
+                <option value="save">On Connect + Every Save</option>
+                <option value="manual">Manual Only</option>
+              </select>
+            </div>
+            <div class="popover-row">
+              <span class="popover-label">Last Snapshot</span>
+              <div id="lastBackupMeta" class="popover-meta">No snapshots taken this session.</div>
+            </div>
+            <div class="popover-actions" style="border-top:1px solid var(--border-strong);padding-top:10px;">
+              <button id="snapshotNowBtn" type="button" class="btn btn-primary btn-sm" disabled>Snapshot Now</button>
+              <button id="restoreBackupBtn" type="button" class="btn btn-ghost btn-sm" disabled>Restore Backup...</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="exportBtn" type="button" class="btn btn-navy btn-sm">Export PDF / Excel</button>
+      </div>
+    </header>
+
+    <!-- Mode / Lock / Conflict Banner -->
+    <div id="modeBanner" class="mode-banner" role="status">
+      <div id="modeBannerMsg"></div>
+      <div id="modeBannerActions" class="banner-actions"></div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- 6 Clickable KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Status Summary Cards">
+        <button type="button" class="kpi-card" data-kpi="total">
+          <span class="kpi-label">Total Items</span>
+          <span class="kpi-value" id="kpiTotal">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="complete">
+          <span class="kpi-label">Complete (Returned)</span>
+          <span class="kpi-value" id="kpiComplete">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="overdue">
+          <span class="kpi-label">Overdue (Past Due)</span>
+          <span class="kpi-value" id="kpiOverdue">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="soon">
+          <span class="kpi-label">Due Soon (&le; 3 Days)</span>
+          <span class="kpi-value" id="kpiSoon">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="progress">
+          <span class="kpi-label">In Progress (Active)</span>
+          <span class="kpi-value" id="kpiProgress">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="open">
+          <span class="kpi-label">Open (Not Started)</span>
+          <span class="kpi-value" id="kpiOpen">0</span>
+        </button>
+      </section>
+
+      <!-- Built-In PDF Drop Importer Bar -->
+      <section id="dropZone" class="drop-bar" tabindex="0" aria-label="Drop Submittal or RFI PDF files to add rows">
+        <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" multiple hidden />
+        <div class="drop-bar-left">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);flex-shrink:0;">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
+          <div>
+            <div class="drop-bar-title">Drop Submittal or RFI PDFs here to log automatically, or <span class="drop-browse-link">browse PDFs</span></div>
+            <div class="drop-bar-sub">Reads CM Transmittal &amp; Contractor cover pages locally · Detects duplicates and updates blank dates cleanly</div>
+          </div>
+        </div>
+        <div onclick="event.stopPropagation()">
+          <div class="seg-group" role="radiogroup" aria-label="PDF Routing Mode">
+            <button type="button" class="seg-btn active" data-mode="auto">Auto-Detect</button>
+            <button type="button" class="seg-btn" data-mode="submittal">Force Submittal</button>
+            <button type="button" class="seg-btn" data-mode="rfi">Force RFI</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Log Table Panel -->
+      <section class="sheet-panel">
+        <div class="sheet-bar">
+          <div class="sheet-tabs" role="tablist">
+            <button id="tabSubmittals" type="button" class="tab-btn active" role="tab" aria-selected="true">
+              Submittals <span id="countSubmittals" class="tab-count">0</span>
+            </button>
+            <button id="tabRfis" type="button" class="tab-btn" role="tab" aria-selected="false">
+              RFIs <span id="countRfis" class="tab-count">0</span>
+            </button>
+          </div>
+
+          <div class="filter-bar">
+            <input id="searchInput" class="filter-input" type="search" placeholder="Search #, description, remarks..." aria-label="Search log" />
+            <select id="disciplineFilter" class="filter-select" aria-label="Filter by Discipline">
+              <option value="">All Disciplines</option>
+              <option value="Architectural">Architectural</option>
+              <option value="MEP">MEP</option>
+              <option value="Structural">Structural</option>
+              <option value="Fire Alarm">Fire Alarm</option>
+              <option value="Civil">Civil</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="bicFilter" class="filter-select" aria-label="Filter by Ball in Court">
+              <option value="">All Ball in Court</option>
+              <option value="Architect">Architect</option>
+              <option value="Consultant">Consultant</option>
+              <option value="CM">CM</option>
+              <option value="Owner">Owner</option>
+              <option value="Closed">Closed</option>
+            </select>
+            <button id="rowStyleToggleBtn" type="button" class="btn btn-ghost btn-sm" title="Switch between Clean View and Classic Full-Row Colors">Classic Colors</button>
+            <button id="clearFiltersBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;">Clear Filters</button>
+            <button id="addRowBtn" type="button" class="btn btn-primary btn-sm">+ Add Row</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="tableContainer"></div>
+
+        <div class="sheet-footer">
+          <div class="legend-inline">
+            <strong>Auto Color Priority:</strong>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-complete-bg)"></span>1. Complete (Returned)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-overdue-bg)"></span>2. Overdue</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-soon-bg)"></span>3. Due Soon (&le;3d)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-progress-bg)"></span>4. In Progress</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-open-bg)"></span>5. Open</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="footerCountText" style="font-family:var(--font-mono);font-size:12px;"></span>
+            <span class="version-tag" title="Template version">v2.0.0</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Startup / Connect Shared JSON Modal -->
+  <div id="connectModal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="connectModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="connectModalTitle">Connect Shared Project Log</h2>
+        <button id="closeConnectModalBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="identitySummaryRow" class="identity-summary" style="display:none;">
+          <span>Signed in as <strong id="identitySummaryName"></strong></span>
+          <button id="changeIdentityInlineBtn" type="button" class="btn btn-ghost btn-sm">Change</button>
+        </div>
+
+        <div id="userNameFieldGroup" class="field-group">
+          <label for="userNameInput">Your Name or Initials (saved on this computer, shown when you hold the edit lock)</label>
+          <input id="userNameInput" class="field-input" type="text" placeholder="e.g., Alex M. or AM" autocomplete="name" />
+        </div>
+
+        <div id="fsApiWarning" class="note-box warn" style="display:none;">
+          <strong>Browser Note:</strong> Direct saving to the shared server file requires <strong>Desktop Microsoft Edge or Google Chrome</strong>. In this browser you can still open a JSON file in Read-Only mode and export PDF/Excel.
+        </div>
+
+        <div class="connect-stack">
+          <button id="reconnectLastBtn" type="button" class="connect-btn primary" style="display:none;">
+            <strong id="reconnectLastTitle">Reconnect DO_NOT_DELETE_Log_Data.json</strong>
+            <span>One-click reconnect to your last shared log file (auto-locks if available)</span>
+          </button>
+
+          <button id="openSharedJsonBtn" type="button" class="connect-btn">
+            <strong>Open Existing Shared JSON (DO_NOT_DELETE_Log_Data.json)</strong>
+            <span>Connect to the shared server file · First user holds edit lock; others open Read-Only</span>
+          </button>
+
+          <button id="createSharedJsonBtn" type="button" class="connect-btn">
+            <strong id="createJsonTitle">Create New DO_NOT_DELETE_Log_Data.json on Server</strong>
+            <span id="createJsonDesc">Save a fresh shared JSON into your project folder and start editing immediately</span>
+          </button>
+        </div>
+
+        <input id="fallbackJsonInput" type="file" accept=".json,application/json" hidden />
+
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;gap:10px;">
+          <span style="font-size:12px;color:var(--ink-muted);">All log data saves directly to the shared JSON file.</span>
+          <button id="previewOfflineBtn" type="button" class="btn btn-subtle btn-sm">Preview Only</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Switch User Modal -->
+  <div id="switchUserModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="switchUserTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="switchUserTitle">Switch User Identity</h2>
+        <button id="closeSwitchUserBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="switchUserNameInput">Your Name or Initials</label>
+          <input id="switchUserNameInput" class="field-input" type="text" placeholder="e.g., Alex M. or AM" autocomplete="name" />
+        </div>
+        <div class="note-box">
+          Saved in both <strong>IndexedDB</strong> and <strong>localStorage</strong> so you won't be prompted again on startup.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelSwitchUserBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="saveSwitchUserBtn" type="button" class="btn btn-primary btn-sm">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal (PDF 8.5x11 Landscape + Styled Excel .xlsx) -->
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="exportModalTitle">Export Project Log</h2>
+        <button id="closeExportModalBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label>1. Choose Format</label>
+          <div class="radio-row">
+            <label class="radio-pill">
+              <input type="radio" name="exportFormat" value="pdf" checked />
+              PDF (8.5"&times;11" Landscape)
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportFormat" value="xlsx" />
+              Excel Workbook (.xlsx)
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>2. Choose Sections to Include</label>
+          <div class="radio-row">
+            <label class="radio-pill">
+              <input type="radio" name="exportScope" value="both" checked />
+              Both (Separate Pages/Tabs)
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportScope" value="submittals" />
+              Submittals Only
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportScope" value="rfis" />
+              RFIs Only
+            </label>
+          </div>
+        </div>
+
+        <div id="exportFilterRowWrap" class="field-group" style="display:none;">
+          <label>3. Row Scope (Active filters detected)</label>
+          <div class="radio-row">
+            <label class="radio-pill">
+              <input type="radio" name="exportRowScope" value="all" checked />
+              All Rows
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportRowScope" value="filtered" />
+              Current Filtered View Only
+            </label>
+          </div>
+        </div>
+
+        <div class="note-box" id="exportHintBox">
+          Fits onto <strong>8.5" &times; 11" Landscape</strong> with Project Name header, KPI summary strip, 5-tier row colors, and Submittals &amp; RFIs starting on their own pages.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="offlinePrintBtn" type="button" class="btn btn-ghost btn-sm" title="Use your browser's Print to PDF if working completely offline">Print / Save PDF (Offline)</button>
+        <button id="cancelExportBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="runExportBtn" type="button" class="btn btn-primary btn-sm">Generate Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicate PDF Resolution Modal -->
+  <div id="dupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dupModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="dupModalTitle">Existing Log Item Found</h2>
+      </div>
+      <div class="modal-body">
+        <div id="dupModalDesc" style="font-size:13.5px;"></div>
+        <div class="note-box">
+          <strong>Fill Blank Fields Only</strong> updates missing dates or descriptions from the PDF without overwriting your existing Work Stage, Remarks, or dates.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="dupSkipBtn" type="button" class="btn btn-subtle btn-sm">Skip PDF</button>
+        <button id="dupAddNewBtn" type="button" class="btn btn-ghost btn-sm">Add as New Row</button>
+        <button id="dupMergeBtn" type="button" class="btn btn-primary btn-sm">Fill Blank Fields Only</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raw PDF Text Inspector Drawer -->
+  <div id="inspectorBackdrop" class="drawer-backdrop" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-label="Extracted PDF Text Inspector">
+      <div class="drawer-head">
+        <div>
+          <h3 id="drawerTitle" style="margin:0;font-size:15px;">PDF Text Inspector</h3>
+          <div id="drawerSub" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-muted);margin-top:2px;"></div>
+        </div>
+        <button id="closeDrawerBtn" type="button" class="icon-btn" aria-label="Close inspector">&times;</button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </aside>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo" style="display:none;">Undo</button>
+  </div>
+
+  <!-- Hidden Offline Print Container -->
+  <div id="printRoot"></div>
+
+  <script>
+(() => {
+  "use strict";
+  const APP_VERSION = "2.0.0";
+
+      // --- src/core/config.js ---
+// =======================================================================
+// 1. Instance Seed, Constants & General Helpers
+// =======================================================================
+const APP_CONFIG = { instanceId: "blank-project-template", isPrefilled: false };
+const SEED_DATA = {
+  _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
+  schemaVersion: 1,
+  project: {
+    name: "",
+    number: "",
+  },
+  meta: {
+    revision: 1,
+    lastSavedAt: "",
+    lastSavedBy: "",
+    lock: null,
+  },
+  submittals: [],
+  rfis: [],
+};
+
+const DISCIPLINES = ["Architectural", "MEP", "Structural", "Fire Alarm", "Civil", "Other"];
+const WORK_STAGES = ["", "Not Started", "In Progress", "With Consultant", "Ready to Return", "On Hold"];
+const BALL_IN_COURT = ["Architect", "Consultant", "CM", "Owner", "Closed"];
+const DISPOSITIONS = ["", "Pending", "No Exceptions Taken", "Make Corrections Noted", "Revise & Resubmit", "Rejected", "For Record Only"];
+
+const LOCK_STALE_SECONDS = 60;
+const HEARTBEAT_MS = 15000;
+const READONLY_POLL_MS = 10000;
+
+const DATE_KEYS = ["receivedFromCm", "dueDate", "fwdConsultant", "recdConsultant", "returnedToCm"];
+
+const SUBMITTAL_COLUMNS = [
+  { key: "submittalNo",    label: "Submittal #",       width: "136px", type: "text",     mono: true },
+  { key: "specSection",    label: "Spec Section",      width: "96px",  type: "text",     mono: true },
+  { key: "rev",            label: "Rev",               width: "58px",  type: "text",     mono: true },
+  { key: "description",    label: "Description",       width: "260px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Discipline",        width: "120px", type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",        width: "138px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",     width: "114px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Received from CM",  width: "112px", type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",          width: "112px", type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",         width: "92px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant", width: "112px", type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",  width: "112px", type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",    width: "112px", type: "date",     mono: true },
+  { key: "disposition",    label: "Disposition",       width: "162px", type: "select",   options: DISPOSITIONS },
+  { key: "remarks",        label: "Remarks",           width: "250px", type: "textarea", alignLeft: true },
+];
+
+const RFI_COLUMNS = [
+  { key: "rfiNo",          label: "RFI #",                 width: "96px",  type: "text",     mono: true },
+  { key: "subject",        label: "Subject / Description", width: "280px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Discipline",            width: "122px", type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",            width: "140px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",         width: "116px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Received from CM",      width: "114px", type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",              width: "114px", type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",             width: "92px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant",     width: "114px", type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",      width: "114px", type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",        width: "114px", type: "date",     mono: true },
+  { key: "remarks",        label: "Remarks",               width: "300px", type: "textarea", alignLeft: true },
+];
+
+const STATUS_COLORS = {
+  complete: { bg: [220, 252, 231], text: [20, 83, 45],  hexBg: "FFDCFCE7", hexText: "FF14532D" },
+  overdue:  { bg: [254, 226, 226], text: [127, 29, 29], hexBg: "FFFEE2E2", hexText: "FF7F1D1D" },
+  soon:     { bg: [254, 243, 199], text: [120, 53, 15], hexBg: "FFFEF3C7", hexText: "FF78350F" },
+  progress: { bg: [219, 234, 254], text: [30, 58, 138], hexBg: "FFDBEAFE", hexText: "FF1E3A8A" },
+  open:     { bg: [241, 245, 249], text: [30, 41, 59],  hexBg: "FFF1F5F9", hexText: "FF1E293B" },
+};
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function genRowId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function slugify(str) {
+  return (str || "Project_Log").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "Project_Log";
+}
+
+function timestampForFile(d = new Date()) {
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+}
+
+function formatAgo(iso) {
+  const ts = Date.parse(iso || "");
+  if (Number.isNaN(ts)) return "unknown time";
+  const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (sec < 60) return `${sec}s ago`;
+  const min = Math.round(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.round(min / 60);
+  return `${hr}h ago`;
+}
+
+function formatClock(date = new Date()) {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+      // --- src/core/date-status.js ---
+// =======================================================================
+// 2. Date Validation, Status & KPI Engine
+// =======================================================================
+function normalizeDate(str) {
+  if (!str) return "";
+  const cleaned = String(str).trim();
+  // MM/DD/YY or MM-DD-YYYY
+  let m = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m) {
+    const mm = String(parseInt(m[1], 10)).padStart(2, "0");
+    const dd = String(parseInt(m[2], 10)).padStart(2, "0");
+    let yyyy = parseInt(m[3], 10);
+    if (yyyy < 100) yyyy += 2000;
+    return `${mm}/${dd}/${yyyy}`;
+  }
+  // YYYY-MM-DD
+  m = cleaned.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) {
+    return `${String(parseInt(m[2], 10)).padStart(2, "0")}/${String(parseInt(m[3], 10)).padStart(2, "0")}/${m[1]}`;
+  }
+  return cleaned;
+}
+
+function parseDateObj(str) {
+  if (!str) return null;
+  const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const mm = parseInt(m[1], 10);
+  const dd = parseInt(m[2], 10);
+  const yyyy = parseInt(m[3], 10);
+  const d = new Date(yyyy, mm - 1, dd);
+  if (Number.isNaN(d.getTime())) return null;
+  if (d.getFullYear() !== yyyy || d.getMonth() !== mm - 1 || d.getDate() !== dd) return null;
+  return d;
+}
+
+function parseUtcDate(str) {
+  if (!str) return null;
+  const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const mm = parseInt(m[1], 10);
+  const dd = parseInt(m[2], 10);
+  const yyyy = parseInt(m[3], 10);
+  const d = new Date(Date.UTC(yyyy, mm - 1, dd));
+  if (Number.isNaN(d.getTime())) return null;
+  if (d.getUTCFullYear() !== yyyy || d.getUTCMonth() !== mm - 1 || d.getUTCDate() !== dd) return null;
+  return d;
+}
+
+function computeDaysLeft(row, referenceDate = null) {
+  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return null;
+  const due = parseDateObj(row.dueDate);
+  if (!due) return null;
+  const now = referenceDate instanceof Date ? referenceDate : new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((due - today) / 86400000);
+}
+
+function formatDaysLeft(days) {
+  if (days === null || days === undefined) return "";
+  if (days === 0) return "Due Today";
+  return `${days} d`;
+}
+
+function computeRowStatus(row, referenceDate = null) {
+  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return "complete";
+  const days = computeDaysLeft(row, referenceDate);
+  if (days !== null) {
+    if (days < 0) return "overdue";
+    if (days <= 3) return "soon";
+  }
+  if (["In Progress", "With Consultant", "Ready to Return"].includes(row.workStage)) {
+    return "progress";
+  }
+  return "open";
+}
+
+function computeKpis(rows, referenceDate = null) {
+  const counts = { total: rows.length, complete: 0, overdue: 0, soon: 0, progress: 0, open: 0 };
+  for (const r of rows) {
+    counts[computeRowStatus(r, referenceDate)] += 1;
+  }
+  return counts;
+}
+
+      // --- src/core/schema.js ---
+// =======================================================================
+// 3. JSON Schema Normalization
+// =======================================================================
+function normalizeSubmittalRow(r) {
+  return {
+    id: r.id || genRowId("sub"),
+    submittalNo: String(r.submittalNo ?? ""),
+    specSection: String(r.specSection ?? ""),
+    rev: String(r.rev ?? ""),
+    description: String(r.description ?? ""),
+    discipline: DISCIPLINES.includes(r.discipline) ? r.discipline : "Architectural",
+    workStage: WORK_STAGES.includes(r.workStage) ? r.workStage : "",
+    ballInCourt: BALL_IN_COURT.includes(r.ballInCourt) ? r.ballInCourt : "Architect",
+    receivedFromCm: String(r.receivedFromCm ?? ""),
+    dueDate: String(r.dueDate ?? ""),
+    fwdConsultant: String(r.fwdConsultant ?? ""),
+    recdConsultant: String(r.recdConsultant ?? ""),
+    returnedToCm: String(r.returnedToCm ?? ""),
+    disposition: DISPOSITIONS.includes(r.disposition) ? r.disposition : "",
+    remarks: String(r.remarks ?? ""),
+  };
+}
+
+function normalizeRfiRow(r) {
+  return {
+    id: r.id || genRowId("rfi"),
+    rfiNo: String(r.rfiNo ?? ""),
+    subject: String(r.subject ?? ""),
+    discipline: DISCIPLINES.includes(r.discipline) ? r.discipline : "Architectural",
+    workStage: WORK_STAGES.includes(r.workStage) ? r.workStage : "",
+    ballInCourt: BALL_IN_COURT.includes(r.ballInCourt) ? r.ballInCourt : "Architect",
+    receivedFromCm: String(r.receivedFromCm ?? ""),
+    dueDate: String(r.dueDate ?? ""),
+    fwdConsultant: String(r.fwdConsultant ?? ""),
+    recdConsultant: String(r.recdConsultant ?? ""),
+    returnedToCm: String(r.returnedToCm ?? ""),
+    remarks: String(r.remarks ?? ""),
+  };
+}
+
+function normalizeLoadedJson(raw) {
+  const d = raw && typeof raw === "object" ? raw : {};
+  return {
+    _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
+    schemaVersion: 1,
+    project: {
+      name: (d.project && typeof d.project.name === "string") ? d.project.name : "",
+      number: (d.project && typeof d.project.number === "string") ? d.project.number : "",
+    },
+    meta: {
+      revision: (d.meta && Number.isFinite(d.meta.revision)) ? d.meta.revision : 1,
+      lastSavedAt: (d.meta && d.meta.lastSavedAt) || "",
+      lastSavedBy: (d.meta && d.meta.lastSavedBy) || "",
+      lock: (d.meta && d.meta.lock) || null,
+    },
+    submittals: Array.isArray(d.submittals) ? d.submittals.map(normalizeSubmittalRow) : [],
+    rfis: Array.isArray(d.rfis) ? d.rfis.map(normalizeRfiRow) : [],
+  };
+}
+
+      // --- src/core/lock-logic.js ---
+// =======================================================================
+// 4. Concurrency Lock & Conflict Detection Logic (Pure / Unit-Testable)
+// =======================================================================
+function isLockStale(lock, nowMs = Date.now()) {
+  if (!lock || !lock.lockedBy) return true;
+  const ts = Date.parse(lock.heartbeatAt || lock.acquiredAt || "");
+  if (Number.isNaN(ts)) return true;
+
+  let staleMs;
+  if (Number.isFinite(lock.staleAfterSeconds)) {
+    staleMs = lock.staleAfterSeconds * 1000;
+  } else if (Number.isFinite(lock.staleAfterMinutes)) {
+    staleMs = lock.staleAfterMinutes * 60 * 1000;
+  } else {
+    staleMs = LOCK_STALE_SECONDS * 1000;
+  }
+  return (nowMs - ts) > staleMs;
+}
+
+function isSameUserLock(lock, userName) {
+  if (!lock || !lock.lockedBy || !userName) return false;
+  const a = String(lock.lockedBy).trim().toLowerCase();
+  const b = String(userName).trim().toLowerCase();
+  if (!a || !b) return false;
+  return a === b;
+}
+
+function evaluateLockOnConnect(
+  diskLock,
+  {
+    sessionId,
+    userName,
+    forceTakeover = false,
+    sameUserOtherTabActive = false,
+    nowMs = Date.now(),
+  } = {}
+) {
+  if (forceTakeover) {
+    return { action: "takeover", reason: "force_takeover" };
+  }
+  if (!diskLock || !diskLock.lockedBy || isLockStale(diskLock, nowMs)) {
+    return { action: "acquire", reason: "unlocked_or_stale" };
+  }
+  if (diskLock.sessionId === sessionId) {
+    return { action: "acquire", reason: "same_session" };
+  }
+  if (isSameUserLock(diskLock, userName) && !sameUserOtherTabActive) {
+    return { action: "reclaim", reason: "same_user_reclaim" };
+  }
+  return { action: "readonly", reason: "locked_by_other" };
+}
+
+function detectWriteConflict(diskMeta, { sessionId, lastSyncedRevision } = {}) {
+  const diskLock = diskMeta && diskMeta.lock;
+  if (diskLock && diskLock.sessionId && diskLock.sessionId !== sessionId) {
+    return {
+      conflict: true,
+      reason: "taken_over",
+      lockedBy: diskLock.lockedBy || "another user",
+    };
+  }
+  if (
+    Number.isFinite(lastSyncedRevision) &&
+    Number.isFinite(diskMeta && diskMeta.revision) &&
+    diskMeta.revision !== lastSyncedRevision
+  ) {
+    return {
+      conflict: true,
+      reason: "revision_mismatch",
+      lockedBy: (diskMeta && diskMeta.lastSavedBy) || "another user",
+    };
+  }
+  return { conflict: false, reason: null, lockedBy: null };
+}
+
+      // --- src/core/storage.js ---
+// =======================================================================
+// 5. Client-Side Persistence (IndexedDB + localStorage Dual Storage)
+// =======================================================================
+const HANDLE_DB_NAME = "SubmittalRfiLogHandles_v1";
+const HANDLE_STORE_NAME = "handles";
+const GLOBAL_USER_KEY = "global::userName";
+
+function safeLocalGet(key, fallback = "") {
+  try {
+    const val = window.localStorage.getItem(key);
+    return val === null ? fallback : val;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function safeLocalSet(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function openHandleDb() {
+  return new Promise(resolve => {
+    if (!window.indexedDB) return resolve(null);
+    try {
+      const req = indexedDB.open(HANDLE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(HANDLE_STORE_NAME)) {
+          db.createObjectStore(HANDLE_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function idbPut(key, value) {
+  try {
+    const db = await openHandleDb();
+    if (!db) return false;
+    return await new Promise(resolve => {
+      const tx = db.transaction(HANDLE_STORE_NAME, "readwrite");
+      tx.objectStore(HANDLE_STORE_NAME).put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (_) {
+    return false;
+  }
+}
+
+async function idbGet(key) {
+  try {
+    const db = await openHandleDb();
+    if (!db) return null;
+    return await new Promise(resolve => {
+      const tx = db.transaction(HANDLE_STORE_NAME, "readonly");
+      const req = tx.objectStore(HANDLE_STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+async function saveHandle(storageScope, key, handle) {
+  return idbPut(`${storageScope}::${key}`, handle);
+}
+
+async function loadHandle(storageScope, key) {
+  return idbGet(`${storageScope}::${key}`);
+}
+
+async function savePersistedUserName(name) {
+  const trimmed = String(name || "").trim();
+  if (!trimmed) return false;
+  safeLocalSet("log_user_name", trimmed);
+  await idbPut(GLOBAL_USER_KEY, trimmed);
+  return true;
+}
+
+async function loadPersistedUserName() {
+  const fromLocal = String(safeLocalGet("log_user_name", "")).trim();
+  const fromIdbRaw = await idbGet(GLOBAL_USER_KEY);
+  const fromIdb = typeof fromIdbRaw === "string" ? fromIdbRaw.trim() : "";
+
+  const resolved = fromIdb || fromLocal;
+  if (!resolved) return "";
+
+  // Backfill whichever store is missing or stale so both remain in sync
+  if (fromLocal !== resolved) safeLocalSet("log_user_name", resolved);
+  if (fromIdb !== resolved) await idbPut(GLOBAL_USER_KEY, resolved);
+  return resolved;
+}
+
+async function ensurePermission(handle, mode = "readwrite") {
+  if (!handle) return false;
+  const opts = { mode };
+  if ((await handle.queryPermission(opts)) === "granted") return true;
+  return (await handle.requestPermission(opts)) === "granted";
+}
+
+      // --- src/parsers/pdf-parser.js ---
+// =======================================================================
+// 6. PDF Text Extraction & Cover-Page Field Parsers
+// =======================================================================
+function normalizeText(raw) {
+  if (!raw) return "";
+  return raw
+    .replace(/\u01EA/g, "Q")
+    .replace(/\u01EB/g, "q")
+    .replace(/\u0391/g, "A")
+    .replace(/\u00A0/g, " ")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .trim();
+}
+
+async function extractPageLines(page) {
+  const content = await page.getTextContent();
+  const items = content.items.filter(it => typeof it.str === "string" && it.str.length > 0);
+  if (!items.length) return "";
+  const lines = [];
+  for (const it of items) {
+    const x = it.transform[4];
+    const y = it.transform[5];
+    const w = it.width || 0;
+    let line = lines.find(l => Math.abs(l.y - y) <= 3.5);
+    if (!line) {
+      line = { y, chunks: [] };
+      lines.push(line);
+    }
+    line.chunks.push({ x, w, str: it.str });
+  }
+  lines.sort((a, b) => b.y - a.y);
+  return normalizeText(lines.map(line => {
+    line.chunks.sort((a, b) => a.x - b.x);
+    let out = "";
+    let prevEnd = null;
+    for (const c of line.chunks) {
+      if (prevEnd !== null && (c.x - prevEnd) > 2.5 && !out.endsWith(" ") && !c.str.startsWith(" ")) out += " ";
+      out += c.str;
+      prevEnd = c.x + c.w;
+    }
+    return out.trim();
+  }).filter(Boolean).join("\n"));
+}
+
+async function readFirstTwoPages(file) {
+  if (!window.pdfjsLib) throw new Error("PDF.js not loaded.");
+  const buf = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf), useSystemFonts: true }).promise;
+  const pages = [];
+  const maxP = Math.min(2, pdf.numPages);
+  for (let p = 1; p <= maxP; p++) {
+    pages.push(await extractPageLines(await pdf.getPage(p)));
+  }
+  await pdf.destroy();
+  return { page1: pages[0] || "", page2: pages[1] || "" };
+}
+
+function inferDiscipline(text, specSection) {
+  const d = (specSection || "").replace(/\s+/g, "");
+  if (d.length >= 2) {
+    const div = d.slice(0, 2);
+    if (div === "28") return "Fire Alarm";
+    if (["21", "22", "23", "26", "27"].includes(div)) return "MEP";
+    if (div === "03") return "Structural";
+    if (div === "05") return d.startsWith("0540") ? "Architectural" : "Structural";
+    if (["31", "32", "33"].includes(div)) return "Civil";
+    if (["04", "06", "07", "08", "09", "10", "11", "12"].includes(div)) return "Architectural";
+  }
+  const hay = (text || "").toLowerCase();
+  if (/\bfire\s*alarm\b|\b28\s*31\b/.test(hay)) return "Fire Alarm";
+  if (/\bsteel\b|\bstructural\b|\bhss\b|\bcolumn|\bs[1-9]\.\d{2}\b/.test(hay)) return "Structural";
+  if (/\bhvac\b|\bmep\b|\bduct|\bdamper|\bgrille|\bdiffuser|\blighting|\belectrical|\bconduit|\bplumbing|\btab\b|\bcircuit/.test(hay)) return "MEP";
+  if (/\bcivil\b|\bgrading\b|\bsite\s*utility/.test(hay)) return "Civil";
+  return "Architectural";
+}
+
+function detectDocType(filename, page1, page2, intakeMode = "auto") {
+  if (intakeMode === "submittal") return "submittals";
+  if (intakeMode === "rfi") return "rfis";
+  const combined = `${page1}\n${page2}`;
+  const fname = filename.toLowerCase();
+  let subScore = 0;
+  let rfiScore = 0;
+  if (/Transmittal\s+(?:No\.?|Date)\s*:/i.test(page1)) subScore += 4;
+  if (/SUBMITTAL\s*#\s*:/i.test(combined)) subScore += 5;
+  if (/SUBMITTAL\s+NAME\s*:/i.test(combined)) subScore += 3;
+  if (/submittal/i.test(fname) || /^\d{6}-\d{3}-\d{3}/.test(fname)) subScore += 3;
+  if (/REQUEST\s+FOR\s+INFORMATION\s*\(RFI\)/i.test(page1)) rfiScore += 5;
+  if (/RFI\s*No\.?\s*:/i.test(page1)) rfiScore += 4;
+  if (/^rfi[\s_-]*\d+/i.test(fname)) rfiScore += 3;
+  return subScore >= rfiScore ? "submittals" : "rfis";
+}
+
+function cleanFilenameBase(filename) {
+  return filename.replace(/\.pdf$/i, "").replace(/[\s_-]*(WORK|REVIEWED|RESPONSE)\s*$/i, "").trim();
+}
+
+function parseRfi(filename, page1, page2) {
+  const fnameClean = cleanFilenameBase(filename);
+  let rfiNo = "";
+  const mNo = page1.match(/RFI\s*No\.?\s*:\s*([A-Z0-9\-]+)/i);
+  if (mNo) {
+    const rawNum = mNo[1].trim();
+    rfiNo = /^\d+$/.test(rawNum) ? `RFI ${rawNum.padStart(3, "0")}` : rawNum;
+  } else {
+    const fnNo = filename.match(/RFI[\s_-]*0*(\d+)/i);
+    if (fnNo) rfiNo = `RFI ${fnNo[1].padStart(3, "0")}`;
+  }
+
+  const mSub = page1.match(/Date\s+Submitted\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const receivedFromCm = mSub ? normalizeDate(mSub[1]) : "";
+  const mDue = page1.match(/Response\s+Required(?:\s+By)?\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const dueDate = mDue ? normalizeDate(mDue[1]) : "";
+
+  let subject = "";
+  const mSubj = page1.match(/Subject\s*(?:\([^)]*\))?\s*:?\s*(.*)(?:\n([^\n]+))?/i);
+  if (mSubj) {
+    const s1 = (mSubj[1] || "").trim();
+    const s2 = (mSubj[2] || "").trim();
+    if (s1 && !/^Question\s*\//i.test(s1)) subject = s1;
+    else if (s2 && !/^Question\s*\//i.test(s2)) subject = s2;
+  }
+  if (!subject) subject = fnameClean.replace(/^RFI[\s_-]*\d+[\s_-]*/i, "").trim();
+
+  let originatedBy = "";
+  const mOrig = page1.match(/Originated\s+By\s*(?:\([^)]*\))?\s*:?\s*\n?([^\n]+)/i);
+  if (mOrig) {
+    originatedBy = mOrig[1]
+      .replace(/Spec\s+Section\s*\/\s*Drawing\s+Ref\.?\s*:.*$/i, "")
+      .replace(/\bCon\s+tractor\b/gi, "Contractor")
+      .trim();
+  }
+  const mRef = page1.match(/Drawing\s+Ref\.?\s*:\s*([^\n]+)/i);
+  const drawRef = mRef ? mRef[1].trim() : "";
+
+  const isUrgent = /[☒☑✔✓]\s*Urgent/i.test(page1) || /Urgent\s*[☒☑✔✓]/i.test(page1) || /treat\s+this\s+RFI\s+as\s+URGENT/i.test(page1);
+  const costImpact = /Cost\s+Impact\s+Anticipated\?\s*[☒☑✔✓]\s*Yes/i.test(page1);
+  const schedImpact = /Schedule\s+Impact\s+Anticipated\?\s*[☒☑✔✓]\s*Yes/i.test(page1);
+  const isWork = /[\s_-]WORK\b/i.test(filename);
+  const isResponse = /[\s_-]RESPONSE\b/i.test(filename);
+
+  const remarkParts = [];
+  let returnedToCm = "";
+  if (isResponse) {
+    const mRespDate = (page2 || "").match(/Date\s+Responded[^\d\n]*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+    if (mRespDate) {
+      returnedToCm = normalizeDate(mRespDate[1]);
+    } else {
+      remarkParts.push("Needs Return Date");
+    }
+  }
+
+  if (isUrgent) remarkParts.push("URGENT");
+  if (originatedBy) remarkParts.push(`Sub: ${originatedBy}`);
+  if (costImpact && schedImpact) remarkParts.push("Cost & Schedule impact");
+  else if (costImpact) remarkParts.push("Cost impact");
+  else if (schedImpact) remarkParts.push("Schedule impact");
+
+  return {
+    id: genRowId("rfi"),
+    rfiNo,
+    subject,
+    discipline: inferDiscipline(`${originatedBy} ${drawRef} ${subject}`, ""),
+    workStage: isResponse ? (returnedToCm ? "" : "Ready to Return") : (isWork ? "In Progress" : "Not Started"),
+    ballInCourt: isResponse && returnedToCm ? "Closed" : "Architect",
+    receivedFromCm,
+    dueDate,
+    fwdConsultant: "",
+    recdConsultant: "",
+    returnedToCm,
+    remarks: remarkParts.join(" | "),
+  };
+}
+
+function parseSubmittal(filename, page1, page2) {
+  const fnameClean = cleanFilenameBase(filename);
+  const hasCmCover = /Transmittal\s+Date\s*:/i.test(page1);
+  const contractorText = hasCmCover ? (page2 || page1) : `${page1}\n${page2}`;
+
+  let submittalNo = "";
+  const mSubNo = contractorText.match(/SUBMITTAL\s*#\s*:\s*([A-Z0-9\-]+)/i);
+  if (mSubNo) submittalNo = mSubNo[1].trim();
+  else {
+    const fnNo = filename.match(/^(\d{6}-\d{3}-\d{3})/);
+    if (fnNo) submittalNo = fnNo[1];
+  }
+
+  let specSection = "";
+  const mSpec = contractorText.match(/SPEC\s+SECTION\s*:\s*(\d{2}\s*\d{2}\s*\d{2}(?:\.\d+)?)/i);
+  if (mSpec) {
+    const digits = mSpec[1].replace(/\s+/g, "");
+    specSection = digits.length >= 6 ? `${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4)}` : mSpec[1].trim();
+  } else if (/^\d{6}/.test(submittalNo)) {
+    specSection = `${submittalNo.slice(0, 2)} ${submittalNo.slice(2, 4)} ${submittalNo.slice(4, 6)}`;
+  }
+
+  let rev = "";
+  const mRevId = submittalNo.match(/-(\d{2,3})$/);
+  if (mRevId) rev = mRevId[1];
+  else {
+    const mRevTbl = page1.match(/\b\d{1,2}\/\d{1,2}\/\d{4}\s+(\d{3})\b/);
+    if (mRevTbl) rev = mRevTbl[1];
+  }
+
+  let description = "";
+  const mName = contractorText.match(/SUBMITTAL\s+NAME\s*:\s*([^\n]+)/i);
+  if (mName) description = mName[1].trim();
+  else {
+    const mRef = page1.match(/REF\s*:\s*[\d\-]+\s+([^\n]+)/i);
+    description = mRef ? mRef[1].trim() : fnameClean.replace(/^\d{6}-\d{3}-\d{3}-submittal-/i, "").trim();
+  }
+
+  const mTransDate = page1.match(/Transmittal\s+Date\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const mGcDate = contractorText.match(/DATE\s+SUBMITTED\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const receivedFromCm = mTransDate ? normalizeDate(mTransDate[1]) : (mGcDate ? normalizeDate(mGcDate[1]) : "");
+
+  const mDue = contractorText.match(/RESPONSE\s+REQUIRED(?:\s+BY)?\s*:\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i);
+  const dueDate = mDue ? normalizeDate(mDue[1]) : "";
+
+  const mTransNo = page1.match(/Transmittal\s+No\.?\s*:\s*(\d+)/i);
+  const isWork = /[\s_-]WORK\b/i.test(filename);
+  const isReviewed = /[\s_-]REVIEWED\b/i.test(filename);
+
+  const remarkParts = [];
+  if (isReviewed) remarkParts.push("Needs Return Date");
+  if (mTransNo) remarkParts.push(`CM Transmittal #${mTransNo[1]}`);
+  if (!hasCmCover) remarkParts.push("No CM cover sheet (used GC date)");
+  else if (mGcDate) remarkParts.push(`GC submitted ${normalizeDate(mGcDate[1])}`);
+
+  return {
+    id: genRowId("sub"),
+    submittalNo,
+    specSection,
+    rev,
+    description,
+    discipline: inferDiscipline(`${description} ${contractorText.slice(0, 600)}`, specSection),
+    workStage: isReviewed ? "Ready to Return" : (isWork ? "In Progress" : "Not Started"),
+    ballInCourt: "Architect",
+    receivedFromCm,
+    dueDate,
+    fwdConsultant: "",
+    recdConsultant: "",
+    returnedToCm: "",
+    disposition: isReviewed ? "" : "Pending",
+    remarks: remarkParts.join(" | "),
+  };
+}
+
+      // --- src/exports/pdf-export.js ---
+// =======================================================================
+// 7. PDF Export (8.5" x 11" Landscape via jsPDF + Offline Print Fallback)
+// =======================================================================
+function exportPdfLandscape({ data, activeTab, scope, rowScope, getExportRows, showToast }) {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast("PDF export library is offline — opening browser Print to PDF instead.");
+    exportViaBrowserPrint({ data, activeTab, scope, rowScope, getExportRows });
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape", unit: "in", format: "letter" });
+  const todayStr = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+  const projName = (data.project.name || "PROJECT").trim();
+  const projNum = (data.project.number || "").trim();
+
+  const sections = [];
+  if (scope === "both" || scope === "submittals") sections.push("submittals");
+  if (scope === "both" || scope === "rfis") sections.push("rfis");
+
+  sections.forEach((tab, sIdx) => {
+    if (sIdx > 0) doc.addPage("letter", "landscape");
+
+    const isSub = tab === "submittals";
+    const rows = getExportRows(tab, rowScope);
+    const kpis = computeKpis(rows);
+
+    // Top Navy Title Banner
+    doc.setFillColor(15, 41, 66);
+    doc.rect(0.35, 0.32, 10.30, 0.36, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.text(`${projName.toUpperCase()}  —  ${isSub ? "SUBMITTAL LOG" : "RFI LOG"}`, 0.48, 0.54);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const rightMeta = `${projNum ? `Project #: ${projNum}   |   ` : ""}As of ${todayStr}${rowScope === "filtered" && tab === activeTab ? "   (Filtered View)" : ""}`;
+    doc.text(rightMeta, 10.52, 0.54, { align: "right" });
+
+    // 6 KPI Summary Boxes
+    const kpiDefs = [
+      { label: "TOTAL ITEMS", value: kpis.total, bg: [241, 245, 249], ink: [15, 23, 42] },
+      { label: "COMPLETE", value: kpis.complete, bg: STATUS_COLORS.complete.bg, ink: STATUS_COLORS.complete.text },
+      { label: "OVERDUE", value: kpis.overdue, bg: STATUS_COLORS.overdue.bg, ink: STATUS_COLORS.overdue.text },
+      { label: "DUE SOON (<=3D)", value: kpis.soon, bg: STATUS_COLORS.soon.bg, ink: STATUS_COLORS.soon.text },
+      { label: "IN PROGRESS", value: kpis.progress, bg: STATUS_COLORS.progress.bg, ink: STATUS_COLORS.progress.text },
+      { label: "OPEN", value: kpis.open, bg: STATUS_COLORS.open.bg, ink: STATUS_COLORS.open.text },
+    ];
+    const gap = 0.06;
+    const boxW = (10.30 - gap * 5) / 6;
+    kpiDefs.forEach((k, i) => {
+      const x = 0.35 + i * (boxW + gap);
+      doc.setFillColor(...k.bg);
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.006);
+      doc.rect(x, 0.74, boxW, 0.38, "FD");
+      doc.setTextColor(...k.ink);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(6.2);
+      doc.text(k.label, x + boxW / 2, 0.87, { align: "center" });
+      doc.setFontSize(10.5);
+      doc.text(String(k.value), x + boxW / 2, 1.05, { align: "center" });
+    });
+
+    const head = isSub
+      ? [["Submittal #", "Spec", "Rev", "Description", "Discipline", "Work Stage", "Ball in Court", "Rec'd CM", "Due Date", "Days Left", "Fwd Cons.", "Rec'd Cons.", "Ret. to CM", "Disposition", "Remarks"]]
+      : [["RFI #", "Subject / Description", "Discipline", "Work Stage", "Ball in Court", "Rec'd CM", "Due Date", "Days Left", "Fwd Cons.", "Rec'd Cons.", "Ret. to CM", "Remarks"]];
+
+    const colStyles = isSub ? {
+      0:  { cellWidth: 0.84, halign: "center", fontStyle: "bold" },
+      1:  { cellWidth: 0.54, halign: "center" },
+      2:  { cellWidth: 0.32, halign: "center" },
+      3:  { cellWidth: 1.66, halign: "left" },
+      4:  { cellWidth: 0.62, halign: "center" },
+      5:  { cellWidth: 0.66, halign: "center" },
+      6:  { cellWidth: 0.54, halign: "center" },
+      7:  { cellWidth: 0.60, halign: "center" },
+      8:  { cellWidth: 0.60, halign: "center" },
+      9:  { cellWidth: 0.48, halign: "center", fontStyle: "bold" },
+      10: { cellWidth: 0.58, halign: "center" },
+      11: { cellWidth: 0.58, halign: "center" },
+      12: { cellWidth: 0.58, halign: "center" },
+      13: { cellWidth: 0.72, halign: "center" },
+      14: { cellWidth: 0.98, halign: "left" },
+    } : {
+      0:  { cellWidth: 0.58, halign: "center", fontStyle: "bold" },
+      1:  { cellWidth: 2.28, halign: "left" },
+      2:  { cellWidth: 0.68, halign: "center" },
+      3:  { cellWidth: 0.74, halign: "center" },
+      4:  { cellWidth: 0.62, halign: "center" },
+      5:  { cellWidth: 0.66, halign: "center" },
+      6:  { cellWidth: 0.64, halign: "center" },
+      7:  { cellWidth: 0.54, halign: "center", fontStyle: "bold" },
+      8:  { cellWidth: 0.66, halign: "center" },
+      9:  { cellWidth: 0.66, halign: "center" },
+      10: { cellWidth: 0.66, halign: "center" },
+      11: { cellWidth: 1.58, halign: "left" },
+    };
+
+    const rowStatuses = rows.map(r => computeRowStatus(r));
+    const body = rows.length ? rows.map(r => {
+      const dStr = formatDaysLeft(computeDaysLeft(r));
+      if (isSub) {
+        return [
+          r.submittalNo, r.specSection, r.rev, r.description, r.discipline,
+          r.workStage, r.ballInCourt, r.receivedFromCm, r.dueDate, dStr,
+          r.fwdConsultant, r.recdConsultant, r.returnedToCm, r.disposition, r.remarks,
+        ];
+      }
+      return [
+        r.rfiNo, r.subject, r.discipline, r.workStage, r.ballInCourt,
+        r.receivedFromCm, r.dueDate, dStr, r.fwdConsultant, r.recdConsultant,
+        r.returnedToCm, r.remarks,
+      ];
+    }) : [[{ content: `No ${isSub ? "submittals" : "RFIs"} recorded.`, colSpan: head[0].length, styles: { halign: "center", textColor: [71, 85, 105] } }]];
+
+    doc.autoTable({
+      startY: 1.20,
+      margin: { left: 0.35, right: 0.35, top: 0.40, bottom: 0.40 },
+      tableWidth: 10.30,
+      head,
+      body,
+      theme: "grid",
+      styles: {
+        font: "helvetica",
+        fontSize: isSub ? 6.6 : 7.2,
+        cellPadding: { top: 0.045, right: 0.04, bottom: 0.045, left: 0.04 },
+        lineColor: [203, 213, 225],
+        lineWidth: 0.006,
+        valign: "middle",
+        overflow: "linebreak",
+      },
+      headStyles: {
+        fillColor: [30, 58, 95],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+        halign: "center",
+        fontSize: isSub ? 6.5 : 7.0,
+      },
+      columnStyles: colStyles,
+      didParseCell: cellData => {
+        if (cellData.section === "body" && rows.length) {
+          const st = rowStatuses[cellData.row.index] || "open";
+          const c = STATUS_COLORS[st];
+          cellData.cell.styles.fillColor = c.bg;
+          cellData.cell.styles.textColor = c.text;
+        }
+      },
+    });
+  });
+
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.006);
+    doc.line(0.35, 8.18, 10.65, 8.18);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(71, 85, 105);
+    doc.text(
+      `${projName}${projNum ? ` (${projNum})` : ""}  ·  Priority: Complete > Overdue > Due Soon (<=3d) > In Progress > Open`,
+      0.35,
+      8.32
+    );
+    doc.text(`Page ${p} of ${totalPages}`, 10.65, 8.32, { align: "right" });
+  }
+
+  const scopeSlug = scope === "both" ? "Submittal_and_RFI_Log" : (scope === "submittals" ? "Submittal_Log" : "RFI_Log");
+  const outName = `${slugify(projName)}_${scopeSlug}_${new Date().toISOString().slice(0, 10)}.pdf`;
+  doc.save(outName);
+  showToast(`Exported PDF: ${outName}`);
+}
+
+function exportViaBrowserPrint({ data, scope, rowScope, getExportRows }) {
+  const root = document.getElementById("printRoot");
+  const todayStr = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+  const projName = (data.project.name || "PROJECT").trim();
+  const projNum = (data.project.number || "").trim();
+  const sections = [];
+  if (scope === "both" || scope === "submittals") sections.push("submittals");
+  if (scope === "both" || scope === "rfis") sections.push("rfis");
+
+  root.innerHTML = sections.map(tab => {
+    const isSub = tab === "submittals";
+    const rows = getExportRows(tab, rowScope);
+    const kpis = computeKpis(rows);
+    const cols = isSub ? SUBMITTAL_COLUMNS : RFI_COLUMNS;
+    const ths = cols.map(c => `<th>${escapeHtml(c.label)}</th>`).join("");
+    const trs = rows.map(r => {
+      const st = computeRowStatus(r);
+      const c = STATUS_COLORS[st];
+      const bg = `rgb(${c.bg.join(",")})`;
+      const fg = `rgb(${c.text.join(",")})`;
+      const tds = cols.map((col, idx) => {
+        const val = col.type === "computed" ? formatDaysLeft(computeDaysLeft(r)) : (r[col.key] || "");
+        const cls = `${col.alignLeft ? "l" : "c"}${(idx === 0 || col.type === "computed") ? " b" : ""}`;
+        return `<td class="${cls}">${escapeHtml(val)}</td>`;
+      }).join("");
+      return `<tr style="background:${bg};color:${fg};">${tds}</tr>`;
+    }).join("");
+
+    return `
+      <div class="print-section">
+        <div class="print-banner">
+          <h1>${escapeHtml(projName.toUpperCase())} — ${isSub ? "SUBMITTAL LOG" : "RFI LOG"}</h1>
+          <span>${projNum ? `Project #: ${escapeHtml(projNum)} | ` : ""}As of ${todayStr}</span>
+        </div>
+        <div class="print-kpis">
+          <div class="print-kpi" style="background:#F1F5F9;color:#0F172A;"><div class="print-kpi-lbl">Total</div><div class="print-kpi-val">${kpis.total}</div></div>
+          <div class="print-kpi" style="background:#DCFCE7;color:#14532D;"><div class="print-kpi-lbl">Complete</div><div class="print-kpi-val">${kpis.complete}</div></div>
+          <div class="print-kpi" style="background:#FEE2E2;color:#7F1D1D;"><div class="print-kpi-lbl">Overdue</div><div class="print-kpi-val">${kpis.overdue}</div></div>
+          <div class="print-kpi" style="background:#FEF3C7;color:#78350F;"><div class="print-kpi-lbl">Due Soon (&le;3d)</div><div class="print-kpi-val">${kpis.soon}</div></div>
+          <div class="print-kpi" style="background:#DBEAFE;color:#1E3A8A;"><div class="print-kpi-lbl">In Progress</div><div class="print-kpi-val">${kpis.progress}</div></div>
+          <div class="print-kpi" style="background:#F1F5F9;color:#1E293B;"><div class="print-kpi-lbl">Open</div><div class="print-kpi-val">${kpis.open}</div></div>
+        </div>
+        <table class="print-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>
+      </div>`;
+  }).join("");
+
+  window.print();
+}
+
+      // --- src/exports/excel-export.js ---
+// =======================================================================
+// 8. Styled Excel Export (.xlsx via ExcelJS — Dynamic Row Ceiling)
+// =======================================================================
+function estimateRowHeight(textsWithWidths) {
+  let maxLines = 1;
+  for (const [txt, colW] of textsWithWidths) {
+    if (!txt) continue;
+    const charsPerLine = Math.max(12, Math.floor(colW * 0.88));
+    const lines = String(txt).split(/\r?\n/).reduce((acc, part) => acc + Math.max(1, Math.ceil(part.length / charsPerLine)), 0);
+    if (lines > maxLines) maxLines = lines;
+  }
+  return maxLines <= 1 ? 24 : Math.round(24 + (maxLines - 1) * 14.5);
+}
+
+async function exportExcelWorkbook({ data, userName, scope, rowScope, getExportRows, showToast }) {
+  if (!window.ExcelJS) {
+    showToast("Excel export library could not load (check internet access).");
+    return;
+  }
+
+  const wb = new window.ExcelJS.Workbook();
+  wb.creator = userName || "Submittal & RFI Log";
+  wb.created = new Date();
+  const projName = (data.project.name || "PROJECT").trim();
+  const projNum = (data.project.number || "").trim();
+  const thinBorder = { style: "thin", color: { argb: "FFCBD5E1" } };
+  const cellBorder = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
+
+  const buildSheet = tab => {
+    const isSub = tab === "submittals";
+    const rows = getExportRows(tab, rowScope);
+    const maxRow = Math.max(200, 6 + rows.length + 100);
+
+    const ws = wb.addWorksheet(isSub ? "Submittals" : "RFIs", {
+      views: [{ state: "frozen", ySplit: 6 }],
+      pageSetup: {
+        paperSize: 1,
+        orientation: "landscape",
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        margins: { left: 0.35, right: 0.35, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+      },
+    });
+
+    const lastColLetter = isSub ? "O" : "L";
+    const colWidths = isSub
+      ? [18, 13, 7, 38, 14, 17, 14, 15, 13, 12, 16, 17, 15, 22, 42]
+      : [12, 44, 14, 17, 14, 15, 13, 12, 16, 17, 15, 48];
+    colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+    // Row 1: Title Banner
+    ws.mergeCells(`A1:${lastColLetter}1`);
+    const r1 = ws.getCell("A1");
+    r1.value = `${projName.toUpperCase()}${projNum ? ` (${projNum})` : ""} — ${isSub ? "PROJECT SUBMITTAL LOG" : "PROJECT RFI LOG"}`;
+    r1.font = { name: "Calibri", size: 14, bold: true, color: { argb: "FFFFFFFF" } };
+    r1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2942" } };
+    r1.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    ws.getRow(1).height = 30;
+
+    // Row 2: Priority Note
+    ws.mergeCells(`A2:${lastColLetter}2`);
+    const r2 = ws.getCell("A2");
+    r2.value = "Auto Color Priority:  Complete (Returned Date)  >  Overdue (Past Due)  >  Due Soon (≤ 3 Days)  >  In Progress (Work Stage)  >  Open";
+    r2.font = { name: "Calibri", size: 9.5, italic: true, color: { argb: "FF334155" } };
+    r2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+    r2.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    ws.getRow(2).height = 20;
+
+    // Rows 3–4: KPI Summary Cards (dynamic range through maxRow)
+    const retCol = isSub ? "M" : "K";
+    const dueCol = isSub ? "I" : "G";
+    const stgCol = isSub ? "F" : "D";
+    const kpiDefs = [
+      { c1: "A", c2: "B", lbl: "TOTAL ITEMS", f: `COUNTA(A7:A${maxRow})`, bg: "FF1E3A5F", fg: "FFFFFFFF", vbg: "FFF1F5F9", vfg: "FF0F172A" },
+      { c1: "C", c2: "D", lbl: "COMPLETE (Returned)", f: `COUNTA(${retCol}7:${retCol}${maxRow})`, bg: "FFDCFCE7", fg: "FF14532D", vbg: "FFDCFCE7", vfg: "FF14532D" },
+      { c1: "E", c2: "F", lbl: "OVERDUE (Past Due)", f: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">"&0,${dueCol}7:${dueCol}${maxRow},"<"&TODAY())`, bg: "FFFEE2E2", fg: "FF7F1D1D", vbg: "FFFEE2E2", vfg: "FF7F1D1D" },
+      { c1: "G", c2: "H", lbl: "DUE SOON (≤ 3 Days)", f: `COUNTIFS(${retCol}7:${retCol}${maxRow},"",${dueCol}7:${dueCol}${maxRow},">="&TODAY(),${dueCol}7:${dueCol}${maxRow},"<="&TODAY()+3)`, bg: "FFFEF3C7", fg: "FF78350F", vbg: "FFFEF3C7", vfg: "FF78350F" },
+      { c1: "I", c2: "J", lbl: "IN PROGRESS (Active)", f: `SUMPRODUCT((A7:A${maxRow}<>"")*(${retCol}7:${retCol}${maxRow}="")*((${stgCol}7:${stgCol}${maxRow}="In Progress")+(${stgCol}7:${stgCol}${maxRow}="With Consultant")+(${stgCol}7:${stgCol}${maxRow}="Ready to Return")>0)*((${dueCol}7:${dueCol}${maxRow}="")+(${dueCol}7:${dueCol}${maxRow}>TODAY()+3)>0))`, bg: "FFDBEAFE", fg: "FF1E3A8A", vbg: "FFDBEAFE", vfg: "FF1E3A8A" },
+      { c1: "K", c2: "L", lbl: "OPEN (Not Started)", f: `MAX(0,A4-C4-E4-G4-I4)`, bg: "FFF1F5F9", fg: "FF1E293B", vbg: "FFF1F5F9", vfg: "FF1E293B" },
+    ];
+    ws.getRow(3).height = 18;
+    ws.getRow(4).height = 26;
+    ws.getRow(5).height = 8;
+
+    kpiDefs.forEach(k => {
+      ws.mergeCells(`${k.c1}3:${k.c2}3`);
+      ws.mergeCells(`${k.c1}4:${k.c2}4`);
+      const cLbl = ws.getCell(`${k.c1}3`);
+      cLbl.value = k.lbl;
+      cLbl.font = { name: "Calibri", size: 9, bold: true, color: { argb: k.fg } };
+      cLbl.fill = { type: "pattern", pattern: "solid", fgColor: { argb: k.bg } };
+      cLbl.alignment = { vertical: "middle", horizontal: "center" };
+      cLbl.border = cellBorder;
+
+      const cVal = ws.getCell(`${k.c1}4`);
+      cVal.value = { formula: k.f };
+      cVal.font = { name: "Calibri", size: 14, bold: true, color: { argb: k.vfg } };
+      cVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: k.vbg } };
+      cVal.alignment = { vertical: "middle", horizontal: "center" };
+      cVal.border = cellBorder;
+    });
+
+    // Row 6: Table Headers
+    const headers = isSub
+      ? ["Submittal #", "Spec Section", "Rev", "Description", "Discipline", "Work Stage", "Ball in Court", "Received from CM", "Due Date", "Days Left", "Fwd to Consultant", "Rec'd from Consultant", "Returned to CM", "Disposition", "Remarks"]
+      : ["RFI #", "Subject / Description", "Discipline", "Work Stage", "Ball in Court", "Received from CM", "Due Date", "Days Left", "Fwd to Consultant", "Rec'd from Consultant", "Returned to CM", "Remarks"];
+    const hdrRow = ws.getRow(6);
+    hdrRow.height = 30;
+    headers.forEach((h, idx) => {
+      const cell = hdrRow.getCell(idx + 1);
+      cell.value = h;
+      cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
+      cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+      cell.border = cellBorder;
+    });
+
+    const dateVal = s => {
+      const d = parseUtcDate(s);
+      return d ? d : (s || null);
+    };
+
+    rows.forEach((r, idx) => {
+      const rowNum = 7 + idx;
+      const wsRow = ws.getRow(rowNum);
+      const vals = isSub ? [
+        r.submittalNo || null,
+        r.specSection || null,
+        r.rev || null,
+        r.description || null,
+        r.discipline || null,
+        r.workStage || null,
+        r.ballInCourt || null,
+        dateVal(r.receivedFromCm),
+        dateVal(r.dueDate),
+        { formula: `IF(OR(M${rowNum}<>"",NOT(ISNUMBER(I${rowNum}))),"",I${rowNum}-TODAY())` },
+        dateVal(r.fwdConsultant),
+        dateVal(r.recdConsultant),
+        dateVal(r.returnedToCm),
+        r.disposition || null,
+        r.remarks || null,
+      ] : [
+        r.rfiNo || null,
+        r.subject || null,
+        r.discipline || null,
+        r.workStage || null,
+        r.ballInCourt || null,
+        dateVal(r.receivedFromCm),
+        dateVal(r.dueDate),
+        { formula: `IF(OR(K${rowNum}<>"",NOT(ISNUMBER(G${rowNum}))),"",G${rowNum}-TODAY())` },
+        dateVal(r.fwdConsultant),
+        dateVal(r.recdConsultant),
+        dateVal(r.returnedToCm),
+        r.remarks || null,
+      ];
+
+      const leftCols = isSub ? new Set([4, 15]) : new Set([2, 12]);
+      const textCols = isSub ? new Set([1, 2, 3]) : new Set([1]);
+      const dateCols = isSub ? new Set([8, 9, 11, 12, 13]) : new Set([6, 7, 9, 10, 11]);
+      const dlCol = isSub ? 10 : 8;
+
+      vals.forEach((v, cIdx) => {
+        const colIdx = cIdx + 1;
+        const cell = wsRow.getCell(colIdx);
+        cell.value = v;
+        cell.font = { name: "Calibri", size: 10, bold: colIdx === dlCol };
+        cell.alignment = {
+          vertical: "middle",
+          horizontal: leftCols.has(colIdx) ? "left" : "center",
+          wrapText: leftCols.has(colIdx),
+        };
+        cell.border = cellBorder;
+        if (textCols.has(colIdx)) cell.numFmt = "@";
+        else if (dateCols.has(colIdx)) cell.numFmt = "mm/dd/yyyy";
+        else if (colIdx === dlCol) cell.numFmt = '0" d";-0" d";"Due Today";""';
+      });
+
+      wsRow.height = isSub
+        ? estimateRowHeight([[r.description, 38], [r.remarks, 42]])
+        : estimateRowHeight([[r.subject, 44], [r.remarks, 48]]);
+    });
+
+    ws.autoFilter = `A6:${lastColLetter}${Math.max(7, 6 + rows.length)}`;
+
+    // Dropdown validations dynamically sized to maxRow
+    const addListVal = (colLetter, items) => {
+      const listFormula = `"${items.filter(Boolean).join(",")}"`;
+      for (let r = 7; r <= maxRow; r++) {
+        ws.getCell(`${colLetter}${r}`).dataValidation = {
+          type: "list",
+          allowBlank: true,
+          formulae: [listFormula],
+        };
+      }
+    };
+    if (isSub) {
+      addListVal("E", DISCIPLINES);
+      addListVal("F", WORK_STAGES);
+      addListVal("G", BALL_IN_COURT);
+      addListVal("N", DISPOSITIONS);
+    } else {
+      addListVal("C", DISCIPLINES);
+      addListVal("D", WORK_STAGES);
+      addListVal("E", BALL_IN_COURT);
+    }
+
+    // 5-tier conditional formatting dynamically sized to maxRow
+    const descCol = isSub ? "$D7" : "$B7";
+    const cfRules = [
+      { p: 1, f: `AND(OR($A7<>"",${descCol}<>""),$${retCol}7<>"")`, st: STATUS_COLORS.complete },
+      { p: 2, f: `AND(OR($A7<>"",${descCol}<>""),$${retCol}7="",ISNUMBER($${dueCol}7),TODAY()>$${dueCol}7)`, st: STATUS_COLORS.overdue },
+      { p: 3, f: `AND(OR($A7<>"",${descCol}<>""),$${retCol}7="",ISNUMBER($${dueCol}7),($${dueCol}7-TODAY())<=3)`, st: STATUS_COLORS.soon },
+      { p: 4, f: `AND(OR($A7<>"",${descCol}<>""),$${retCol}7="",OR($${stgCol}7="In Progress",$${stgCol}7="With Consultant",$${stgCol}7="Ready to Return"))`, st: STATUS_COLORS.progress },
+      { p: 5, f: `AND(OR($A7<>"",${descCol}<>""),$${retCol}7="")`, st: STATUS_COLORS.open },
+    ];
+    ws.addConditionalFormatting({
+      ref: `A7:${lastColLetter}${maxRow}`,
+      rules: cfRules.map(rule => ({
+        type: "expression",
+        priority: rule.p,
+        formulae: [rule.f],
+        style: {
+          fill: { type: "pattern", pattern: "solid", bgColor: { argb: rule.st.hexBg }, fgColor: { argb: rule.st.hexBg } },
+          font: { color: { argb: rule.st.hexText } },
+        },
+      })),
+    });
+  };
+
+  if (scope === "both" || scope === "submittals") buildSheet("submittals");
+  if (scope === "both" || scope === "rfis") buildSheet("rfis");
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const scopeSlug = scope === "both" ? "Submittal_and_RFI_Log" : (scope === "submittals" ? "Submittal_Log" : "RFI_Log");
+  const outName = `${slugify(projName)}_${scopeSlug}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  a.href = url;
+  a.download = outName;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported Excel workbook: ${outName}`);
+}
+
+      // --- src/app.js ---
+// =======================================================================
+// 9. Runtime State, Shared JSON Lock Engine, UI Wiring & Startup
+// =======================================================================
+const sessionId = (crypto.randomUUID
+  ? crypto.randomUUID()
+  : `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+const storageScope = `${APP_CONFIG.instanceId}::${location.pathname || "local"}`;
+const hasFsApi = typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
+
+const state = {
+  data: deepClone(SEED_DATA),
+  activeTab: "submittals", // "submittals" | "rfis"
+  intakeMode: "auto",      // "auto" | "submittal" | "rfi"
+  kpiFilter: "",           // "" | "complete" | "overdue" | "soon" | "progress" | "open"
+  search: "",
+  disciplineFilter: "",
+  bicFilter: "",
+  sort: { key: null, dir: 1 },
+  rowStyle: safeLocalGet("log_row_style", "clean"), // "clean" | "classic"
+
+  // Connection & Lock state
+  userName: "",
+  fileHandle: null,
+  storedFileHandle: null,
+  fileName: "",
+  mode: "disconnected",    // "disconnected" | "preview" | "editing" | "readonly" | "conflict"
+  lastSyncedRevision: null,
+  hasPendingChanges: false,
+  dirtySinceBackup: false,
+  lastSavedLabel: "",
+
+  // Backup state
+  backupDirHandle: null,
+  storedBackupDirHandle: null,
+  backupSchedule: safeLocalGet("log_backup_schedule", "15"),
+  lastBackupLabel: "",
+  backupCount: 0,
+
+  // Ephemeral session PDF text cache (not saved into shared JSON)
+  rawTextCache: {},
+};
+
+let saveTimer = null;
+let heartbeatTimer = null;
+let pollTimer = null;
+let backupTimer = null;
+let writeQueue = Promise.resolve();
+let toastTimer = null;
+let connectModalEditIdentity = false;
+
+// BroadcastChannel guard so two open tabs for the same user don't silently steal locks from each other
+let presenceChannel = null;
+const pendingPresenceReplies = new Map();
+
+function initPresenceChannel() {
+  if (typeof window.BroadcastChannel !== "function") return;
+  try {
+    presenceChannel = new BroadcastChannel("mclogface_lock_presence");
+    presenceChannel.onmessage = event => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "who_has_lock" && msg.requestId) {
+        if (
+          state.mode === "editing" &&
+          state.fileName &&
+          state.fileName === msg.fileName &&
+          msg.senderSessionId !== sessionId
+        ) {
+          presenceChannel.postMessage({
+            type: "i_have_lock",
+            requestId: msg.requestId,
+            fileName: state.fileName,
+            userName: state.userName,
+            senderSessionId: sessionId,
+          });
+        }
+      } else if (msg.type === "i_have_lock" && msg.requestId) {
+        const resolver = pendingPresenceReplies.get(msg.requestId);
+        if (resolver) resolver(msg);
+      }
+    };
+  } catch (_) {
+    presenceChannel = null;
+  }
+}
+
+function checkSameUserOtherTabActive(fileName, userName) {
+  if (!presenceChannel || !fileName || !userName) return Promise.resolve(false);
+  const requestId = `${sessionId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  return new Promise(resolve => {
+    const timer = setTimeout(() => {
+      pendingPresenceReplies.delete(requestId);
+      resolve(false);
+    }, 180);
+
+    pendingPresenceReplies.set(requestId, reply => {
+      if (
+        reply.fileName === fileName &&
+        String(reply.userName || "").trim().toLowerCase() === String(userName).trim().toLowerCase()
+      ) {
+        clearTimeout(timer);
+        pendingPresenceReplies.delete(requestId);
+        resolve(true);
+      }
+    });
+
+    try {
+      presenceChannel.postMessage({
+        type: "who_has_lock",
+        requestId,
+        fileName,
+        senderSessionId: sessionId,
+      });
+    } catch (_) {
+      clearTimeout(timer);
+      pendingPresenceReplies.delete(requestId);
+      resolve(false);
+    }
+  });
+}
+
+// =======================================================================
+// File I/O Helpers
+// =======================================================================
+async function readJsonFromHandle(handle) {
+  const file = await handle.getFile();
+  const text = await file.text();
+  return normalizeLoadedJson(JSON.parse(text));
+}
+
+async function writeJsonToHandle(handle, payload) {
+  const writable = await handle.createWritable();
+  await writable.write(JSON.stringify(payload, null, 2));
+  await writable.close();
+}
+
+function buildLockObject(userName, acquiredAt = null) {
+  const nowIso = new Date().toISOString();
+  return {
+    lockedBy: userName,
+    sessionId,
+    acquiredAt: acquiredAt || nowIso,
+    heartbeatAt: nowIso,
+    staleAfterSeconds: LOCK_STALE_SECONDS,
+  };
+}
+
+function stopBackgroundTimers() {
+  clearInterval(heartbeatTimer); heartbeatTimer = null;
+  clearInterval(pollTimer); pollTimer = null;
+  clearInterval(backupTimer); backupTimer = null;
+}
+
+function startModeTimers() {
+  stopBackgroundTimers();
+
+  if (state.mode === "editing") {
+    heartbeatTimer = setInterval(() => {
+      if (state.mode === "editing" && state.fileHandle) {
+        enqueueSave({ isHeartbeatOnly: true });
+      }
+    }, HEARTBEAT_MS);
+
+    setupBackupInterval();
+  } else if (state.mode === "readonly") {
+    pollTimer = setInterval(() => {
+      if (state.mode === "readonly" && state.fileHandle) {
+        refreshReadOnlyFromDisk(true);
+      }
+    }, READONLY_POLL_MS);
+  }
+}
+
+// =======================================================================
+// User Identity Management (Dual Storage: IndexedDB + localStorage)
+// =======================================================================
+function updateIdentityUi() {
+  const badgeText = document.getElementById("userIdentityText");
+  if (badgeText) {
+    badgeText.textContent = state.userName ? `User: ${state.userName}` : "User: Not Set";
+  }
+
+  const summaryRow = document.getElementById("identitySummaryRow");
+  const summaryName = document.getElementById("identitySummaryName");
+  const fieldGroup = document.getElementById("userNameFieldGroup");
+  const userNameInput = document.getElementById("userNameInput");
+
+  if (summaryRow && fieldGroup) {
+    if (state.userName && !connectModalEditIdentity) {
+      summaryRow.style.display = "flex";
+      summaryName.textContent = state.userName;
+      fieldGroup.style.display = "none";
+    } else {
+      summaryRow.style.display = "none";
+      fieldGroup.style.display = "flex";
+      if (userNameInput) userNameInput.value = state.userName;
+    }
+  }
+}
+
+async function setAndPersistUserName(name) {
+  const trimmed = String(name || "").trim();
+  if (!trimmed) return false;
+  state.userName = trimmed;
+  await savePersistedUserName(trimmed);
+  connectModalEditIdentity = false;
+  updateIdentityUi();
+  updateTopStatus();
+  return true;
+}
+
+async function requireUserName() {
+  const input = document.getElementById("userNameInput");
+  const inputVisible = document.getElementById("userNameFieldGroup").style.display !== "none";
+  const val = (inputVisible ? input.value : state.userName).trim() || state.userName.trim();
+  if (!val) {
+    connectModalEditIdentity = true;
+    updateIdentityUi();
+    input.focus();
+    showToast("Enter your name or initials first so teammates know who holds the lock.");
+    return null;
+  }
+  await setAndPersistUserName(val);
+  return val;
+}
+
+function openSwitchUserModal() {
+  const input = document.getElementById("switchUserNameInput");
+  input.value = state.userName;
+  document.getElementById("switchUserModal").classList.add("open");
+  setTimeout(() => input.focus(), 20);
+}
+
+function closeSwitchUserModal() {
+  document.getElementById("switchUserModal").classList.remove("open");
+}
+
+// =======================================================================
+// Shared File Connection, Auto-Lock & Conflict Handling
+// =======================================================================
+async function connectToFileHandle(handle, { forceTakeover = false } = {}) {
+  const userName = await requireUserName();
+  if (!userName) return;
+
+  const granted = await ensurePermission(handle, "readwrite");
+  if (!granted) {
+    showToast("Write permission was denied for that file.");
+    return;
+  }
+
+  let diskData;
+  try {
+    diskData = await readJsonFromHandle(handle);
+  } catch (err) {
+    console.error(err);
+    showToast("Could not read JSON file — make sure it is a valid log JSON.");
+    return;
+  }
+
+  state.fileHandle = handle;
+  state.fileName = handle.name;
+  await saveHandle(storageScope, "sharedJson", handle);
+
+  const existingLock = diskData.meta.lock;
+  const sameUserOtherTabActive = isSameUserLock(existingLock, userName)
+    ? await checkSameUserOtherTabActive(handle.name, userName)
+    : false;
+
+  const decision = evaluateLockOnConnect(existingLock, {
+    sessionId,
+    userName,
+    forceTakeover,
+    sameUserOtherTabActive,
+  });
+
+  if (decision.action === "readonly") {
+    state.data = diskData;
+    state.lastSyncedRevision = diskData.meta.revision;
+    state.mode = "readonly";
+    state.hasPendingChanges = false;
+    closeConnectModal();
+    startModeTimers();
+    renderAll();
+    const extra = sameUserOtherTabActive ? " (another tab open under your name)" : "";
+    showToast(`Opened Read-Only — locked by ${existingLock.lockedBy}${extra}.`);
+    return;
+  }
+
+  const nowIso = new Date().toISOString();
+  diskData.meta.lock = buildLockObject(userName, nowIso);
+  diskData.meta.revision = (diskData.meta.revision || 0) + 1;
+  diskData.meta.lastSavedAt = nowIso;
+  diskData.meta.lastSavedBy = userName;
+
+  try {
+    await writeJsonToHandle(handle, diskData);
+  } catch (err) {
+    console.error(err);
+    showToast("Could not write lock to server file. Check folder write permissions.");
+    return;
+  }
+
+  state.data = diskData;
+  state.lastSyncedRevision = diskData.meta.revision;
+  state.mode = "editing";
+  state.hasPendingChanges = false;
+  state.dirtySinceBackup = false;
+  state.lastSavedLabel = `Saved ${formatClock()}`;
+  closeConnectModal();
+  startModeTimers();
+  renderAll();
+
+  if (decision.action === "takeover") {
+    showToast(`Took over edit lock on ${handle.name}.`);
+  } else if (decision.action === "reclaim") {
+    showToast(`Reclaimed your previous edit lock on ${handle.name}.`);
+  } else {
+    showToast(`Connected to ${handle.name} — edit lock acquired.`);
+  }
+
+  if (state.backupDirHandle && state.backupSchedule !== "manual") {
+    takeBackupSnapshot("connect");
+  }
+}
+
+async function createNewSharedJson() {
+  const userName = await requireUserName();
+  if (!userName) return;
+
+  if (!hasFsApi) {
+    const blob = new Blob([JSON.stringify(SEED_DATA, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "DO_NOT_DELETE_Log_Data.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Downloaded DO_NOT_DELETE_Log_Data.json. Open this HTML in Desktop Edge or Chrome for live shared saving.");
+    return;
+  }
+
+  let handle;
+  try {
+    handle = await window.showSaveFilePicker({
+      suggestedName: "DO_NOT_DELETE_Log_Data.json",
+      types: [{ description: "Shared Log JSON", accept: { "application/json": [".json"] } }],
+    });
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    showToast("Could not create shared JSON file.");
+    return;
+  }
+
+  const fresh = deepClone(SEED_DATA);
+  const nowIso = new Date().toISOString();
+  fresh.meta = {
+    revision: 1,
+    lastSavedAt: nowIso,
+    lastSavedBy: userName,
+    lock: buildLockObject(userName, nowIso),
+  };
+
+  try {
+    await writeJsonToHandle(handle, fresh);
+  } catch (err) {
+    console.error(err);
+    showToast("Failed to write new shared JSON to that folder.");
+    return;
+  }
+
+  state.fileHandle = handle;
+  state.fileName = handle.name;
+  state.data = fresh;
+  state.lastSyncedRevision = fresh.meta.revision;
+  state.mode = "editing";
+  state.hasPendingChanges = false;
+  state.dirtySinceBackup = false;
+  state.lastSavedLabel = `Saved ${formatClock()}`;
+  await saveHandle(storageScope, "sharedJson", handle);
+  closeConnectModal();
+  startModeTimers();
+  renderAll();
+  showToast(`Created ${handle.name} and acquired edit lock.`);
+}
+
+function scheduleAutoSave() {
+  if (state.mode !== "editing" || !state.fileHandle) return;
+  state.hasPendingChanges = true;
+  state.dirtySinceBackup = true;
+  updateTopStatus();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    enqueueSave({ isHeartbeatOnly: false });
+  }, 450);
+}
+
+function enqueueSave(opts) {
+  writeQueue = writeQueue.then(() => performSafeWrite(opts)).catch(err => {
+    console.error("Save queue error:", err);
+  });
+  return writeQueue;
+}
+
+async function performSafeWrite({ isHeartbeatOnly = false } = {}) {
+  if (state.mode !== "editing" || !state.fileHandle) return false;
+
+  try {
+    const disk = await readJsonFromHandle(state.fileHandle);
+    const conflict = detectWriteConflict(disk.meta, {
+      sessionId,
+      lastSyncedRevision: state.lastSyncedRevision,
+    });
+    if (conflict.conflict) {
+      state.mode = "conflict";
+      stopBackgroundTimers();
+      renderBannerAndStatus();
+      renderTableOnly();
+      const msg = conflict.reason === "revision_mismatch"
+        ? `Save paused: ${conflict.lockedBy} saved newer changes while you were offline.`
+        : `Save paused: ${conflict.lockedBy} took over the edit lock.`;
+      showToast(msg);
+      return false;
+    }
+
+    const nowIso = new Date().toISOString();
+    const prevAcquired = (state.data.meta.lock && state.data.meta.lock.acquiredAt) || nowIso;
+    state.data.meta.lock = buildLockObject(state.userName, prevAcquired);
+
+    if (!isHeartbeatOnly) {
+      state.data.meta.revision = Math.max(disk.meta.revision || 0, state.data.meta.revision || 0) + 1;
+      state.data.meta.lastSavedAt = nowIso;
+      state.data.meta.lastSavedBy = state.userName;
+    }
+
+    await writeJsonToHandle(state.fileHandle, state.data);
+    state.lastSyncedRevision = state.data.meta.revision;
+
+    if (!isHeartbeatOnly) {
+      state.hasPendingChanges = false;
+      state.lastSavedLabel = `Saved ${formatClock()}`;
+      updateTopStatus();
+
+      if (state.backupDirHandle && state.backupSchedule === "save") {
+        takeBackupSnapshot("save");
+      }
+    }
+    return true;
+  } catch (err) {
+    console.error("Write error:", err);
+    showToast("Auto-save failed — check server network connection.");
+    return false;
+  }
+}
+
+async function releaseLock() {
+  if (state.mode !== "editing" || !state.fileHandle) return;
+  clearTimeout(saveTimer);
+  // Stop timers before enqueueing unlock so no heartbeat races after release
+  stopBackgroundTimers();
+
+  let released = false;
+  writeQueue = writeQueue.then(async () => {
+    try {
+      const disk = await readJsonFromHandle(state.fileHandle);
+      const conflict = detectWriteConflict(disk.meta, {
+        sessionId,
+        lastSyncedRevision: state.lastSyncedRevision,
+      });
+      if (conflict.conflict) {
+        state.mode = "conflict";
+        renderBannerAndStatus();
+        renderTableOnly();
+        showToast(`Could not release lock: ${conflict.lockedBy} modified the file.`);
+        return;
+      }
+
+      if (!disk.meta.lock || disk.meta.lock.sessionId === sessionId) {
+        const nowIso = new Date().toISOString();
+        state.data.meta.lock = null;
+        if (state.hasPendingChanges) {
+          state.data.meta.revision = Math.max(disk.meta.revision || 0, state.data.meta.revision || 0) + 1;
+          state.data.meta.lastSavedAt = nowIso;
+          state.data.meta.lastSavedBy = state.userName;
+        }
+        await writeJsonToHandle(state.fileHandle, state.data);
+        state.lastSyncedRevision = state.data.meta.revision;
+      }
+      released = true;
+    } catch (err) {
+      console.error(err);
+      showToast("Could not release lock — check connection to server.");
+    }
+  });
+
+  await writeQueue;
+  if (released) {
+    state.mode = "readonly";
+    state.hasPendingChanges = false;
+    startModeTimers();
+    renderAll();
+    showToast("Edit lock released — switched to Read-Only mode.");
+  } else if (state.mode === "editing") {
+    startModeTimers();
+  }
+}
+
+function attemptCloseLockRelease() {
+  if (state.mode !== "editing" || !state.fileHandle) return;
+  clearTimeout(saveTimer);
+  stopBackgroundTimers();
+  const payload = deepClone(state.data);
+  if (state.hasPendingChanges) {
+    payload.meta.revision = (payload.meta.revision || 0) + 1;
+    payload.meta.lastSavedAt = new Date().toISOString();
+    payload.meta.lastSavedBy = state.userName;
+  }
+  payload.meta.lock = null;
+  // Best-effort async write; shorter 60s stale timeout guarantees recovery if Chromium kills tab early
+  writeJsonToHandle(state.fileHandle, payload).catch(() => {});
+}
+
+async function refreshReadOnlyFromDisk(silent = false) {
+  if (!state.fileHandle) return;
+  try {
+    const disk = await readJsonFromHandle(state.fileHandle);
+    const changed = (disk.meta.revision !== state.data.meta.revision) ||
+      JSON.stringify(disk.meta.lock) !== JSON.stringify(state.data.meta.lock);
+    state.data = disk;
+    state.lastSyncedRevision = disk.meta.revision;
+    if (changed || !silent) {
+      renderAll();
+    } else {
+      renderBannerAndStatus();
+    }
+    if (!silent) showToast("Refreshed from shared JSON.");
+  } catch (_) {
+    if (!silent) showToast("Could not refresh shared JSON.");
+  }
+}
+
+// =======================================================================
+// Automatic Backup Snapshots to User-Chosen Folder
+// =======================================================================
+function setupBackupInterval() {
+  clearInterval(backupTimer);
+  backupTimer = null;
+  if (state.mode !== "editing" || !state.backupDirHandle) return;
+  const mins = parseInt(state.backupSchedule, 10);
+  if (Number.isFinite(mins) && mins > 0) {
+    backupTimer = setInterval(() => {
+      if (state.mode === "editing" && state.backupDirHandle && state.dirtySinceBackup) {
+        takeBackupSnapshot("scheduled");
+      }
+    }, mins * 60 * 1000);
+  }
+}
+
+async function chooseBackupFolder() {
+  if (typeof window.showDirectoryPicker !== "function") {
+    showToast("Folder backups require Desktop Microsoft Edge or Google Chrome.");
+    return;
+  }
+  try {
+    const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+    const granted = await ensurePermission(dirHandle, "readwrite");
+    if (!granted) {
+      showToast("Write permission to backup folder was denied.");
+      return;
+    }
+    state.backupDirHandle = dirHandle;
+    state.storedBackupDirHandle = dirHandle;
+    await saveHandle(storageScope, "backupDir", dirHandle);
+    updateBackupUi();
+    setupBackupInterval();
+    await takeBackupSnapshot("setup");
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    console.error(err);
+    showToast("Could not connect to backup folder.");
+  }
+}
+
+async function reconnectBackupFolder() {
+  if (!state.storedBackupDirHandle) return;
+  try {
+    const granted = await ensurePermission(state.storedBackupDirHandle, "readwrite");
+    if (!granted) {
+      showToast("Permission to backup folder was denied.");
+      return;
+    }
+    state.backupDirHandle = state.storedBackupDirHandle;
+    updateBackupUi();
+    setupBackupInterval();
+    showToast(`Reconnected backup folder: ${state.backupDirHandle.name}`);
+    if (state.backupSchedule !== "manual") {
+      takeBackupSnapshot("reconnect");
+    }
+  } catch (err) {
+    console.error(err);
+    showToast("Could not reconnect backup folder — choose it again.");
+  }
+}
+
+async function takeBackupSnapshot(reason = "manual") {
+  if (!state.backupDirHandle) {
+    if (reason === "manual") showToast("Choose a backup folder first.");
+    return false;
+  }
+  try {
+    const snapshot = deepClone(state.data);
+    snapshot.meta.lock = null;
+    snapshot.meta.snapshotCreatedAt = new Date().toISOString();
+    snapshot.meta.snapshotReason = reason;
+
+    const fname = `BACKUP_${slugify(state.data.project.name)}_${timestampForFile()}.json`;
+    const fileHandle = await state.backupDirHandle.getFileHandle(fname, { create: true });
+    await writeJsonToHandle(fileHandle, snapshot);
+
+    state.dirtySinceBackup = false;
+    state.backupCount += 1;
+    state.lastBackupLabel = `${formatClock()} · ${fname}`;
+    updateBackupUi();
+    if (reason === "manual" || reason === "setup") {
+      showToast(`Backup saved: ${fname}`);
+    }
+    return true;
+  } catch (err) {
+    console.error("Backup snapshot error:", err);
+    if (reason === "manual") showToast("Backup snapshot failed — check folder permissions.");
+    return false;
+  }
+}
+
+async function restoreFromBackup() {
+  if (state.mode !== "editing") {
+    showToast("You must hold the edit lock to restore a backup.");
+    return;
+  }
+  try {
+    if (!hasFsApi) return;
+    const [fh] = await window.showOpenFilePicker({
+      types: [{ description: "Backup JSON", accept: { "application/json": [".json"] } }],
+    });
+    const file = await fh.getFile();
+    const parsed = normalizeLoadedJson(JSON.parse(await file.text()));
+    const ok = confirm(
+      `Restore "${file.name}"?\n\n` +
+      `This will replace the live shared log with:\n` +
+      `• Project: ${parsed.project.name || "(Blank)"}\n` +
+      `• ${parsed.submittals.length} Submittals, ${parsed.rfis.length} RFIs\n\n` +
+      `(If your backup folder is connected, a safety snapshot of the current log will be saved first.)`
+    );
+    if (!ok) return;
+
+    if (state.backupDirHandle) {
+      await takeBackupSnapshot("pre-restore");
+    }
+    parsed.meta.lock = state.data.meta.lock;
+    parsed.meta.revision = state.data.meta.revision;
+    state.data = parsed;
+    renderAll();
+    await enqueueSave({ isHeartbeatOnly: false });
+    showToast(`Restored backup from ${file.name}.`);
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    console.error(err);
+    showToast("Could not read backup JSON file.");
+  }
+}
+
+function updateBackupUi() {
+  const dot = document.getElementById("backupDot");
+  const label = document.getElementById("backupBtnLabel");
+  const folderStatus = document.getElementById("backupFolderStatus");
+  const reconnectBtn = document.getElementById("reconnectBackupBtn");
+  const snapBtn = document.getElementById("snapshotNowBtn");
+  const restoreBtn = document.getElementById("restoreBackupBtn");
+  const lastMeta = document.getElementById("lastBackupMeta");
+
+  if (state.backupDirHandle) {
+    dot.style.background = "var(--st-complete-bar)";
+    label.textContent = `Backups (${state.backupCount})`;
+    folderStatus.textContent = `Connected: ${state.backupDirHandle.name}/`;
+    reconnectBtn.style.display = "none";
+    snapBtn.disabled = false;
+  } else if (state.storedBackupDirHandle) {
+    dot.style.background = "var(--st-soon-bar)";
+    label.textContent = "Backups";
+    folderStatus.textContent = `Remembered folder: ${state.storedBackupDirHandle.name}/ (click Reconnect)`;
+    reconnectBtn.style.display = "inline-flex";
+    reconnectBtn.textContent = `Reconnect "${state.storedBackupDirHandle.name}"`;
+    snapBtn.disabled = true;
+  } else {
+    dot.style.background = "var(--ink-muted)";
+    label.textContent = "Backups";
+    folderStatus.textContent = "Not configured — choose a folder to enable automatic timestamped snapshots.";
+    reconnectBtn.style.display = "none";
+    snapBtn.disabled = true;
+  }
+
+  restoreBtn.disabled = (state.mode !== "editing");
+  lastMeta.textContent = state.lastBackupLabel || "No snapshots taken this session.";
+}
+
+// =======================================================================
+// PDF Drop Handler & Duplicate Resolution
+// =======================================================================
+function askDuplicateChoice(itemLabel, filename) {
+  return new Promise(resolve => {
+    const modal = document.getElementById("dupModal");
+    document.getElementById("dupModalDesc").innerHTML =
+      `<strong>${escapeHtml(itemLabel)}</strong> (from <code>${escapeHtml(filename)}</code>) already exists in this log. How would you like to import it?`;
+    modal.classList.add("open");
+
+    const done = choice => {
+      modal.classList.remove("open");
+      document.getElementById("dupMergeBtn").onclick = null;
+      document.getElementById("dupAddNewBtn").onclick = null;
+      document.getElementById("dupSkipBtn").onclick = null;
+      resolve(choice);
+    };
+    document.getElementById("dupMergeBtn").onclick = () => done("merge");
+    document.getElementById("dupAddNewBtn").onclick = () => done("add");
+    document.getElementById("dupSkipBtn").onclick = () => done("skip");
+  });
+}
+
+async function handlePdfFiles(fileList) {
+  if (state.mode !== "editing") {
+    const lock = state.data.meta.lock;
+    if (state.mode === "readonly" && lock && lock.lockedBy) {
+      showToast(`Read-Only Mode: ${lock.lockedBy} currently holds the edit lock.`);
+    } else {
+      showToast("Connect to a shared JSON with an edit lock before importing PDFs.");
+    }
+    return;
+  }
+
+  const files = Array.from(fileList).filter(f => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  if (!files.length) {
+    showToast("Select or drop PDF (.pdf) files.");
+    return;
+  }
+
+  document.getElementById("parsingBar").classList.add("active");
+  let addedSub = 0, addedRfi = 0, merged = 0, skipped = 0, failed = 0;
+
+  for (const file of files) {
+    try {
+      const { page1, page2 } = await readFirstTwoPages(file);
+      const target = detectDocType(file.name, page1, page2, state.intakeMode);
+      const parsed = target === "submittals"
+        ? parseSubmittal(file.name, page1, page2)
+        : parseRfi(file.name, page1, page2);
+
+      const idKey = target === "submittals" ? "submittalNo" : "rfiNo";
+      const list = state.data[target];
+      const incomingId = (parsed[idKey] || "").trim().toLowerCase();
+      const existing = incomingId ? list.find(r => (r[idKey] || "").trim().toLowerCase() === incomingId) : null;
+
+      if (existing) {
+        const choice = await askDuplicateChoice(parsed[idKey], file.name);
+        if (choice === "skip") {
+          skipped++;
+          continue;
+        } else if (choice === "merge") {
+          for (const k of Object.keys(parsed)) {
+            if (k === "id") continue;
+            if ((!existing[k] || String(existing[k]).trim() === "") && parsed[k]) {
+              existing[k] = parsed[k];
+            }
+          }
+          state.rawTextCache[existing.id] = { filename: file.name, page1, page2 };
+          merged++;
+          continue;
+        }
+      }
+
+      list.push(parsed);
+      state.rawTextCache[parsed.id] = { filename: file.name, page1, page2 };
+      if (target === "submittals") addedSub++;
+      else addedRfi++;
+    } catch (err) {
+      console.error("PDF parse error:", file.name, err);
+      failed++;
+    }
+  }
+
+  document.getElementById("parsingBar").classList.remove("active");
+  if (addedSub > 0 && addedRfi === 0) state.activeTab = "submittals";
+  else if (addedRfi > 0 && addedSub === 0) state.activeTab = "rfis";
+
+  if (addedSub || addedRfi || merged) {
+    renderAll();
+    scheduleAutoSave();
+  }
+
+  const parts = [];
+  if (addedSub) parts.push(`${addedSub} submittal${addedSub > 1 ? "s" : ""} added`);
+  if (addedRfi) parts.push(`${addedRfi} RFI${addedRfi > 1 ? "s" : ""} added`);
+  if (merged) parts.push(`${merged} updated`);
+  if (skipped) parts.push(`${skipped} skipped`);
+  if (failed) parts.push(`${failed} failed`);
+  showToast(parts.length ? `PDF Import: ${parts.join(", ")}.` : "No changes imported.");
+}
+
+// =======================================================================
+// Filtering, Sorting, In-Place Row Updates & Rendering
+// =======================================================================
+function hasActiveFilters() {
+  return Boolean(state.kpiFilter || state.search.trim() || state.disciplineFilter || state.bicFilter);
+}
+
+function getVisibleColumns(tab) {
+  return tab === "submittals" ? SUBMITTAL_COLUMNS : RFI_COLUMNS;
+}
+
+function getFilteredRows(tab) {
+  const rows = state.data[tab] || [];
+  const cols = getVisibleColumns(tab);
+  const searchKeys = cols.filter(c => c.type !== "computed").map(c => c.key);
+  const q = state.search.trim().toLowerCase();
+
+  let out = rows.filter(r => {
+    if (state.kpiFilter && computeRowStatus(r) !== state.kpiFilter) return false;
+    if (state.disciplineFilter && r.discipline !== state.disciplineFilter) return false;
+    if (state.bicFilter && r.ballInCourt !== state.bicFilter) return false;
+    if (q) {
+      // Search only visible column values so internal row IDs never cause false hits
+      const hay = searchKeys.map(k => r[k] ?? "").join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (state.sort.key) {
+    const { key, dir } = state.sort;
+    out = [...out].sort((a, b) => {
+      if (key === "daysLeft") {
+        const da = computeDaysLeft(a);
+        const db = computeDaysLeft(b);
+        if (da === null && db === null) return 0;
+        if (da === null) return 1;
+        if (db === null) return -1;
+        return (da - db) * dir;
+      }
+      if (DATE_KEYS.includes(key)) {
+        const da = parseDateObj(a[key]);
+        const db = parseDateObj(b[key]);
+        if (!da && !db) return String(a[key] || "").localeCompare(String(b[key] || "")) * dir;
+        if (!da) return 1;
+        if (!db) return -1;
+        return (da - db) * dir;
+      }
+      return String(a[key] || "").localeCompare(String(b[key] || ""), undefined, { numeric: true, sensitivity: "base" }) * dir;
+    });
+  }
+
+  return out;
+}
+
+function autoSizeAllTextareas() {
+  document.querySelectorAll("#tableContainer textarea.cell-textarea").forEach(ta => {
+    ta.style.height = "auto";
+    ta.style.height = `${Math.max(42, ta.scrollHeight)}px`;
+  });
+}
+
+function updateKpiDisplay() {
+  const allRows = state.data[state.activeTab] || [];
+  const kpis = computeKpis(allRows);
+  document.getElementById("kpiTotal").textContent = kpis.total;
+  document.getElementById("kpiComplete").textContent = kpis.complete;
+  document.getElementById("kpiOverdue").textContent = kpis.overdue;
+  document.getElementById("kpiSoon").textContent = kpis.soon;
+  document.getElementById("kpiProgress").textContent = kpis.progress;
+  document.getElementById("kpiOpen").textContent = kpis.open;
+}
+
+function updateRowInPlace(row) {
+  const tr = document.querySelector(`tr[data-id="${row.id}"]`);
+  if (!tr) return;
+  const status = computeRowStatus(row);
+  const days = computeDaysLeft(row);
+  const daysLabel = formatDaysLeft(days);
+
+  tr.setAttribute("data-status", status);
+  const daysCell = tr.querySelector(".cell-computed");
+  if (daysCell) {
+    daysCell.innerHTML = daysLabel
+      ? `<span class="status-pill">${escapeHtml(daysLabel)}</span>`
+      : "";
+  }
+  const bicSelect = tr.querySelector('select[data-key="ballInCourt"]');
+  if (bicSelect && bicSelect.value !== row.ballInCourt) {
+    bicSelect.value = row.ballInCourt;
+  }
+  updateKpiDisplay();
+}
+
+function updateRowStyleToggleUi() {
+  const btn = document.getElementById("rowStyleToggleBtn");
+  const isClassic = state.rowStyle === "classic";
+  if (btn) {
+    btn.textContent = isClassic ? "Clean View" : "Classic Colors";
+    btn.title = isClassic
+      ? "Switch to Clean View with white/zebra rows and status pills"
+      : "Switch to Classic View with full-row status colors";
+  }
+  const table = document.querySelector("#tableContainer table.log-grid");
+  if (table) table.classList.toggle("classic-rows", isClassic);
+}
+
+function updateTopStatus() {
+  const pill = document.getElementById("lockPill");
+  const text = document.getElementById("lockPillText");
+  const meta = document.getElementById("saveMetaText");
+  const relBtn = document.getElementById("releaseLockBtn");
+  const lock = state.data.meta.lock;
+
+  pill.className = "lock-pill";
+  relBtn.style.display = "none";
+
+  if (state.mode === "editing") {
+    pill.classList.add("editing");
+    text.textContent = `Editing · ${state.userName}`;
+    meta.textContent = state.hasPendingChanges ? "Saving..." : (state.lastSavedLabel ? `· ${state.lastSavedLabel}` : "");
+    relBtn.style.display = "inline-flex";
+  } else if (state.mode === "readonly") {
+    pill.classList.add("readonly");
+    const holder = lock && lock.lockedBy && !isLockStale(lock) ? lock.lockedBy : null;
+    text.textContent = holder ? `Read-Only · Locked by ${holder}` : "Read-Only · Unlocked";
+    meta.textContent = "";
+  } else if (state.mode === "conflict") {
+    pill.classList.add("conflict");
+    text.textContent = "Lock Taken Over";
+    meta.textContent = "";
+  } else if (state.mode === "preview") {
+    text.textContent = "Preview Only (Not Saved)";
+    meta.textContent = "";
+  } else {
+    text.textContent = "Not Connected";
+    meta.textContent = "";
+  }
+
+  const pName = state.data.project.name || "Submittal & RFI Log";
+  const pNum = state.data.project.number ? ` (${state.data.project.number})` : "";
+  document.title = `${pName}${pNum} — Submittal & RFI Log`;
+}
+
+function renderBannerAndStatus() {
+  updateTopStatus();
+  updateBackupUi();
+  updateIdentityUi();
+
+  const banner = document.getElementById("modeBanner");
+  const msg = document.getElementById("modeBannerMsg");
+  const actions = document.getElementById("modeBannerActions");
+  const lock = state.data.meta.lock;
+
+  banner.className = "mode-banner";
+  actions.innerHTML = "";
+
+  if (state.mode === "readonly") {
+    banner.classList.add("visible", "readonly");
+    const activeOther = lock && lock.lockedBy && !isLockStale(lock);
+    if (activeOther) {
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> Currently being edited by <strong>${escapeHtml(lock.lockedBy)}</strong> (last active ${escapeHtml(formatAgo(lock.heartbeatAt))}). Viewing live updates every ${Math.round(READONLY_POLL_MS / 1000)}s.`;
+      actions.innerHTML = `
+        <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
+        <button type="button" class="btn btn-warn btn-sm" id="bannerTakeoverBtn">Force Takeover</button>`;
+    } else {
+      const staleNote = lock && lock.lockedBy ? ` (previous lock by ${escapeHtml(lock.lockedBy)} expired after ${LOCK_STALE_SECONDS}s idle)` : "";
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> The shared log is currently unlocked${staleNote}. Claim the lock to start editing.`;
+      actions.innerHTML = `
+        <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
+        <button type="button" class="btn btn-primary btn-sm" id="bannerClaimBtn">Claim Edit Lock</button>`;
+    }
+
+    const refBtn = document.getElementById("bannerRefreshBtn");
+    if (refBtn) refBtn.onclick = () => refreshReadOnlyFromDisk(false);
+    const claimBtn = document.getElementById("bannerClaimBtn");
+    if (claimBtn) claimBtn.onclick = () => connectToFileHandle(state.fileHandle, { forceTakeover: false });
+    const takeBtn = document.getElementById("bannerTakeoverBtn");
+    if (takeBtn) {
+      takeBtn.onclick = () => {
+        if (confirm(`Force takeover from ${lock.lockedBy}?\n\nOnly do this if they left their browser open or stepped away. Any unsaved changes on their screen will be blocked from overwriting yours.`)) {
+          connectToFileHandle(state.fileHandle, { forceTakeover: true });
+        }
+      };
+    }
+  } else if (state.mode === "conflict") {
+    banner.classList.add("visible", "conflict");
+    msg.innerHTML = `<strong>Edit Lock Conflict:</strong> Another session modified <code>${escapeHtml(state.fileName)}</code>. Saving was paused so nobody's work is overwritten.`;
+    actions.innerHTML = `
+      <button type="button" class="btn btn-ghost btn-sm" id="conflictBackupBtn">Save My Copy as Backup</button>
+      <button type="button" class="btn btn-danger btn-sm" id="conflictReloadBtn">Reload Latest From Server</button>`;
+    document.getElementById("conflictBackupBtn").onclick = () => {
+      if (state.backupDirHandle) takeBackupSnapshot("manual");
+      else {
+        const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `CONFLICT_BACKUP_${timestampForFile()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    };
+    document.getElementById("conflictReloadBtn").onclick = () => connectToFileHandle(state.fileHandle, { forceTakeover: false });
+  } else if (state.mode === "preview") {
+    banner.classList.add("visible", "offline");
+    msg.innerHTML = `<strong>Preview Only:</strong> Not connected to a shared server JSON. Connect <code>DO_NOT_DELETE_Log_Data.json</code> to enable editing and live saving.`;
+    actions.innerHTML = `<button type="button" class="btn btn-primary btn-sm" id="bannerConnectBtn">Connect Shared JSON</button>`;
+    document.getElementById("bannerConnectBtn").onclick = openConnectModal;
+  }
+}
+
+function renderTableOnly() {
+  const isSub = state.activeTab === "submittals";
+  const allRows = state.data[state.activeTab] || [];
+  const rows = getFilteredRows(state.activeTab);
+  const cols = getVisibleColumns(state.activeTab);
+  const canEdit = state.mode === "editing";
+
+  updateKpiDisplay();
+
+  document.querySelectorAll(".kpi-card").forEach(card => {
+    const k = card.dataset.kpi;
+    card.classList.toggle("active", k !== "total" && state.kpiFilter === k);
+  });
+
+  document.getElementById("countSubmittals").textContent = state.data.submittals.length;
+  document.getElementById("countRfis").textContent = state.data.rfis.length;
+  document.getElementById("tabSubmittals").classList.toggle("active", isSub);
+  document.getElementById("tabRfis").classList.toggle("active", !isSub);
+  document.getElementById("clearFiltersBtn").style.display = hasActiveFilters() ? "inline-flex" : "none";
+  document.getElementById("addRowBtn").disabled = !canEdit;
+  document.getElementById("dropZone").classList.toggle("disabled", !canEdit);
+  document.getElementById("projectNameInput").disabled = !canEdit;
+  document.getElementById("projectNumberInput").disabled = !canEdit;
+
+  document.getElementById("footerCountText").textContent =
+    `Showing ${rows.length} of ${allRows.length} ${isSub ? "submittals" : "RFIs"}${state.fileName ? ` · File: ${state.fileName}` : ""}`;
+
+  const container = document.getElementById("tableContainer");
+  if (!rows.length) {
+    container.innerHTML = allRows.length
+      ? `<div class="empty-state"><p>No matching rows for the current filters.</p><p class="empty-hint">Click "Clear Filters" or click the active KPI card to show all ${allRows.length} items.</p></div>`
+      : `<div class="empty-state"><p>No ${isSub ? "submittals" : "RFIs"} logged yet.</p><p class="empty-hint">Drop PDFs above or click "+ Add Row" to start logging.</p></div>`;
+    updateRowStyleToggleUi();
+    return;
+  }
+
+  const headerCells = cols.map(c => {
+    const arrow = state.sort.key === c.key ? `<span class="sort-arrow">${state.sort.dir === 1 ? "▲" : "▼"}</span>` : "";
+    return `<th style="width:${c.width}" class="${c.alignLeft ? "align-left" : ""}" data-sort="${c.key}">${escapeHtml(c.label)}${arrow}</th>`;
+  }).join("");
+
+  const bodyHtml = rows.map(row => {
+    const status = computeRowStatus(row);
+    const days = computeDaysLeft(row);
+    const daysLabel = formatDaysLeft(days);
+    const hasRaw = Boolean(state.rawTextCache[row.id]);
+
+    const cells = cols.map((col, idx) => {
+      const edge = idx === 0 ? "status-edge" : "";
+      if (col.type === "computed") {
+        const pill = daysLabel ? `<span class="status-pill">${escapeHtml(daysLabel)}</span>` : "";
+        return `<td class="${edge}"><div class="cell-computed">${pill}</div></td>`;
+      }
+      if (col.type === "select") {
+        const opts = col.options.map(o =>
+          `<option value="${escapeHtml(o)}"${row[col.key] === o ? " selected" : ""}>${escapeHtml(o || "—")}</option>`
+        ).join("");
+        return `<td class="${edge}"><select class="cell-select" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${opts}</select></td>`;
+      }
+      if (col.type === "textarea") {
+        return `<td class="${edge}"><textarea class="cell-textarea" rows="1" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"}>${escapeHtml(row[col.key] || "")}</textarea></td>`;
+      }
+      const ph = col.type === "date" ? "MM/DD/YYYY" : "";
+      return `<td class="${edge}"><input class="cell-input${col.mono ? " mono" : ""}" type="text" value="${escapeHtml(row[col.key] || "")}" placeholder="${canEdit ? ph : ""}" data-id="${row.id}" data-key="${col.key}"${canEdit ? "" : " disabled"} /></td>`;
+    }).join("");
+
+    return `
+      <tr data-id="${row.id}" data-status="${status}">
+        ${cells}
+        <td>
+          <div class="row-actions">
+            ${hasRaw ? `<button type="button" class="icon-btn" data-action="inspect" data-id="${row.id}" title="Inspect imported PDF text">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </button>` : ""}
+            <button type="button" class="icon-btn" data-action="duplicate" data-id="${row.id}" title="Duplicate row"${canEdit ? "" : " disabled"}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button type="button" class="icon-btn danger" data-action="delete" data-id="${row.id}" title="Delete row"${canEdit ? "" : " disabled"}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+  }).join("");
+
+  container.innerHTML = `
+    <table class="log-grid${state.rowStyle === "classic" ? " classic-rows" : ""}">
+      <thead>
+        <tr>
+          ${headerCells}
+          <th class="no-sort" style="width:86px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>${bodyHtml}</tbody>
+    </table>`;
+
+  updateRowStyleToggleUi();
+  autoSizeAllTextareas();
+}
+
+function renderAll() {
+  const pn = document.getElementById("projectNameInput");
+  const pnum = document.getElementById("projectNumberInput");
+  if (document.activeElement !== pn) pn.value = state.data.project.name || "";
+  if (document.activeElement !== pnum) pnum.value = state.data.project.number || "";
+  renderBannerAndStatus();
+  renderTableOnly();
+}
+
+function getExportRows(tab, rowScope) {
+  if (rowScope === "filtered" && tab === state.activeTab) {
+    return getFilteredRows(tab);
+  }
+  return state.data[tab] || [];
+}
+
+// =======================================================================
+// Toast, Modals, Drawer & Event Wiring
+// =======================================================================
+function showToast(msg, { undo = null } = {}) {
+  const toast = document.getElementById("toast");
+  const undoBtn = document.getElementById("toastUndoBtn");
+  document.getElementById("toastMsg").textContent = msg;
+  if (undo) {
+    undoBtn.style.display = "inline-block";
+    undoBtn.onclick = () => {
+      undo();
+      toast.classList.remove("show");
+    };
+  } else {
+    undoBtn.style.display = "none";
+    undoBtn.onclick = null;
+  }
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), undo ? 6000 : 3800);
+}
+
+function openConnectModal() {
+  connectModalEditIdentity = !state.userName;
+  updateIdentityUi();
+  document.getElementById("fsApiWarning").style.display = hasFsApi ? "none" : "block";
+  const recBtn = document.getElementById("reconnectLastBtn");
+  if (hasFsApi && state.storedFileHandle) {
+    recBtn.style.display = "flex";
+    document.getElementById("reconnectLastTitle").textContent = `Reconnect ${state.storedFileHandle.name}`;
+  } else {
+    recBtn.style.display = "none";
+  }
+  document.getElementById("createJsonTitle").textContent = APP_CONFIG.isPrefilled
+    ? `Create New DO_NOT_DELETE_Log_Data.json (Pre-Loaded with ${SEED_DATA.project.name})`
+    : "Create New Blank DO_NOT_DELETE_Log_Data.json on Server";
+  document.getElementById("connectModal").classList.add("open");
+}
+
+function closeConnectModal() {
+  document.getElementById("connectModal").classList.remove("open");
+}
+
+// User Identity Badge & Switch User Modal Wiring
+document.getElementById("userIdentityBtn").addEventListener("click", openSwitchUserModal);
+document.getElementById("changeIdentityInlineBtn").addEventListener("click", () => {
+  connectModalEditIdentity = true;
+  updateIdentityUi();
+  document.getElementById("userNameInput").focus();
+});
+document.getElementById("closeSwitchUserBtn").addEventListener("click", closeSwitchUserModal);
+document.getElementById("cancelSwitchUserBtn").addEventListener("click", closeSwitchUserModal);
+document.getElementById("saveSwitchUserBtn").addEventListener("click", async () => {
+  const input = document.getElementById("switchUserNameInput");
+  const ok = await setAndPersistUserName(input.value);
+  if (!ok) {
+    input.focus();
+    showToast("Enter your name or initials.");
+    return;
+  }
+  closeSwitchUserModal();
+  if (state.mode === "editing") scheduleAutoSave();
+  showToast(`Switched active user to ${state.userName}.`);
+});
+document.getElementById("switchUserNameInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("saveSwitchUserBtn").click();
+});
+
+// Connect Modal Buttons
+document.getElementById("connectBtn").addEventListener("click", openConnectModal);
+document.getElementById("closeConnectModalBtn").addEventListener("click", () => {
+  if (state.mode === "disconnected") state.mode = "preview";
+  closeConnectModal();
+  renderAll();
+});
+document.getElementById("previewOfflineBtn").addEventListener("click", () => {
+  if (state.mode === "disconnected") state.mode = "preview";
+  closeConnectModal();
+  renderAll();
+});
+document.getElementById("reconnectLastBtn").addEventListener("click", () => {
+  if (state.storedFileHandle) connectToFileHandle(state.storedFileHandle);
+});
+document.getElementById("openSharedJsonBtn").addEventListener("click", async () => {
+  if (!hasFsApi) {
+    document.getElementById("fallbackJsonInput").click();
+    return;
+  }
+  if (!(await requireUserName())) return;
+  try {
+    const [handle] = await window.showOpenFilePicker({
+      types: [{ description: "Shared Log JSON", accept: { "application/json": [".json"] } }],
+    });
+    await connectToFileHandle(handle);
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    showToast("Could not open selected JSON file.");
+  }
+});
+document.getElementById("fallbackJsonInput").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    state.data = normalizeLoadedJson(JSON.parse(await f.text()));
+    state.fileName = f.name;
+    state.mode = "preview";
+    closeConnectModal();
+    renderAll();
+    showToast(`Loaded ${f.name} in Preview Mode (use Edge/Chrome for live editing).`);
+  } catch (_) {
+    showToast("Invalid JSON file.");
+  }
+  e.target.value = "";
+});
+document.getElementById("createSharedJsonBtn").addEventListener("click", createNewSharedJson);
+document.getElementById("releaseLockBtn").addEventListener("click", releaseLock);
+
+// Project Name & Number inline editing
+document.getElementById("projectNameInput").addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  state.data.project.name = e.target.value;
+  updateTopStatus();
+  scheduleAutoSave();
+});
+document.getElementById("projectNumberInput").addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  state.data.project.number = e.target.value;
+  updateTopStatus();
+  scheduleAutoSave();
+});
+
+// Backups Popover
+const backupBtn = document.getElementById("backupBtn");
+const backupPopover = document.getElementById("backupPopover");
+const backupScheduleSelect = document.getElementById("backupScheduleSelect");
+backupScheduleSelect.value = state.backupSchedule;
+
+backupBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  backupPopover.classList.toggle("open");
+});
+document.addEventListener("click", e => {
+  if (!backupPopover.contains(e.target) && !backupBtn.contains(e.target)) {
+    backupPopover.classList.remove("open");
+  }
+});
+document.getElementById("chooseBackupFolderBtn").addEventListener("click", chooseBackupFolder);
+document.getElementById("reconnectBackupBtn").addEventListener("click", reconnectBackupFolder);
+document.getElementById("snapshotNowBtn").addEventListener("click", () => takeBackupSnapshot("manual"));
+document.getElementById("restoreBackupBtn").addEventListener("click", restoreFromBackup);
+backupScheduleSelect.addEventListener("change", e => {
+  state.backupSchedule = e.target.value;
+  safeLocalSet("log_backup_schedule", state.backupSchedule);
+  setupBackupInterval();
+  showToast("Updated automatic backup schedule.");
+});
+
+// Export Modal
+const exportModal = document.getElementById("exportModal");
+document.getElementById("exportBtn").addEventListener("click", () => {
+  document.getElementById("exportFilterRowWrap").style.display = hasActiveFilters() ? "flex" : "none";
+  exportModal.classList.add("open");
+});
+const closeExport = () => exportModal.classList.remove("open");
+document.getElementById("closeExportModalBtn").addEventListener("click", closeExport);
+document.getElementById("cancelExportBtn").addEventListener("click", closeExport);
+
+document.querySelectorAll('input[name="exportFormat"]').forEach(r => {
+  r.addEventListener("change", () => {
+    const isPdf = document.querySelector('input[name="exportFormat"]:checked').value === "pdf";
+    document.getElementById("exportHintBox").innerHTML = isPdf
+      ? 'Fits onto <strong>8.5" &times; 11" Landscape</strong> with Project Name header, KPI summary strip, 5-tier row colors, and Submittals &amp; RFIs starting on their own pages.'
+      : 'Creates a styled <strong>.xlsx workbook</strong> with live KPI &amp; Days Left formulas, real Excel dates, leading-zero preservation, dropdown validations, conditional formatting, and dynamic row heights.';
+  });
+});
+
+document.getElementById("runExportBtn").addEventListener("click", async () => {
+  const format = document.querySelector('input[name="exportFormat"]:checked').value;
+  const scope = document.querySelector('input[name="exportScope"]:checked').value;
+  const rowScope = hasActiveFilters()
+    ? document.querySelector('input[name="exportRowScope"]:checked').value
+    : "all";
+  closeExport();
+  if (format === "pdf") {
+    exportPdfLandscape({ data: state.data, activeTab: state.activeTab, scope, rowScope, getExportRows, showToast });
+  } else {
+    await exportExcelWorkbook({ data: state.data, userName: state.userName, scope, rowScope, getExportRows, showToast });
+  }
+});
+
+document.getElementById("offlinePrintBtn").addEventListener("click", () => {
+  const scope = document.querySelector('input[name="exportScope"]:checked').value;
+  const rowScope = hasActiveFilters()
+    ? document.querySelector('input[name="exportRowScope"]:checked').value
+    : "all";
+  closeExport();
+  exportViaBrowserPrint({ data: state.data, scope, rowScope, getExportRows });
+});
+
+// KPI Click Filtering
+document.querySelectorAll(".kpi-card").forEach(card => {
+  card.addEventListener("click", () => {
+    const k = card.dataset.kpi;
+    if (k === "total") state.kpiFilter = "";
+    else state.kpiFilter = (state.kpiFilter === k) ? "" : k;
+    renderTableOnly();
+  });
+});
+
+// Tabs, Row Style Toggle & Filter Controls
+document.getElementById("tabSubmittals").addEventListener("click", () => {
+  state.activeTab = "submittals";
+  state.sort = { key: null, dir: 1 };
+  renderTableOnly();
+});
+document.getElementById("tabRfis").addEventListener("click", () => {
+  state.activeTab = "rfis";
+  state.sort = { key: null, dir: 1 };
+  renderTableOnly();
+});
+document.getElementById("rowStyleToggleBtn").addEventListener("click", () => {
+  state.rowStyle = state.rowStyle === "classic" ? "clean" : "classic";
+  safeLocalSet("log_row_style", state.rowStyle);
+  updateRowStyleToggleUi();
+});
+document.getElementById("searchInput").addEventListener("input", e => {
+  state.search = e.target.value;
+  renderTableOnly();
+});
+document.getElementById("disciplineFilter").addEventListener("change", e => {
+  state.disciplineFilter = e.target.value;
+  renderTableOnly();
+});
+document.getElementById("bicFilter").addEventListener("change", e => {
+  state.bicFilter = e.target.value;
+  renderTableOnly();
+});
+document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+  state.kpiFilter = "";
+  state.search = "";
+  state.disciplineFilter = "";
+  state.bicFilter = "";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("disciplineFilter").value = "";
+  document.getElementById("bicFilter").value = "";
+  renderTableOnly();
+});
+
+// + Add Row
+document.getElementById("addRowBtn").addEventListener("click", () => {
+  if (state.mode !== "editing") return;
+  const isSub = state.activeTab === "submittals";
+  const newRow = isSub ? {
+    id: genRowId("sub"), submittalNo: "", specSection: "", rev: "000", description: "",
+    discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
+    receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
+    disposition: "Pending", remarks: "",
+  } : {
+    id: genRowId("rfi"), rfiNo: "", subject: "",
+    discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
+    receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
+    remarks: "",
+  };
+  state.data[state.activeTab].push(newRow);
+  if (hasActiveFilters()) {
+    state.kpiFilter = ""; state.search = ""; state.disciplineFilter = ""; state.bicFilter = "";
+    document.getElementById("searchInput").value = "";
+    document.getElementById("disciplineFilter").value = "";
+    document.getElementById("bicFilter").value = "";
+  }
+  renderTableOnly();
+  scheduleAutoSave();
+  const firstInput = document.querySelector(`tr[data-id="${newRow.id}"] input`);
+  if (firstInput) firstInput.focus();
+});
+
+// Table Delegation: Sort, Inline Edits (preserving Tab focus!), Row Actions
+const tableContainer = document.getElementById("tableContainer");
+
+tableContainer.addEventListener("click", e => {
+  const th = e.target.closest("th[data-sort]");
+  if (th) {
+    const key = th.dataset.sort;
+    if (state.sort.key === key) state.sort.dir *= -1;
+    else state.sort = { key, dir: 1 };
+    renderTableOnly();
+    return;
+  }
+
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
+  const list = state.data[state.activeTab];
+  const idx = list.findIndex(r => r.id === id);
+  if (idx === -1) return;
+
+  if (action === "inspect") {
+    const cached = state.rawTextCache[id];
+    if (!cached) return;
+    document.getElementById("drawerTitle").textContent = list[idx].submittalNo || list[idx].rfiNo || "Imported PDF Text";
+    document.getElementById("drawerSub").textContent = cached.filename;
+    document.getElementById("drawerBody").innerHTML = `
+      <div><h4 style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--ink-muted);">Page 1</h4><pre class="raw-pre">${escapeHtml(cached.page1 || "(No text)")}</pre></div>
+      <div><h4 style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--ink-muted);">Page 2</h4><pre class="raw-pre">${escapeHtml(cached.page2 || "(No text)")}</pre></div>`;
+    document.getElementById("inspectorBackdrop").classList.add("open");
+    return;
+  }
+
+  if (state.mode !== "editing") return;
+
+  if (action === "duplicate") {
+    const copy = deepClone(list[idx]);
+    copy.id = genRowId(state.activeTab === "submittals" ? "sub" : "rfi");
+    list.splice(idx + 1, 0, copy);
+    renderTableOnly();
+    scheduleAutoSave();
+    showToast("Duplicated row.");
+  } else if (action === "delete") {
+    const removed = list.splice(idx, 1)[0];
+    const savedTab = state.activeTab;
+    renderTableOnly();
+    scheduleAutoSave();
+    showToast(`Deleted ${removed.submittalNo || removed.rfiNo || "row"}.`, {
+      undo: () => {
+        state.data[savedTab].splice(Math.min(idx, state.data[savedTab].length), 0, removed);
+        renderTableOnly();
+        scheduleAutoSave();
+      },
+    });
+  }
+});
+
+tableContainer.addEventListener("input", e => {
+  if (state.mode !== "editing") return;
+  const el = e.target;
+  if (!el.dataset.id || !el.dataset.key) return;
+  const row = state.data[state.activeTab].find(r => r.id === el.dataset.id);
+  if (!row) return;
+  row[el.dataset.key] = el.value;
+  if (el.tagName === "TEXTAREA") {
+    el.style.height = "auto";
+    el.style.height = `${Math.max(42, el.scrollHeight)}px`;
+  }
+  scheduleAutoSave();
+});
+
+tableContainer.addEventListener("change", e => {
+  if (state.mode !== "editing") return;
+  const el = e.target;
+  if (!el.dataset.id || !el.dataset.key) return;
+  const row = state.data[state.activeTab].find(r => r.id === el.dataset.id);
+  if (!row) return;
+  const key = el.dataset.key;
+  if (DATE_KEYS.includes(key)) {
+    row[key] = normalizeDate(el.value);
+    if (el.value !== row[key]) el.value = row[key];
+  } else {
+    row[key] = el.value;
+  }
+  // Smart sync: setting Returned to CM sets Ball in Court -> Closed if still Architect
+  if (key === "returnedToCm" && row[key].trim() !== "" && row.ballInCourt === "Architect") {
+    row.ballInCourt = "Closed";
+  }
+
+  // Only rebuild the whole table if active filters or sorting could move/hide this row.
+  // Otherwise update in place so Tab keyboard navigation never loses focus.
+  if (hasActiveFilters() || state.sort.key) {
+    renderTableOnly();
+  } else {
+    updateRowInPlace(row);
+  }
+  scheduleAutoSave();
+});
+
+// PDF Drop Zone Wiring
+const dropZone = document.getElementById("dropZone");
+const pdfInput = document.getElementById("pdfFileInput");
+dropZone.addEventListener("click", () => {
+  if (state.mode !== "editing") {
+    handlePdfFiles([]);
+    return;
+  }
+  pdfInput.click();
+});
+dropZone.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dropZone.click(); }
+});
+pdfInput.addEventListener("change", e => {
+  if (e.target.files.length) handlePdfFiles(e.target.files);
+  pdfInput.value = "";
+});
+["dragenter", "dragover"].forEach(evt => {
+  dropZone.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation();
+    if (state.mode === "editing") dropZone.classList.add("drag-over");
+  });
+});
+["dragleave", "drop"].forEach(evt => {
+  dropZone.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation();
+    dropZone.classList.remove("drag-over");
+  });
+});
+dropZone.addEventListener("drop", e => {
+  if (e.dataTransfer && e.dataTransfer.files.length) handlePdfFiles(e.dataTransfer.files);
+});
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  if (e.target !== dropZone && !dropZone.contains(e.target) && e.dataTransfer?.files?.length) {
+    handlePdfFiles(e.dataTransfer.files);
+  }
+});
+
+document.querySelectorAll(".seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.intakeMode = btn.dataset.mode;
+  });
+});
+
+// Inspector Drawer close
+const closeDrawer = () => document.getElementById("inspectorBackdrop").classList.remove("open");
+document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+document.getElementById("inspectorBackdrop").addEventListener("click", e => {
+  if (e.target.id === "inspectorBackdrop") closeDrawer();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeDrawer();
+    backupPopover.classList.remove("open");
+    closeExport();
+    closeSwitchUserModal();
+  }
+});
+
+// Flush pending edits when tab becomes hidden
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && state.mode === "editing" && state.hasPendingChanges) {
+    clearTimeout(saveTimer);
+    enqueueSave({ isHeartbeatOnly: false });
+  }
+});
+
+// Layer 1 Lock Auto-Release on Tab/Window Close
+window.addEventListener("pagehide", () => {
+  attemptCloseLockRelease();
+});
+
+window.addEventListener("beforeunload", e => {
+  if (state.mode === "editing") {
+    if (state.hasPendingChanges) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+    attemptCloseLockRelease();
+  }
+});
+
+// =======================================================================
+// Startup Initialization (Silent Dual-Storage Identity Hydration)
+// =======================================================================
+window.addEventListener("DOMContentLoaded", async () => {
+  initPresenceChannel();
+  state.userName = await loadPersistedUserName();
+  state.storedFileHandle = await loadHandle(storageScope, "sharedJson");
+  state.storedBackupDirHandle = await loadHandle(storageScope, "backupDir");
+  renderAll();
+  openConnectModal();
+});
+})();
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  inferDiscipline,
+  detectDocType,
+  parseSubmittal,
+  parseRfi,
+} from "../src/parsers/pdf-parser.js";
+
+test("inferDiscipline maps spec divisions and keywords", () => {
+  assert.equal(inferDiscipline("Fire Alarm Panel", "28 31 00"), "Fire Alarm");
+  assert.equal(inferDiscipline("AHU Ductwork", "23 31 13"), "MEP");
+  assert.equal(inferDiscipline("Steel Framing", "05 12 00"), "Structural");
+  assert.equal(inferDiscipline("Cold-formed framing", "05 40 00"), "Architectural");
+  assert.equal(inferDiscipline("Site Grading Plan", "31 20 00"), "Civil");
+  assert.equal(inferDiscipline("Ceiling tile samples", ""), "Architectural");
+});
+
+test("detectDocType classifies transmittals, submittals, and RFIs without proprietary strings", () => {
+  assert.equal(
+    detectDocType("233113-001-000.pdf", "Transmittal No.: 42\nTransmittal Date: 05/01/2026", "SUBMITTAL #: 233113-001-000"),
+    "submittals"
+  );
+  assert.equal(
+    detectDocType("RFI_012.pdf", "REQUEST FOR INFORMATION (RFI)\nRFI No.: 12", ""),
+    "rfis"
+  );
+  assert.equal(detectDocType("doc.pdf", "", "", "rfi"), "rfis");
+  assert.equal(detectDocType("doc.pdf", "", "", "submittal"), "submittals");
+});
+
+test("parseSubmittal extracts fields and avoids Date TBD in returnedToCm", () => {
+  const page1 = "Transmittal No.: 15\nTransmittal Date: 05/03/2026";
+  const page2 = "SUBMITTAL #: 095100-001-000\nSPEC SECTION: 09 51 00\nSUBMITTAL NAME: Acoustic Ceiling Tile\nDATE SUBMITTED: 05/01/2026\nRESPONSE REQUIRED BY: 05/17/2026";
+  const parsed = parseSubmittal("095100-001-000_REVIEWED.pdf", page1, page2);
+
+  assert.equal(parsed.submittalNo, "095100-001-000");
+  assert.equal(parsed.specSection, "09 51 00");
+  assert.equal(parsed.rev, "000");
+  assert.equal(parsed.description, "Acoustic Ceiling Tile");
+  assert.equal(parsed.receivedFromCm, "05/03/2026");
+  assert.equal(parsed.dueDate, "05/17/2026");
+  assert.equal(parsed.returnedToCm, "");
+  assert.equal(parsed.ballInCourt, "Architect");
+  assert.match(parsed.remarks, /Needs Return Date/);
+});
+
+test("parseRfi extracts fields and flags missing response date cleanly", () => {
+  const page1 = [
+    "REQUEST FOR INFORMATION (RFI)",
+    "RFI No.: 7",
+    "Date Submitted: 06/01/2026",
+    "Response Required By: 06/08/2026",
+    "Subject: Corridor Lighting Height",
+    "Cost Impact Anticipated? ☑ Yes",
+  ].join("\n");
+
+  const missingDate = parseRfi("RFI_007_RESPONSE.pdf", page1, "No date here");
+  assert.equal(missingDate.rfiNo, "RFI 007");
+  assert.equal(missingDate.subject, "Corridor Lighting Height");
+  assert.equal(missingDate.returnedToCm, "");
+  assert.equal(missingDate.ballInCourt, "Architect");
+  assert.match(missingDate.remarks, /Needs Return Date/);
+  assert.match(missingDate.remarks, /Cost impact/);
+
+  const withDate = parseRfi("RFI_007_RESPONSE.pdf", page1, "Date Responded: 06/05/2026");
+  assert.equal(withDate.returnedToCm, "06/05/2026");
+  assert.equal(withDate.ballInCourt, "Closed");
+});

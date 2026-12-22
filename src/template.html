@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Submittal &amp; RFI Log (Template)</title>
+
+  <!-- PDF.js v3 UMD + in-thread worker (local PDF parsing on file://) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';"></script>
+
+  <!-- jsPDF + AutoTable (8.5" x 11" Landscape PDF export) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js';"></script>
+
+  <!-- ExcelJS (Styled .xlsx workbook export with live formulas & conditional formatting) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';"></script>
+
+  <style>
+/* {{STYLES}} */
+  </style>
+</head>
+<body>
+  <div id="parsingBar" class="parsing-bar"></div>
+
+  <div class="app-shell">
+    <!-- Top Title Block -->
+    <header class="topbar">
+      <div class="project-block">
+        <span class="brand-badge" title="Submittal &amp; RFI Log">LOG</span>
+        <div class="project-fields">
+          <input id="projectNameInput" class="proj-name-input" type="text" placeholder="Enter Project Name..." aria-label="Project Name" />
+          <label class="proj-num-wrap" title="Project Number">
+            <span>#</span>
+            <input id="projectNumberInput" class="proj-num-input" type="text" placeholder="Project No." aria-label="Project Number" />
+          </label>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="userIdentityBtn" type="button" class="user-badge" title="Change your display name or initials">
+          <span id="userIdentityText">User: Not Set</span>
+          <span class="user-badge-action">Switch</span>
+        </button>
+
+        <div id="lockPill" class="lock-pill" title="Shared JSON connection &amp; edit lock status">
+          <span class="status-dot"></span>
+          <span id="lockPillText">Not Connected</span>
+          <span id="saveMetaText" class="save-meta"></span>
+        </div>
+
+        <button id="releaseLockBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;" title="Save and release your edit lock so teammates can edit">Release Lock</button>
+        <button id="connectBtn" type="button" class="btn btn-ghost btn-sm">Connect File</button>
+
+        <!-- Automatic Backups Popover -->
+        <div class="popover-anchor">
+          <button id="backupBtn" type="button" class="btn btn-ghost btn-sm" title="Configure automatic backup snapshots">
+            <span id="backupDot" class="status-dot"></span>
+            <span id="backupBtnLabel">Backups</span>
+          </button>
+          <div id="backupPopover" class="popover" role="dialog" aria-label="Automatic Backup Snapshots">
+            <h3>Automatic Backup Snapshots</h3>
+            <div class="popover-row">
+              <span class="popover-label">Backup Folder</span>
+              <div id="backupFolderStatus" class="popover-meta">Not configured — choose a folder to enable automatic timestamped snapshots.</div>
+              <div class="popover-actions">
+                <button id="reconnectBackupBtn" type="button" class="btn btn-primary btn-sm" style="display:none;">Reconnect Folder</button>
+                <button id="chooseBackupFolderBtn" type="button" class="btn btn-ghost btn-sm">Choose Backup Folder</button>
+              </div>
+            </div>
+            <div class="popover-row">
+              <label class="popover-label" for="backupScheduleSelect">Auto-Snapshot Schedule</label>
+              <select id="backupScheduleSelect" class="field-select" style="height:34px;font-size:13px;">
+                <option value="15">On Connect + Every 15 min (when changed)</option>
+                <option value="30">On Connect + Every 30 min (when changed)</option>
+                <option value="save">On Connect + Every Save</option>
+                <option value="manual">Manual Only</option>
+              </select>
+            </div>
+            <div class="popover-row">
+              <span class="popover-label">Last Snapshot</span>
+              <div id="lastBackupMeta" class="popover-meta">No snapshots taken this session.</div>
+            </div>
+            <div class="popover-actions" style="border-top:1px solid var(--border-strong);padding-top:10px;">
+              <button id="snapshotNowBtn" type="button" class="btn btn-primary btn-sm" disabled>Snapshot Now</button>
+              <button id="restoreBackupBtn" type="button" class="btn btn-ghost btn-sm" disabled>Restore Backup...</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="exportBtn" type="button" class="btn btn-navy btn-sm">Export PDF / Excel</button>
+      </div>
+    </header>
+
+    <!-- Mode / Lock / Conflict Banner -->
+    <div id="modeBanner" class="mode-banner" role="status">
+      <div id="modeBannerMsg"></div>
+      <div id="modeBannerActions" class="banner-actions"></div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- 6 Clickable KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Status Summary Cards">
+        <button type="button" class="kpi-card" data-kpi="total">
+          <span class="kpi-label">Total Items</span>
+          <span class="kpi-value" id="kpiTotal">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="complete">
+          <span class="kpi-label">Complete (Returned)</span>
+          <span class="kpi-value" id="kpiComplete">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="overdue">
+          <span class="kpi-label">Overdue (Past Due)</span>
+          <span class="kpi-value" id="kpiOverdue">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="soon">
+          <span class="kpi-label">Due Soon (&le; 3 Days)</span>
+          <span class="kpi-value" id="kpiSoon">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="progress">
+          <span class="kpi-label">In Progress (Active)</span>
+          <span class="kpi-value" id="kpiProgress">0</span>
+        </button>
+        <button type="button" class="kpi-card" data-kpi="open">
+          <span class="kpi-label">Open (Not Started)</span>
+          <span class="kpi-value" id="kpiOpen">0</span>
+        </button>
+      </section>
+
+      <!-- Built-In PDF Drop Importer Bar -->
+      <section id="dropZone" class="drop-bar" tabindex="0" aria-label="Drop Submittal or RFI PDF files to add rows">
+        <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" multiple hidden />
+        <div class="drop-bar-left">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);flex-shrink:0;">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
+          <div>
+            <div class="drop-bar-title">Drop Submittal or RFI PDFs here to log automatically, or <span class="drop-browse-link">browse PDFs</span></div>
+            <div class="drop-bar-sub">Reads CM Transmittal &amp; Contractor cover pages locally · Detects duplicates and updates blank dates cleanly</div>
+          </div>
+        </div>
+        <div onclick="event.stopPropagation()">
+          <div class="seg-group" role="radiogroup" aria-label="PDF Routing Mode">
+            <button type="button" class="seg-btn active" data-mode="auto">Auto-Detect</button>
+            <button type="button" class="seg-btn" data-mode="submittal">Force Submittal</button>
+            <button type="button" class="seg-btn" data-mode="rfi">Force RFI</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Log Table Panel -->
+      <section class="sheet-panel">
+        <div class="sheet-bar">
+          <div class="sheet-tabs" role="tablist">
+            <button id="tabSubmittals" type="button" class="tab-btn active" role="tab" aria-selected="true">
+              Submittals <span id="countSubmittals" class="tab-count">0</span>
+            </button>
+            <button id="tabRfis" type="button" class="tab-btn" role="tab" aria-selected="false">
+              RFIs <span id="countRfis" class="tab-count">0</span>
+            </button>
+          </div>
+
+          <div class="filter-bar">
+            <input id="searchInput" class="filter-input" type="search" placeholder="Search #, description, remarks..." aria-label="Search log" />
+            <select id="disciplineFilter" class="filter-select" aria-label="Filter by Discipline">
+              <option value="">All Disciplines</option>
+              <option value="Architectural">Architectural</option>
+              <option value="MEP">MEP</option>
+              <option value="Structural">Structural</option>
+              <option value="Fire Alarm">Fire Alarm</option>
+              <option value="Civil">Civil</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="bicFilter" class="filter-select" aria-label="Filter by Ball in Court">
+              <option value="">All Ball in Court</option>
+              <option value="Architect">Architect</option>
+              <option value="Consultant">Consultant</option>
+              <option value="CM">CM</option>
+              <option value="Owner">Owner</option>
+              <option value="Closed">Closed</option>
+            </select>
+            <button id="rowStyleToggleBtn" type="button" class="btn btn-ghost btn-sm" title="Switch between Clean View and Classic Full-Row Colors">Classic Colors</button>
+            <button id="clearFiltersBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;">Clear Filters</button>
+            <button id="addRowBtn" type="button" class="btn btn-primary btn-sm">+ Add Row</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="tableContainer"></div>
+
+        <div class="sheet-footer">
+          <div class="legend-inline">
+            <strong>Auto Color Priority:</strong>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-complete-bg)"></span>1. Complete (Returned)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-overdue-bg)"></span>2. Overdue</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-soon-bg)"></span>3. Due Soon (&le;3d)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-progress-bg)"></span>4. In Progress</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--st-open-bg)"></span>5. Open</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="footerCountText" style="font-family:var(--font-mono);font-size:12px;"></span>
+            <span class="version-tag" title="Template version">v{{APP_VERSION}}</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Startup / Connect Shared JSON Modal -->
+  <div id="connectModal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="connectModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="connectModalTitle">Connect Shared Project Log</h2>
+        <button id="closeConnectModalBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="identitySummaryRow" class="identity-summary" style="display:none;">
+          <span>Signed in as <strong id="identitySummaryName"></strong></span>
+          <button id="changeIdentityInlineBtn" type="button" class="btn btn-ghost btn-sm">Change</button>
+        </div>
+
+        <div id="userNameFieldGroup" class="field-group">
+          <label for="userNameInput">Your Name or Initials (saved on this computer, shown when you hold the edit lock)</label>
+          <input id="userNameInput" class="field-input" type="text" placeholder="e.g., Alex M. or AM" autocomplete="name" />
+        </div>
+
+        <div id="fsApiWarning" class="note-box warn" style="display:none;">
+          <strong>Browser Note:</strong> Direct saving to the shared server file requires <strong>Desktop Microsoft Edge or Google Chrome</strong>. In this browser you can still open a JSON file in Read-Only mode and export PDF/Excel.
+        </div>
+
+        <div class="connect-stack">
+          <button id="reconnectLastBtn" type="button" class="connect-btn primary" style="display:none;">
+            <strong id="reconnectLastTitle">Reconnect DO_NOT_DELETE_Log_Data.json</strong>
+            <span>One-click reconnect to your last shared log file (auto-locks if available)</span>
+          </button>
+
+          <button id="openSharedJsonBtn" type="button" class="connect-btn">
+            <strong>Open Existing Shared JSON (DO_NOT_DELETE_Log_Data.json)</strong>
+            <span>Connect to the shared server file · First user holds edit lock; others open Read-Only</span>
+          </button>
+
+          <button id="createSharedJsonBtn" type="button" class="connect-btn">
+            <strong id="createJsonTitle">Create New DO_NOT_DELETE_Log_Data.json on Server</strong>
+            <span id="createJsonDesc">Save a fresh shared JSON into your project folder and start editing immediately</span>
+          </button>
+        </div>
+
+        <input id="fallbackJsonInput" type="file" accept=".json,application/json" hidden />
+
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;gap:10px;">
+          <span style="font-size:12px;color:var(--ink-muted);">All log data saves directly to the shared JSON file.</span>
+          <button id="previewOfflineBtn" type="button" class="btn btn-subtle btn-sm">Preview Only</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Switch User Modal -->
+  <div id="switchUserModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="switchUserTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="switchUserTitle">Switch User Identity</h2>
+        <button id="closeSwitchUserBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="switchUserNameInput">Your Name or Initials</label>
+          <input id="switchUserNameInput" class="field-input" type="text" placeholder="e.g., Alex M. or AM" autocomplete="name" />
+        </div>
+        <div class="note-box">
+          Saved in both <strong>IndexedDB</strong> and <strong>localStorage</strong> so you won't be prompted again on startup.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelSwitchUserBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="saveSwitchUserBtn" type="button" class="btn btn-primary btn-sm">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal (PDF 8.5x11 Landscape + Styled Excel .xlsx) -->
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="exportModalTitle">Export Project Log</h2>
+        <button id="closeExportModalBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label>1. Choose Format</label>
+          <div class="radio-row">
+            <label class="radio-pill">
+              <input type="radio" name="exportFormat" value="pdf" checked />
+              PDF (8.5"&times;11" Landscape)
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportFormat" value="xlsx" />
+              Excel Workbook (.xlsx)
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>2. Choose Sections to Include</label>
+          <div class="radio-row">
+            <label class="radio-pill">
+              <input type="radio" name="exportScope" value="both" checked />
+              Both (Separate Pages/Tabs)
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportScope" value="submittals" />
+              Submittals Only
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportScope" value="rfis" />
+              RFIs Only
+            </label>
+          </div>
+        </div>
+
+        <div id="exportFilterRowWrap" class="field-group" style="display:none;">
+          <label>3. Row Scope (Active filters detected)</label>
+          <div class="radio-row">
+            <label class="radio-pill">
+              <input type="radio" name="exportRowScope" value="all" checked />
+              All Rows
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="exportRowScope" value="filtered" />
+              Current Filtered View Only
+            </label>
+          </div>
+        </div>
+
+        <div class="note-box" id="exportHintBox">
+          Fits onto <strong>8.5" &times; 11" Landscape</strong> with Project Name header, KPI summary strip, 5-tier row colors, and Submittals &amp; RFIs starting on their own pages.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="offlinePrintBtn" type="button" class="btn btn-ghost btn-sm" title="Use your browser's Print to PDF if working completely offline">Print / Save PDF (Offline)</button>
+        <button id="cancelExportBtn" type="button" class="btn btn-subtle btn-sm">Cancel</button>
+        <button id="runExportBtn" type="button" class="btn btn-primary btn-sm">Generate Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicate PDF Resolution Modal -->
+  <div id="dupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dupModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="dupModalTitle">Existing Log Item Found</h2>
+      </div>
+      <div class="modal-body">
+        <div id="dupModalDesc" style="font-size:13.5px;"></div>
+        <div class="note-box">
+          <strong>Fill Blank Fields Only</strong> updates missing dates or descriptions from the PDF without overwriting your existing Work Stage, Remarks, or dates.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="dupSkipBtn" type="button" class="btn btn-subtle btn-sm">Skip PDF</button>
+        <button id="dupAddNewBtn" type="button" class="btn btn-ghost btn-sm">Add as New Row</button>
+        <button id="dupMergeBtn" type="button" class="btn btn-primary btn-sm">Fill Blank Fields Only</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raw PDF Text Inspector Drawer -->
+  <div id="inspectorBackdrop" class="drawer-backdrop" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-label="Extracted PDF Text Inspector">
+      <div class="drawer-head">
+        <div>
+          <h3 id="drawerTitle" style="margin:0;font-size:15px;">PDF Text Inspector</h3>
+          <div id="drawerSub" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-muted);margin-top:2px;"></div>
+        </div>
+        <button id="closeDrawerBtn" type="button" class="icon-btn" aria-label="Close inspector">&times;</button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </aside>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo" style="display:none;">Undo</button>
+  </div>
+
+  <!-- Hidden Offline Print Container -->
+  <div id="printRoot"></div>
+
+  <script>
+/* {{SCRIPTS}} */
+  </script>
+</body>
+</html>
