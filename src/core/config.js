@@ -1,7 +1,12 @@
 // =======================================================================
 // 1. Instance Seed, Constants & General Helpers
 // =======================================================================
-export const APP_CONFIG = { instanceId: "blank-project-template", isPrefilled: false };
+export const APP_CONFIG = {
+  instanceId: "blank-project-template",
+  isPrefilled: false,
+  isDemo: false,
+  demoDataUrl: "",
+};
 
 export const COLOR_SCHEMES = [
   { id: "graphite",   label: "Studio Graphite",     swatch: "#18181B", desc: "Warm stone paper with monochrome charcoal accents" },

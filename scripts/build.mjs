@@ -84,6 +84,8 @@ function build() {
   let output = template
     .replace("/* {{STYLES}} */", () => combinedCss)
     .replace("/* {{SCRIPTS}} */", () => wrappedJs)
+    .replace("<!-- {{DEMO_BANNER}} -->\n", "")
+    .replace("<!-- {{DEMO_BANNER}} -->", "")
     .replaceAll("{{APP_VERSION}}", () => version);
 
   // Verify no unresolved placeholders remain

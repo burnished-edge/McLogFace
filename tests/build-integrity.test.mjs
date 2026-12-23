@@ -64,7 +64,34 @@ test("dist/Submittal_RFI_Log_Template.html exists and passes v4.1.0 integrity ch
   assert.ok(html.includes(":focus-visible"), "Accessible focus-visible ring must exist");
   assert.ok(html.includes("LOCK_STALE_SECONDS = 60"), "60-second stale timeout constant must exist");
 
+  assert.equal(html.includes('class="demo-banner"'), false, "Production dist HTML must not contain the live demo banner");
+  assert.equal(html.includes('"isDemo": true'), false, "Production dist HTML must not have isDemo enabled");
+
   const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.equal(matches.length, 1, "Expected exactly one inline bundled <script> block");
   assert.doesNotThrow(() => new vm.Script(matches[0][1], { filename: "dist-bundle.js" }));
 });
+
+test("index.html live demo and demo-data.json exist and pass integrity checks", () => {
+  const demoHtmlPath = path.resolve(__dirname, "../index.html");
+  const demoDataPath = path.resolve(__dirname, "../demo-data.json");
+  assert.ok(fs.existsSync(demoHtmlPath), "Repo-root index.html demo must exist");
+  assert.ok(fs.existsSync(demoDataPath), "Repo-root demo-data.json must exist");
+
+  const demoData = JSON.parse(fs.readFileSync(demoDataPath, "utf8"));
+  assert.ok(demoData.submittals.length >= 10, "Demo dataset should include realistic submittals");
+  assert.ok(demoData.rfis.length >= 6, "Demo dataset should include realistic RFIs");
+  assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(JSON.stringify(demoData)), false, "Demo JSON must have zero proprietary terms");
+
+  const html = fs.readFileSync(demoHtmlPath, "utf8");
+  assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved placeholders in demo index.html");
+  assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary terms in demo index.html");
+  assert.ok(html.includes('class="demo-banner"'), "Demo banner must exist in index.html");
+  assert.ok(html.includes("https://github.com/burnished-edge/McLogFace"), "Demo banner must link to GitHub repo");
+  assert.ok(html.includes('"isDemo": true') && html.includes("./demo-data.json"), "Demo index.html must load ./demo-data.json in Demo Mode");
+
+  const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(matches.length, 1, "Expected exactly one inline bundled <script> block in index.html");
+  assert.doesNotThrow(() => new vm.Script(matches[0][1], { filename: "demo-bundle.js" }));
+});
+

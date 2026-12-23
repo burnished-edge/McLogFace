@@ -1,0 +1,528 @@
+{
+  "_NOTE": "Sample project dataset for the live interactive McLogFace GitHub Pages demo. Dates automatically adjust relative to today when opened in Demo Mode.",
+  "schemaVersion": 1,
+  "demoAnchorDate": "2026-12-22",
+  "project": {
+    "name": "Harborview Civic Pavilion",
+    "number": "2026-0412",
+    "colorScheme": "blueprint",
+    "cardColorMode": "header",
+    "parserProfile": "auto",
+    "customRules": {},
+    "paths": {
+      "submittalsRoot": "./Submittals/",
+      "rfisRoot": "./RFIs/"
+    },
+    "lists": {
+      "disciplines": [
+        "Architectural",
+        "MEP",
+        "Structural",
+        "Fire Alarm",
+        "Civil",
+        "Other"
+      ],
+      "workStages": [
+        "Not Started",
+        "In Progress",
+        "With Consultant",
+        "Ready to Return",
+        "On Hold"
+      ],
+      "ballInCourt": [
+        "Architect",
+        "Consultant",
+        "CM",
+        "Owner",
+        "Closed"
+      ],
+      "dispositions": [
+        "Pending",
+        "No Exceptions Taken",
+        "Make Corrections Noted",
+        "Revise & Resubmit",
+        "Rejected",
+        "For Record Only"
+      ]
+    }
+  },
+  "meta": {
+    "revision": 14,
+    "lastSavedAt": "2026-12-22T18:30:00.000Z",
+    "lastSavedBy": "Demo User",
+    "lock": null
+  },
+  "submittals": [
+    {
+      "id": "sub-demo-01",
+      "submittalNo": "237313-001-000",
+      "specSection": "23 73 13",
+      "rev": "000",
+      "description": "Modular Indoor Central-Station Air Handling Units (AHU-1 & AHU-2) — Product Data & Sound Ratings",
+      "discipline": "MEP",
+      "workStage": "With Consultant",
+      "ballInCourt": "Consultant",
+      "receivedFromCm": "12/04/2026",
+      "dueDate": "12/18/2026",
+      "fwdConsultant": "12/05/2026",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "MEP reviewing acoustic discharge attenuation against NC-35 auditorium criterion; follow up sent.",
+      "files": [
+        {
+          "path": "1-Received/237313-001-000_AHU_Submittal.pdf",
+          "name": "237313-001-000_AHU_Submittal.pdf",
+          "folder": "1-Received",
+          "stage": "Received from CM",
+          "stageCls": "stage-received",
+          "order": 0
+        },
+        {
+          "path": "2-Working/237313-001-000/MEP_Acoustic_Markup.pdf",
+          "name": "MEP_Acoustic_Markup.pdf",
+          "folder": "2-Working/237313-001-000",
+          "stage": "Working Folder",
+          "stageCls": "stage-working",
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-02",
+      "submittalNo": "051200-003-000",
+      "specSection": "05 12 00",
+      "rev": "000",
+      "description": "Structural Steel Framing — Atrium Canopy Cantilever Connection Shop Drawings & Calculations",
+      "discipline": "Structural",
+      "workStage": "With Consultant",
+      "ballInCourt": "Consultant",
+      "receivedFromCm": "12/06/2026",
+      "dueDate": "12/20/2026",
+      "fwdConsultant": "12/07/2026",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "Structural EOR verifying base plate anchor embedment at Grid C-4.",
+      "files": [
+        {
+          "path": "1-Received/051200-003-000_Atrium_Canopy_Steel.pdf",
+          "name": "051200-003-000_Atrium_Canopy_Steel.pdf",
+          "folder": "1-Received",
+          "stage": "Received from CM",
+          "stageCls": "stage-received",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-03",
+      "submittalNo": "084413-002-000",
+      "specSection": "08 44 13",
+      "rev": "000",
+      "description": "Glazed Aluminum Curtain Wall — Thermal Performance, Mullion Extrusions & Wind-Load Calcs",
+      "discipline": "Architectural",
+      "workStage": "In Progress",
+      "ballInCourt": "Architect",
+      "receivedFromCm": "12/09/2026",
+      "dueDate": "12/23/2026",
+      "fwdConsultant": "12/10/2026",
+      "recdConsultant": "12/17/2026",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "Envelope consultant comments received; coordinating sill flashing detail with Sheet A5.12 before return.",
+      "files": [
+        {
+          "path": "1-Received/084413-002-000_CurtainWall_ShopDrawings.pdf",
+          "name": "084413-002-000_CurtainWall_ShopDrawings.pdf",
+          "folder": "1-Received",
+          "stage": "Received from CM",
+          "stageCls": "stage-received",
+          "order": 0
+        },
+        {
+          "path": "2-Working/084413-002-000/Envelope_Review_Comments.pdf",
+          "name": "Envelope_Review_Comments.pdf",
+          "folder": "2-Working/084413-002-000",
+          "stage": "Working Folder",
+          "stageCls": "stage-working",
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-04",
+      "submittalNo": "283111-001-000",
+      "specSection": "28 31 11",
+      "rev": "000",
+      "description": "Digital Addressable Fire-Alarm System — Riser Diagram, Battery Calculations & Device Cut Sheets",
+      "discipline": "Fire Alarm",
+      "workStage": "Ready to Return",
+      "ballInCourt": "Architect",
+      "receivedFromCm": "12/11/2026",
+      "dueDate": "12/25/2026",
+      "fwdConsultant": "12/12/2026",
+      "recdConsultant": "12/19/2026",
+      "returnedToCm": "",
+      "disposition": "Make Corrections Noted",
+      "remarks": "Stamped by Fire Protection consultant; verify strobe candela rating in Main Lobby before uploading.",
+      "files": [
+        {
+          "path": "1-Received/283111-001-000_FireAlarm_Submittal.pdf",
+          "name": "283111-001-000_FireAlarm_Submittal.pdf",
+          "folder": "1-Received",
+          "stage": "Received from CM",
+          "stageCls": "stage-received",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-05",
+      "submittalNo": "095100-004-000",
+      "specSection": "09 51 00",
+      "rev": "000",
+      "description": "Acoustical Linear Wood Ceiling Baffles — Finish Samples & Seismic Suspension Grid",
+      "discipline": "Architectural",
+      "workStage": "",
+      "ballInCourt": "Closed",
+      "receivedFromCm": "11/18/2026",
+      "dueDate": "12/02/2026",
+      "fwdConsultant": "11/19/2026",
+      "recdConsultant": "11/25/2026",
+      "returnedToCm": "11/30/2026",
+      "disposition": "Revise & Resubmit",
+      "remarks": "Superseded by Rev 001 — Class A flame-spread certification missing for stain option B.",
+      "files": [
+        {
+          "path": "3-Returned/095100-004-000_Returned_RR.pdf",
+          "name": "095100-004-000_Returned_RR.pdf",
+          "folder": "3-Returned",
+          "stage": "Returned to CM",
+          "stageCls": "stage-returned",
+          "order": 4
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-06",
+      "submittalNo": "095100-004-001",
+      "specSection": "09 51 00",
+      "rev": "001",
+      "description": "Acoustical Linear Wood Ceiling Baffles — Finish Samples & Seismic Suspension Grid (Resubmittal)",
+      "discipline": "Architectural",
+      "workStage": "In Progress",
+      "ballInCourt": "Architect",
+      "receivedFromCm": "12/15/2026",
+      "dueDate": "12/29/2026",
+      "fwdConsultant": "",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "Updated ASTM E84 Class A certificate included; confirming white oak veneer sample with Owner.",
+      "files": [
+        {
+          "path": "1-Received/095100-004-001_WoodBaffles_Rev1.pdf",
+          "name": "095100-004-001_WoodBaffles_Rev1.pdf",
+          "folder": "1-Received",
+          "stage": "Received from CM",
+          "stageCls": "stage-received",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-07",
+      "submittalNo": "262413-002-000",
+      "specSection": "26 24 13",
+      "rev": "000",
+      "description": "Main 2000A Switchboard, Panelboards & Short-Circuit Coordination Study",
+      "discipline": "MEP",
+      "workStage": "With Consultant",
+      "ballInCourt": "Consultant",
+      "receivedFromCm": "12/16/2026",
+      "dueDate": "12/31/2026",
+      "fwdConsultant": "12/17/2026",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "Long-lead procurement item (28 weeks) — prioritize turnaround for OAC meeting.",
+      "files": [
+        {
+          "path": "1-Received/262413-002-000_Switchboard_Package.pdf",
+          "name": "262413-002-000_Switchboard_Package.pdf",
+          "folder": "1-Received",
+          "stage": "Received from CM",
+          "stageCls": "stage-received",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-08",
+      "submittalNo": "064116-001-000",
+      "specSection": "06 41 16",
+      "rev": "000",
+      "description": "Reception Desk & Council Dais Architectural Casework Shop Drawings",
+      "discipline": "Architectural",
+      "workStage": "In Progress",
+      "ballInCourt": "Owner",
+      "receivedFromCm": "12/17/2026",
+      "dueDate": "01/04/2027",
+      "fwdConsultant": "",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "Sent to Owner facilities team to confirm ADA transaction counter height and AV grommet locations.",
+      "files": []
+    },
+    {
+      "id": "sub-demo-09",
+      "submittalNo": "142100-001-000",
+      "specSection": "14 21 00",
+      "rev": "000",
+      "description": "Machine-Room-Less (MRL) Traction Passenger Elevator — Cab Finishes & Hoistway Layout",
+      "discipline": "Architectural",
+      "workStage": "Not Started",
+      "ballInCourt": "Architect",
+      "receivedFromCm": "12/21/2026",
+      "dueDate": "01/06/2027",
+      "fwdConsultant": "",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "Newly logged; coordinate hoistway divider beam reaction with Structural.",
+      "files": []
+    },
+    {
+      "id": "sub-demo-10",
+      "submittalNo": "334000-001-000",
+      "specSection": "33 40 00",
+      "rev": "000",
+      "description": "Precast Concrete Underground Stormwater Detention Vault & Bio-Filtration Media",
+      "discipline": "Civil",
+      "workStage": "Not Started",
+      "ballInCourt": "Architect",
+      "receivedFromCm": "12/22/2026",
+      "dueDate": "01/08/2027",
+      "fwdConsultant": "",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "disposition": "Pending",
+      "remarks": "Ready to forward to Civil Engineer.",
+      "files": []
+    },
+    {
+      "id": "sub-demo-11",
+      "submittalNo": "033000-001-000",
+      "specSection": "03 30 00",
+      "rev": "000",
+      "description": "Cast-in-Place Concrete Mix Designs (4000 PSI & 5000 PSI Architectural Exposed)",
+      "discipline": "Structural",
+      "workStage": "",
+      "ballInCourt": "Closed",
+      "receivedFromCm": "11/10/2026",
+      "dueDate": "11/24/2026",
+      "fwdConsultant": "11/11/2026",
+      "recdConsultant": "11/18/2026",
+      "returnedToCm": "11/20/2026",
+      "disposition": "No Exceptions Taken",
+      "remarks": "28-day break history verified; approved for mat foundation pour.",
+      "files": [
+        {
+          "path": "3-Returned/033000-001-000_Concrete_Mix_NET.pdf",
+          "name": "033000-001-000_Concrete_Mix_NET.pdf",
+          "folder": "3-Returned",
+          "stage": "Returned to CM",
+          "stageCls": "stage-returned",
+          "order": 4
+        }
+      ]
+    },
+    {
+      "id": "sub-demo-12",
+      "submittalNo": "075423-001-000",
+      "specSection": "07 54 23",
+      "rev": "000",
+      "description": "Thermoplastic Polyolefin (TPO) 80-Mil Cool Roof Membrane & Tapered Polyiso Insulation",
+      "discipline": "Architectural",
+      "workStage": "",
+      "ballInCourt": "Closed",
+      "receivedFromCm": "11/22/2026",
+      "dueDate": "12/06/2026",
+      "fwdConsultant": "11/23/2026",
+      "recdConsultant": "12/03/2026",
+      "returnedToCm": "12/08/2026",
+      "disposition": "Make Corrections Noted",
+      "remarks": "Returned 2 days after due date pending crickets detail at roof drain RD-3; approved to proceed.",
+      "files": [
+        {
+          "path": "3-Returned/075423-001-000_TPO_Roofing_MCN.pdf",
+          "name": "075423-001-000_TPO_Roofing_MCN.pdf",
+          "folder": "3-Returned",
+          "stage": "Returned to CM",
+          "stageCls": "stage-returned",
+          "order": 4
+        }
+      ]
+    }
+  ],
+  "rfis": [
+    {
+      "id": "rfi-demo-01",
+      "rfiNo": "RFI 014",
+      "subject": "Conflict Between 24\" Supply Duct & W24x68 Transfer Girder at Corridor 204",
+      "discipline": "MEP",
+      "workStage": "With Consultant",
+      "ballInCourt": "Consultant",
+      "receivedFromCm": "12/12/2026",
+      "dueDate": "12/19/2026",
+      "fwdConsultant": "12/13/2026",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "remarks": "Critical path for Level 2 framing — evaluating split twin-duct transition vs. ceiling soffit drop of 4\".",
+      "files": [
+        {
+          "path": "1-Received/RFI_014_Duct_Girder_Clash.pdf",
+          "name": "RFI_014_Duct_Girder_Clash.pdf",
+          "folder": "1-Received",
+          "stage": "Received from CM",
+          "stageCls": "stage-received",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "rfi-demo-02",
+      "rfiNo": "RFI 015",
+      "subject": "Lobby Terrazzo Divider Strip Layout & Expansion Joint Alignment with Curtain Wall Mullions",
+      "discipline": "Architectural",
+      "workStage": "In Progress",
+      "ballInCourt": "Architect",
+      "receivedFromCm": "12/16/2026",
+      "dueDate": "12/24/2026",
+      "fwdConsultant": "",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "remarks": "Drafting sketch ASK-019 to align zinc strips with 5'-0\" mullion module.",
+      "files": [
+        {
+          "path": "2-Working/RFI 015/ASK-019_Terrazzo_Grid_Draft.pdf",
+          "name": "ASK-019_Terrazzo_Grid_Draft.pdf",
+          "folder": "2-Working/RFI 015",
+          "stage": "Working Folder",
+          "stageCls": "stage-working",
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "rfi-demo-03",
+      "rfiNo": "RFI 016",
+      "subject": "Emergency Generator Concrete Pad Seismic Anchor Bolt Sizing & Stub-Up Conduit Clearances",
+      "discipline": "Structural",
+      "workStage": "With Consultant",
+      "ballInCourt": "Consultant",
+      "receivedFromCm": "12/18/2026",
+      "dueDate": "12/28/2026",
+      "fwdConsultant": "12/18/2026",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "remarks": "Forwarded to Structural and Electrical simultaneously.",
+      "files": []
+    },
+    {
+      "id": "rfi-demo-04",
+      "rfiNo": "RFI 017",
+      "subject": "Clarification on Low-Voltage Conduit Pathway for Auditorium Motorized Roller Shades",
+      "discipline": "MEP",
+      "workStage": "Not Started",
+      "ballInCourt": "Architect",
+      "receivedFromCm": "12/21/2026",
+      "dueDate": "12/30/2026",
+      "fwdConsultant": "",
+      "recdConsultant": "",
+      "returnedToCm": "",
+      "remarks": "Verify whether 120V power or PoE low-voltage is required per revised lighting package.",
+      "files": []
+    },
+    {
+      "id": "rfi-demo-05",
+      "rfiNo": "RFI 018",
+      "subject": "Exterior Plaza Trench Drain Invert Elevation vs. Existing City Storm Lateral",
+      "discipline": "Civil",
+      "workStage": "In Progress",
+      "ballInCourt": "CM",
+      "receivedFromCm": "12/20/2026",
+      "dueDate": "01/02/2027",
+      "fwdConsultant": "12/20/2026",
+      "recdConsultant": "12/22/2026",
+      "returnedToCm": "",
+      "remarks": "Awaiting field pothole verification photo from CM before issuing formal Civil response.",
+      "files": []
+    },
+    {
+      "id": "rfi-demo-06",
+      "rfiNo": "RFI 011",
+      "subject": "Fire-Rated Wall Continuity Above Acoustic Ceiling at Stairwell B Vestibule",
+      "discipline": "Architectural",
+      "workStage": "",
+      "ballInCourt": "Closed",
+      "receivedFromCm": "11/19/2026",
+      "dueDate": "11/26/2026",
+      "fwdConsultant": "",
+      "recdConsultant": "",
+      "returnedToCm": "11/24/2026",
+      "remarks": "Extend 2-hour shaft wall full height to underside of deck per Detail 4/A7.01.",
+      "files": [
+        {
+          "path": "3-Returned/RFI_011_Response.pdf",
+          "name": "RFI_011_Response.pdf",
+          "folder": "3-Returned",
+          "stage": "Returned to CM",
+          "stageCls": "stage-returned",
+          "order": 4
+        }
+      ]
+    },
+    {
+      "id": "rfi-demo-07",
+      "rfiNo": "RFI 012",
+      "subject": "Domestic Water Booster Pump VFD Circuit Breaker Sizing Discrepancy",
+      "discipline": "MEP",
+      "workStage": "",
+      "ballInCourt": "Closed",
+      "receivedFromCm": "11/25/2026",
+      "dueDate": "12/03/2026",
+      "fwdConsultant": "11/26/2026",
+      "recdConsultant": "12/01/2026",
+      "returnedToCm": "12/02/2026",
+      "remarks": "Use 40A/3P breaker per revised Panel LP-1 schedule (ESK-004 attached).",
+      "files": [
+        {
+          "path": "3-Returned/RFI_012_Response_ESK004.pdf",
+          "name": "RFI_012_Response_ESK004.pdf",
+          "folder": "3-Returned",
+          "stage": "Returned to CM",
+          "stageCls": "stage-returned",
+          "order": 4
+        }
+      ]
+    },
+    {
+      "id": "rfi-demo-08",
+      "rfiNo": "RFI 013",
+      "subject": "Anchor Bolt Grout Type for Exterior Canopy Column Base Plates",
+      "discipline": "Structural",
+      "workStage": "",
+      "ballInCourt": "Closed",
+      "receivedFromCm": "12/01/2026",
+      "dueDate": "12/08/2026",
+      "fwdConsultant": "12/02/2026",
+      "recdConsultant": "12/07/2026",
+      "returnedToCm": "12/08/2026",
+      "remarks": "Non-shrink metallic-free cementitious grout, min. 7,000 PSI at 28 days.",
+      "files": []
+    }
+  ]
+}

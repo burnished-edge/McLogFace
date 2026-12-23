@@ -2086,7 +2086,12 @@ function updateTopStatus() {
 
   let detail = "Not connected to a shared JSON file.";
 
-  if (state.mode === "editing") {
+  if (APP_CONFIG.isDemo && !state.fileHandle && state.mode === "editing") {
+    pill.classList.add("editing");
+    text.textContent = "Interactive Demo";
+    meta.textContent = "· Edits stay in browser";
+    detail = `Dataset: ${state.fileName}\nMode: Live Interactive Demo (all edits stay in this browser tab)\nDownload the standalone HTML from GitHub to connect to a shared Windows/SMB JSON file.`;
+  } else if (state.mode === "editing") {
     pill.classList.add("editing");
     text.textContent = `Editing · ${state.userName}`;
     meta.textContent = state.hasPendingChanges ? "Saving…" : (state.lastSavedLabel ? `· ${state.lastSavedLabel}` : "");
@@ -4146,11 +4151,82 @@ window.addEventListener("beforeunload", e => {
 });
 
 // =======================================================================
+// Live Demo Dataset Loader (Evergreen Relative Date Shifting)
+// =======================================================================
+function shiftDemoDates(rawData) {
+  if (!rawData || typeof rawData !== "object") return rawData;
+  const anchorStr = String(rawData.demoAnchorDate || "").trim();
+  const anchorMatch = anchorStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!anchorMatch) return rawData;
+
+  const anchor = new Date(parseInt(anchorMatch[1], 10), parseInt(anchorMatch[2], 10) - 1, parseInt(anchorMatch[3], 10));
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const deltaDays = Math.round((today - anchor) / 86400000);
+  if (!Number.isFinite(deltaDays) || deltaDays === 0) return rawData;
+
+  const shiftOne = str => {
+    const d = parseDateObj(str);
+    if (!d) return str;
+    d.setDate(d.getDate() + deltaDays);
+    return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`;
+  };
+
+  const shifted = deepClone(rawData);
+  for (const tab of ["submittals", "rfis"]) {
+    if (!Array.isArray(shifted[tab])) continue;
+    for (const row of shifted[tab]) {
+      for (const k of DATE_KEYS) {
+        if (row[k]) row[k] = shiftOne(row[k]);
+      }
+    }
+  }
+  return shifted;
+}
+
+async function loadDemoDataset({ notify = false } = {}) {
+  let raw = null;
+  if (APP_CONFIG.demoDataUrl && typeof window.fetch === "function") {
+    try {
+      const res = await fetch(APP_CONFIG.demoDataUrl, { cache: "no-store" });
+      if (res.ok) raw = await res.json();
+    } catch (_) {
+      raw = null;
+    }
+  }
+  if (!raw) raw = deepClone(SEED_DATA);
+  state.data = normalizeLoadedJson(shiftDemoDates(raw));
+  state.userName = "Demo User";
+  state.fileHandle = null;
+  state.fileName = "demo-data.json (Interactive Demo)";
+  state.mode = "editing";
+  state.hasPendingChanges = false;
+  state.activeStatuses = new Set(ALL_STATUS_KEYS);
+  state.search = "";
+  state.columnFilters = {};
+  const searchEl = document.getElementById("searchInput");
+  if (searchEl) searchEl.value = "";
+  clearBulkSelection();
+  clearHistoryStacks();
+  renderAll();
+  if (notify) showToast("Demo data reset to original sample project.");
+}
+
+// =======================================================================
 // Frictionless Startup Initialization
 // =======================================================================
 window.addEventListener("DOMContentLoaded", async () => {
   initPresenceChannel();
   applyThemeAndPalette();
+
+  if (APP_CONFIG.isDemo) {
+    const resetDemoBtn = document.getElementById("resetDemoBtn");
+    if (resetDemoBtn) {
+      resetDemoBtn.addEventListener("click", () => loadDemoDataset({ notify: true }));
+    }
+    await loadDemoDataset({ notify: false });
+    return;
+  }
 
   state.userName = await loadPersistedUserName();
   state.storedFileHandle = await loadHandle(storageScope, "sharedJson");

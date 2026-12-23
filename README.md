@@ -2,6 +2,8 @@
 
 Standalone, zero-backend **Submittal & RFI Log** web application designed for shared Windows/SMB project folders.
 
+> **Try the Live Demo:** [https://burnished-edge.github.io/McLogFace/](https://burnished-edge.github.io/McLogFace/) *(interactive sample project — visit [Releases](https://github.com/burnished-edge/McLogFace/releases/latest) to download the standalone HTML template for your own projects)*
+
 Teammates never touch source files, build tools, or Node.js — the entire app compiles into a **single portable HTML file** that opens directly in Microsoft Edge or Google Chrome via `file://`.
 
 ---
@@ -52,7 +54,8 @@ To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_
 Requires **Node.js 22+** (zero external npm packages).
 
 ```bash
-npm run build         # Builds dist/Submittal_RFI_Log_Template.html
+npm run build         # Builds dist/Submittal_RFI_Log_Template.html (standalone template)
+npm run build:demo    # Builds repo-root index.html linked to demo-data.json (GitHub Pages demo)
 npm run build:offline # Bundles PDF.js, jsPDF & ExcelJS locally into dist/Submittal_RFI_Log_Template_Offline.html
 npm test              # Runs all unit and build-integrity tests
 npm run check         # Build + test together

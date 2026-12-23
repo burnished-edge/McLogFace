@@ -2238,6 +2238,75 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   }
 }
 
+/* Optional Live Demo Banner (Only injected into GitHub Pages demo index.html) */
+.demo-banner {
+  background: #0B192C;
+  color: #E2E8F0;
+  border-bottom: 2px solid var(--accent);
+  padding: 8px 20px;
+  font-size: 13px;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.demo-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.demo-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.demo-banner a {
+  color: #93C5FD;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.demo-banner a:hover { color: #FFFFFF; }
+.demo-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.demo-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF !important;
+  text-decoration: none !important;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.demo-banner-btn:hover { background: rgba(255, 255, 255, 0.20); }
+.demo-banner-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink) !important;
+}
+.demo-banner-btn.primary:hover { filter: brightness(1.08); }
+
 /* Offline Print Container (Always light paper, dynamically styled with custom palette) */
 #printRoot { display: none; }
 
@@ -2249,7 +2318,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-  .app-shell, .modal-backdrop, .drawer-backdrop, .toast, .parsing-bar, .drag-overlay, .bulk-bar, .col-filter-popover, .floating-tooltip {
+  .demo-banner, .app-shell, .modal-backdrop, .drawer-backdrop, .toast, .parsing-bar, .drag-overlay, .bulk-bar, .col-filter-popover, .floating-tooltip {
     display: none !important;
   }
   #printRoot { display: block !important; width: 100%; }
