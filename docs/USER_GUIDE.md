@@ -151,10 +151,9 @@ Because McLogFace runs directly against a shared network database file (`DO_NOT_
 
 ![Connecting Shared Database & Multi-User Lock States](./images/02-connect-and-locking.svg)
 
-* **Returning Users (`Reconnect Database: <Project Name>`):** Each time you reopen McLogFace, the **Connect Shared Project Log** modal opens automatically with **`Reconnect Database: <Project Name>`** focused on top so you immediately know to re-authorize browser file access — click it or press **`Enter`**.
-* **① Open Existing Shared Database:** Use this whenever a project log already exists on the server. If nobody else is editing, you receive the green **Editing** lock immediately. If someone else is editing, you open in **Read-Only** mode.
-* **② Create New Blank Database:** Use *only* when setting up a brand-new project log for the first time.
-* **③ 1-Click Reconnect Bar:** If you close the startup modal without reconnecting, this slim bar stays at the top of the window — click **Reconnect Database** (or press `Enter`) anytime to resume editing.
+* **① Drag & Drop Database Connect:** Drag `DO_NOT_DELETE_Log_Data.json` straight from the open project folder window onto the dashed drop zone to connect with zero folder browsing.
+* **② Open Existing Shared Database (Auto-Copied Path):** Clicking this automatically copies the target database filepath shown above to your clipboard so you can press **`Ctrl+V`** then **`Enter`** in the Windows file dialog. If nobody else is editing, you receive the green **Editing** lock immediately; if someone else is editing, you open in **Read-Only** mode. *(Use **Create new blank database…** only when setting up a brand-new project log for the first time.)*
+* **③ Returning Users — 1-Click Reconnect:** Each time you reopen McLogFace, the **Connect Shared Project Log** modal opens automatically with **`Reconnect Database: <Project Name>`** focused on top (and if dismissed, a slim 1-click reconnect bar stays at the top of the window) — click it or press **`Enter`** to resume editing.
 * **④ Editing Mode (Green Pill):** Your edits auto-save 450 ms after you stop typing. A background heartbeat refreshes your lock every **15 seconds**. When finished, click the green pill → **Release Lock** (or simply close the browser tab, which releases the lock automatically).
 * **⑤ Read-Only Mode (Amber Banner):** Shows who currently holds the lock and how recently they were active. You can still filter, search, inspect Cards, and export PDF/Excel while the log auto-refreshes from disk every **10 seconds**.
   * Once the active editor releases the lock — or if their browser crashed and the lock expires after **60 seconds** idle — the banner switches to **Claim Edit Lock**.
