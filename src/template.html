@@ -6,6 +6,14 @@
   <title>Project Submittal &amp; RFI Log</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23142F52'/%3E%3Crect x='11' y='13' width='42' height='42' rx='6' fill='%23FFFFFF'/%3E%3Crect x='22' y='6' width='20' height='11' rx='4' fill='%234A8FE8' stroke='%23142F52' stroke-width='2.5'/%3E%3Ccircle cx='24' cy='29' r='3.5' fill='%23142F52'/%3E%3Cpath d='M35 29.5 L38.5 33 L45 25.5' fill='none' stroke='%2316A34A' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M23.5 39 Q32 45.5 40.5 39' fill='none' stroke='%23142F52' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='49.5' r='2.3' fill='%23DC2626'/%3E%3Ccircle cx='32' cy='49.5' r='2.3' fill='%23D97706'/%3E%3Ccircle cx='41' cy='49.5' r='2.3' fill='%2316A34A'/%3E%3C/svg%3E" />
 
+  <!-- McLogFace Per-Project Configuration (edit directly in Notepad or export via Settings -> User & File) -->
+  <meta name="mclogface:project-name" content="" />
+  <meta name="mclogface:project-number" content="" />
+  <meta name="mclogface:database-path" content="" />
+  <meta name="mclogface:database-filename" content="DO_NOT_DELETE_Log_Data.json" />
+  <meta name="mclogface:project-id" content="" />
+  <meta name="mclogface:lock-to-project" content="false" />
+
   <!-- PDF.js v3 UMD + in-thread worker (local PDF parsing on file://) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
           onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';"></script>
@@ -454,6 +462,26 @@
               </div>
             </div>
           </div>
+
+          <div class="settings-row">
+            <div class="settings-row-info" style="flex-basis:100%;">
+              <div class="settings-row-title">Per-Project HTML Launcher <span class="scope-badge" data-tooltip="Embeds project name and database filepath inside a saved copy of this HTML file">This Project Folder</span></div>
+              <div class="settings-row-desc">Save a project-configured copy of this HTML file into your project folder so teammates see the project name and exact database filepath on first open (no folder browsing — drop the database file or press <code>Ctrl+V</code> &rarr; <code>Enter</code>).</div>
+              <div id="cfgHtmlStatusMeta" class="popover-meta" style="margin-top:8px;">Standard unconfigured template (auto-detects sibling database on <code>file://</code>).</div>
+              <div class="field-group" style="margin-top:10px;">
+                <label for="cfgDbPathInput">Prefilled Database Filepath (Windows / UNC or Relative — leave blank to auto-detect sibling file)</label>
+                <input id="cfgDbPathInput" class="field-input mono-input" type="text" placeholder="\\Server\Projects\2401\04_Logs\DO_NOT_DELETE_Log_Data.json" autocomplete="off" spellcheck="false" />
+                <div style="font-size:11.5px;color:var(--ink-muted);margin-top:3px;">Tip: Use a UNC path (<code>\\Server\…</code>) if teammates map different drive letters, or leave blank to automatically target the database sitting next to this HTML file.</div>
+              </div>
+              <label class="cf-item" style="padding:6px 0 2px;">
+                <input id="cfgLockProjectCheckbox" type="checkbox" checked />
+                <span class="cf-item-label" style="font-weight:600;">Lock HTML to this project (hide &ldquo;Create New Blank Database&rdquo; &amp; warn if a different database is picked)</span>
+              </label>
+              <div class="popover-actions" style="margin-top:10px;">
+                <button id="saveConfiguredHtmlBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Save a configured HTML file for this project into its project folder">Save Configured Project HTML…</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Tab 4: Folder Links & Scanner -->
@@ -572,6 +600,27 @@
           <strong>Browser Note:</strong> Direct saving to the shared database requires <strong>Desktop Microsoft Edge or Google Chrome</strong>. In this browser you can still open a database file in Read-Only mode and export PDF/Excel.
         </div>
 
+        <!-- Auto-Derived / Pre-Configured Target Database Filepath Card -->
+        <div id="connectTargetBox" class="connect-target-box" style="display:none;">
+          <div class="connect-target-head">
+            <span id="connectTargetLabel" class="connect-target-label">Project Database Filepath</span>
+            <button id="copyTargetPathBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Copy the full database filepath so you can press Ctrl+V then Enter in the file dialog">Copy Path</button>
+          </div>
+          <code id="connectTargetPath" class="connect-path-code" title="Click to select full path"></code>
+          <div id="connectTargetHint" class="connect-target-hint">
+            Clicking <strong>Open Existing Shared Database</strong> copies this path automatically &mdash; press <kbd>Ctrl+V</kbd> then <kbd>Enter</kbd> in the file dialog.
+          </div>
+        </div>
+
+        <!-- Drag-and-Drop Database Zone (Zero-Navigation First Connect) -->
+        <div id="connectDropZone" class="connect-drop-zone" role="region" aria-label="Drop Shared Database File">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="connect-drop-text">
+            <strong id="connectDropTitle">Drop DO_NOT_DELETE_Log_Data.json here to connect</strong>
+            <span>Drag the database file straight from this project&rsquo;s folder window &mdash; no browsing needed</span>
+          </div>
+        </div>
+
         <div class="connect-stack">
           <button id="reconnectLastBtn" type="button" class="connect-btn primary" style="display:none;">
             <strong id="reconnectLastTitle">Reconnect Database</strong>
@@ -579,8 +628,8 @@
           </button>
 
           <button id="openSharedJsonBtn" type="button" class="connect-btn">
-            <strong>Open Existing Shared Database</strong>
-            <span>Connect to an existing project database · First user holds edit lock; others open Read-Only</span>
+            <strong id="openSharedJsonTitle">Open Existing Shared Database</strong>
+            <span id="openSharedJsonDesc">Connect to an existing project database · First user holds edit lock; others open Read-Only</span>
           </button>
 
           <button id="createSharedJsonBtn" type="button" class="connect-btn">
@@ -591,9 +640,12 @@
 
         <input id="fallbackJsonInput" type="file" accept=".json,application/json" hidden />
 
-        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;gap:10px;flex-wrap:wrap;">
           <span style="font-size:12px;color:var(--ink-muted);">All log data saves directly to your shared project database file.</span>
-          <button id="previewOfflineBtn" type="button" class="btn btn-subtle btn-sm">Preview Only</button>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button id="createBlankSecondaryBtn" type="button" class="link-btn" style="display:none;" data-tooltip="Only use this if you need to initialize a brand-new blank database">Create new blank database…</button>
+            <button id="previewOfflineBtn" type="button" class="btn btn-subtle btn-sm">Preview Only</button>
+          </div>
         </div>
       </div>
     </div>

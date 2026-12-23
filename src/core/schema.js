@@ -115,6 +115,7 @@ export function normalizeLoadedJson(raw) {
     _WARNING: "DO NOT DELETE OR MOVE THIS FILE. Shared database for the Submittal & RFI Log HTML application.",
     schemaVersion: 1,
     project: {
+      projectId: (d.project && typeof d.project.projectId === "string") ? d.project.projectId.trim() : "",
       name: (d.project && typeof d.project.name === "string") ? d.project.name : "",
       number: (d.project && typeof d.project.number === "string") ? d.project.number : "",
       colorScheme: resolvedScheme,

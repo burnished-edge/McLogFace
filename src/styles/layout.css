@@ -2144,6 +2144,105 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 .connect-btn span { font-size: 12px; color: var(--ink-muted); }
 .connect-btn.primary span { color: var(--accent-ink); opacity: 0.88; }
 
+.connect-target-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+}
+.connect-target-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.connect-target-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.connect-path-code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  word-break: break-all;
+  user-select: all;
+  cursor: text;
+}
+.connect-target-hint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+.connect-target-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.connect-drop-zone {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+.connect-drop-zone svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.connect-drop-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.connect-drop-text strong {
+  font-size: 12.5px;
+  color: var(--ink-primary);
+  word-break: break-word;
+}
+.connect-drop-text span {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+.connect-drop-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--ink-primary);
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-btn:hover { color: var(--accent); }
+
 .radio-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .radio-pill {
   flex: 1 1 130px;

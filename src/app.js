@@ -8,6 +8,37 @@ const storageScope = `${APP_CONFIG.instanceId}::${location.pathname || "local"}`
 const hasFsApi = typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
 const supportsFieldSizing = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
 
+let projectConfig = readProjectConfigFromDocument(document, window.MCLOGFACE_PROJECT_CONFIG);
+let targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+let pristineHtmlSnapshot = "";
+
+function copyTextSilentSync(text) {
+  const val = String(text || "");
+  if (!val) return false;
+  let copied = false;
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = val;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, val.length);
+    copied = Boolean(document.execCommand && document.execCommand("copy"));
+    document.body.removeChild(ta);
+  } catch (_) {
+    copied = false;
+  }
+  if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(val).catch(() => {});
+    return true;
+  }
+  return copied;
+}
+
 function safeJsonLocalGet(key, fallback) {
   try {
     const raw = safeLocalGet(key, "");
@@ -789,6 +820,19 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
     return;
   }
 
+  if (!silentPrompt) {
+    const mismatch = checkDatabaseMismatch(projectConfig, diskData, handle.name, targetDatabaseInfo);
+    if (mismatch.mismatched) {
+      const ok = window.confirm(
+        `Database Mismatch Warning\n\n${mismatch.reasons.join("\n")}\n\nOpen "${handle.name}" anyway?`
+      );
+      if (!ok) {
+        showToast("Cancelled — selected database did not match this project's HTML configuration.");
+        return;
+      }
+    }
+  }
+
   state.fileHandle = handle;
   state.storedFileHandle = handle;
   state.fileName = handle.name;
@@ -867,22 +911,28 @@ async function createNewSharedJson() {
   const userName = await requireUserName();
   if (!userName) return;
 
+  const suggestedDbName = targetDatabaseInfo.fileName || DEFAULT_DATABASE_FILENAME;
   if (!hasFsApi) {
-    const blob = new Blob([JSON.stringify(normalizeLoadedJson(SEED_DATA), null, 2)], { type: "application/json" });
+    const freshFallback = normalizeLoadedJson(deepClone(SEED_DATA));
+    freshFallback.project.projectId = generateProjectId();
+    if (!freshFallback.project.name && projectConfig.projectName) freshFallback.project.name = projectConfig.projectName;
+    if (!freshFallback.project.number && projectConfig.projectNumber) freshFallback.project.number = projectConfig.projectNumber;
+    const blob = new Blob([JSON.stringify(freshFallback, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "DO_NOT_DELETE_Log_Data.json";
+    a.download = suggestedDbName;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Downloaded DO_NOT_DELETE_Log_Data.json. Open this HTML in Desktop Edge or Chrome for live shared saving.");
+    showToast(`Downloaded ${suggestedDbName}. Open this HTML in Desktop Edge or Chrome for live shared saving.`);
     return;
   }
 
   let handle;
   try {
     handle = await window.showSaveFilePicker({
-      suggestedName: "DO_NOT_DELETE_Log_Data.json",
+      id: buildPickerId(storageScope),
+      suggestedName: suggestedDbName,
       types: [{ description: "Shared Log Database", accept: { "application/json": [".json"] } }],
     });
   } catch (err) {
@@ -892,6 +942,9 @@ async function createNewSharedJson() {
   }
 
   const fresh = normalizeLoadedJson(deepClone(SEED_DATA));
+  fresh.project.projectId = generateProjectId();
+  if (!fresh.project.name && projectConfig.projectName) fresh.project.name = projectConfig.projectName;
+  if (!fresh.project.number && projectConfig.projectNumber) fresh.project.number = projectConfig.projectNumber;
   const nowIso = new Date().toISOString();
   fresh.meta = {
     revision: 1,
@@ -2227,8 +2280,9 @@ function updateTopStatus() {
   if (sessionMeta) sessionMeta.textContent = detail;
   if (settingsFileStatus) settingsFileStatus.textContent = detail;
 
-  const pName = state.data.project.name || "Submittal & RFI Log";
-  const pNum = state.data.project.number ? ` (#${state.data.project.number})` : "";
+  const pName = state.data.project.name || projectConfig.projectName || "Submittal & RFI Log";
+  const pNumRaw = state.data.project.number || projectConfig.projectNumber;
+  const pNum = pNumRaw ? ` (#${pNumRaw})` : "";
   document.title = `${pName}${pNum} — Submittal & RFI Log`;
 }
 
@@ -2617,15 +2671,20 @@ function openConnectModal() {
   closeSettingsModal();
   connectModalEditIdentity = !state.userName;
   updateIdentityUi();
+  targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+
   document.getElementById("fsApiWarning").style.display = hasFsApi ? "none" : "block";
+
+  const hasReturningHandle = hasFsApi && Boolean(state.storedFileHandle);
   const recBtn = document.getElementById("reconnectLastBtn");
   const recTitle = document.getElementById("reconnectLastTitle");
   const recDesc = document.getElementById("reconnectLastDesc");
-  if (hasFsApi && state.storedFileHandle) {
+  if (hasReturningHandle) {
     recBtn.style.display = "flex";
     const fileName = state.storedFileHandle.name;
-    if (state.lastProjectName) {
-      recTitle.textContent = `Reconnect Database: ${state.lastProjectName}`;
+    const displayProj = state.lastProjectName || projectConfig.projectName;
+    if (displayProj) {
+      recTitle.textContent = `Reconnect Database: ${displayProj}`;
       if (recDesc) recDesc.textContent = `${fileName} · One-click reconnect to your last opened database (auto-locks if available)`;
     } else {
       recTitle.textContent = `Reconnect Database: ${fileName}`;
@@ -2634,17 +2693,283 @@ function openConnectModal() {
   } else {
     recBtn.style.display = "none";
   }
+
+  // Target Database Filepath Card (auto-derived from file:// folder or explicitly configured)
+  const targetBox = document.getElementById("connectTargetBox");
+  const targetLabel = document.getElementById("connectTargetLabel");
+  const targetPathEl = document.getElementById("connectTargetPath");
+  const copyPathBtn = document.getElementById("copyTargetPathBtn");
+  const targetHint = document.getElementById("connectTargetHint");
+  const showTargetBox = !APP_CONFIG.isDemo && (Boolean(targetDatabaseInfo.fullPath) || Boolean(projectConfig.projectName));
+
+  if (targetBox) {
+    targetBox.style.display = showTargetBox ? "flex" : "none";
+    if (showTargetBox) {
+      if (projectConfig.projectName) {
+        const numSuffix = projectConfig.projectNumber ? ` (#${projectConfig.projectNumber})` : "";
+        targetLabel.textContent = `Project: ${projectConfig.projectName}${numSuffix}`;
+      } else if (targetDatabaseInfo.source === "configured") {
+        targetLabel.textContent = "Configured Shared Database";
+      } else {
+        targetLabel.textContent = "Expected Database in This Folder";
+      }
+
+      if (targetDatabaseInfo.fullPath) {
+        targetPathEl.textContent = targetDatabaseInfo.fullPath;
+        targetPathEl.style.display = "block";
+        copyPathBtn.style.display = "inline-flex";
+        copyPathBtn.textContent = "Copy Path";
+        targetHint.style.display = hasFsApi ? "block" : "none";
+      } else {
+        targetPathEl.style.display = "none";
+        copyPathBtn.style.display = "none";
+        targetHint.style.display = "none";
+      }
+    }
+  }
+
+  // Drag-and-Drop Database Zone
+  const dropZone = document.getElementById("connectDropZone");
+  const dropTitle = document.getElementById("connectDropTitle");
+  if (dropZone) {
+    dropZone.style.display = APP_CONFIG.isDemo ? "none" : "flex";
+    dropZone.classList.remove("dragover");
+    if (dropTitle) {
+      const expectedName = targetDatabaseInfo.fileName || DEFAULT_DATABASE_FILENAME;
+      dropTitle.textContent = `Drop ${expectedName} here to connect`;
+    }
+  }
+
+  // Primary action emphasis & locked-project create-new guardrail
+  const openBtn = document.getElementById("openSharedJsonBtn");
+  const openDesc = document.getElementById("openSharedJsonDesc");
+  const createBtn = document.getElementById("createSharedJsonBtn");
+  const createSecondaryBtn = document.getElementById("createBlankSecondaryBtn");
+
+  if (openBtn) {
+    const emphasizeOpen = !hasReturningHandle && (projectConfig.lockToConfiguredProject || targetDatabaseInfo.source === "configured");
+    openBtn.classList.toggle("primary", emphasizeOpen);
+  }
+  if (openDesc) {
+    openDesc.textContent = (hasFsApi && targetDatabaseInfo.fullPath)
+      ? "Copies the database path above automatically — press Ctrl+V then Enter in the file dialog"
+      : "Connect to an existing project database · First user holds edit lock; others open Read-Only";
+  }
+
+  if (projectConfig.lockToConfiguredProject) {
+    if (createBtn) createBtn.style.display = "none";
+    if (createSecondaryBtn) createSecondaryBtn.style.display = "inline-block";
+  } else {
+    if (createBtn) createBtn.style.display = "flex";
+    if (createSecondaryBtn) createSecondaryBtn.style.display = "none";
+  }
+
   document.getElementById("createJsonTitle").textContent = APP_CONFIG.isPrefilled
     ? `Create New Database (Pre-Loaded with ${SEED_DATA.project.name})`
     : "Create New Blank Database";
   document.getElementById("connectModal").classList.add("open");
-  if (hasFsApi && state.storedFileHandle && !connectModalEditIdentity) {
+  if (hasReturningHandle && !connectModalEditIdentity) {
     setTimeout(() => recBtn.focus(), 30);
+  } else if (projectConfig.lockToConfiguredProject && !connectModalEditIdentity && openBtn) {
+    setTimeout(() => openBtn.focus(), 30);
   }
 }
 
 function closeConnectModal() {
   document.getElementById("connectModal").classList.remove("open");
+  const dropZone = document.getElementById("connectDropZone");
+  if (dropZone) dropZone.classList.remove("dragover");
+}
+
+async function handleDroppedDatabase(dataTransfer) {
+  if (APP_CONFIG.isDemo) return false;
+  const items = Array.from(dataTransfer?.items || []);
+  const files = Array.from(dataTransfer?.files || []);
+  const jsonIndex = files.findIndex(f => /\.json$/i.test(f.name) || f.type === "application/json");
+  const jsonItem = items.find((it, idx) => {
+    if (it.kind !== "file") return false;
+    const f = files[idx];
+    return (f && /\.json$/i.test(f.name)) || it.type === "application/json";
+  }) || (jsonIndex >= 0 ? items[jsonIndex] : null);
+
+  if (!jsonItem && jsonIndex < 0) {
+    showToast(`Drop a .json shared database file (e.g., ${targetDatabaseInfo.fileName || DEFAULT_DATABASE_FILENAME}).`);
+    return false;
+  }
+
+  // Acquire the FileSystemFileHandle synchronously before any await (DataTransfer clears after drop turn)
+  const handlePromise = (hasFsApi && jsonItem && typeof jsonItem.getAsFileSystemHandle === "function")
+    ? jsonItem.getAsFileSystemHandle().catch(() => null)
+    : Promise.resolve(null);
+  const fallbackFile = jsonIndex >= 0
+    ? files[jsonIndex]
+    : (jsonItem && typeof jsonItem.getAsFile === "function" ? jsonItem.getAsFile() : null);
+
+  const handle = await handlePromise;
+  if (handle && handle.kind === "file") {
+    await connectToFileHandle(handle);
+    return true;
+  }
+
+  if (fallbackFile) {
+    try {
+      const parsed = normalizeLoadedJson(JSON.parse(await fallbackFile.text()));
+      const mismatch = checkDatabaseMismatch(projectConfig, parsed, fallbackFile.name, targetDatabaseInfo);
+      if (mismatch.mismatched) {
+        const ok = window.confirm(
+          `Database Mismatch Warning\n\n${mismatch.reasons.join("\n")}\n\nOpen "${fallbackFile.name}" in Preview Mode anyway?`
+        );
+        if (!ok) return false;
+      }
+      state.data = parsed;
+      state.fileName = fallbackFile.name;
+      state.mode = "preview";
+      clearHistoryStacks();
+      closeConnectModal();
+      renderAll();
+      showToast(`Loaded ${fallbackFile.name} in Preview Mode (use Desktop Edge/Chrome for live editing).`);
+      return true;
+    } catch (_) {
+      showToast("Invalid database file — make sure you dropped a valid McLogFace .json database.");
+      return false;
+    }
+  }
+  return false;
+}
+
+function syncProjectLauncherSettingsUi() {
+  const statusEl = document.getElementById("cfgHtmlStatusMeta");
+  const pathInput = document.getElementById("cfgDbPathInput");
+  const lockCheck = document.getElementById("cfgLockProjectCheckbox");
+  const saveBtn = document.getElementById("saveConfiguredHtmlBtn");
+  if (!statusEl || !pathInput || !lockCheck || !saveBtn) return;
+
+  targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+
+  if (APP_CONFIG.isDemo) {
+    statusEl.textContent = "Per-project HTML export is available in the downloadable standalone HTML template.";
+    pathInput.disabled = true;
+    lockCheck.disabled = true;
+    saveBtn.disabled = true;
+    return;
+  }
+
+  pathInput.disabled = false;
+  lockCheck.disabled = false;
+  saveBtn.disabled = false;
+
+  const derived = deriveLocalDirectoryFromHref(location.href);
+  const activeDbName = state.fileName || projectConfig.databaseFileName || DEFAULT_DATABASE_FILENAME;
+  const siblingSuggestion = derived.isFileUrl && derived.dirPath
+    ? (derived.dirPath.endsWith(derived.separator) ? `${derived.dirPath}${activeDbName}` : `${derived.dirPath}${derived.separator}${activeDbName}`)
+    : "";
+
+  pathInput.placeholder = siblingSuggestion || "\\\\Server\\Projects\\2401\\04_Logs\\DO_NOT_DELETE_Log_Data.json";
+  pathInput.value = projectConfig.databasePath || siblingSuggestion || "";
+  lockCheck.checked = isProjectConfigCustomized(projectConfig) ? projectConfig.lockToConfiguredProject : true;
+
+  if (isProjectConfigCustomized(projectConfig)) {
+    const lines = [];
+    if (projectConfig.projectName) {
+      lines.push(`Configured Project: ${projectConfig.projectName}${projectConfig.projectNumber ? ` (#${projectConfig.projectNumber})` : ""}`);
+    }
+    if (targetDatabaseInfo.fullPath) {
+      lines.push(`Target Database: ${targetDatabaseInfo.fullPath}`);
+    }
+    lines.push(`Guardrail: ${projectConfig.lockToConfiguredProject ? "Locked to this project (Create New hidden & mismatch warning active)" : "Unlocked"}`);
+    statusEl.textContent = lines.join("\n");
+  } else if (targetDatabaseInfo.fullPath) {
+    statusEl.textContent = `Standard template · Auto-detecting sibling database:\n${targetDatabaseInfo.fullPath}`;
+  } else {
+    statusEl.textContent = "Standard unconfigured template — enter a database filepath below and save a project copy into your project folder.";
+  }
+}
+
+async function saveConfiguredProjectHtml() {
+  if (APP_CONFIG.isDemo) {
+    showToast("Download the standalone HTML template from GitHub Releases to export per-project launchers.");
+    return;
+  }
+  if (!pristineHtmlSnapshot) {
+    showToast("Could not capture clean HTML template snapshot.");
+    return;
+  }
+
+  const pathInput = document.getElementById("cfgDbPathInput");
+  const lockCheck = document.getElementById("cfgLockProjectCheckbox");
+  const rawDbPath = String(pathInput?.value || "").trim();
+  const lockToProject = Boolean(lockCheck?.checked);
+
+  const projectName = String(state.data.project.name || projectConfig.projectName || "").trim();
+  const projectNumber = String(state.data.project.number || projectConfig.projectNumber || "").trim();
+
+  // Assign a stable projectId so the configured HTML can verify teammates open the right database
+  let resolvedProjectId = String(state.data.project.projectId || projectConfig.projectId || "").trim();
+  if (!resolvedProjectId && (state.fileHandle || projectName || rawDbPath)) {
+    resolvedProjectId = generateProjectId();
+  }
+  if (resolvedProjectId && state.mode === "editing" && state.data.project.projectId !== resolvedProjectId) {
+    state.data.project.projectId = resolvedProjectId;
+    scheduleAutoSave();
+  }
+
+  const resolvedFromInput = resolveTargetDatabasePath({
+    databasePath: rawDbPath,
+    databaseFileName: state.fileName || projectConfig.databaseFileName || DEFAULT_DATABASE_FILENAME,
+  }, location.href);
+  const databaseFileName = resolvedFromInput.fileName || state.fileName || DEFAULT_DATABASE_FILENAME;
+
+  const nextConfig = normalizeProjectConfig({
+    projectName,
+    projectNumber,
+    databasePath: rawDbPath,
+    databaseFileName,
+    projectId: resolvedProjectId,
+    lockToConfiguredProject: lockToProject,
+  });
+
+  const configuredHtml = applyProjectConfigToHtml(pristineHtmlSnapshot, nextConfig);
+  const suggestedName = buildConfiguredHtmlFilename(projectName, projectNumber, location.href);
+
+  if (hasFsApi && typeof window.showSaveFilePicker === "function") {
+    try {
+      const handle = await window.showSaveFilePicker({
+        id: buildPickerId(`${storageScope}::launcher`),
+        suggestedName,
+        types: [{ description: "McLogFace Project HTML", accept: { "text/html": [".html"] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(configuredHtml);
+      await writable.close();
+
+      projectConfig = nextConfig;
+      targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+      syncProjectLauncherSettingsUi();
+      updateTopStatus();
+      showToast(`Saved configured project HTML (${handle.name}) — teammates can double-click it to connect.`);
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      console.error("Save configured HTML picker failed:", err);
+      showToast("Could not write HTML file to that folder — check write permissions.");
+      return;
+    }
+  }
+
+  // Fallback browser download for non-FS-API browsers
+  const blob = new Blob([configuredHtml], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = suggestedName;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  projectConfig = nextConfig;
+  targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+  syncProjectLauncherSettingsUi();
+  updateTopStatus();
+  showToast(`Downloaded ${suggestedName} — copy it into your project folder beside ${databaseFileName}.`);
 }
 
 function switchSettingsTab(tabName) {
@@ -2696,6 +3021,7 @@ function openSettingsModal(initialTab = "appearance") {
   updateListsUi();
   updateOfflineReadinessUi();
   updateIdentityUi();
+  syncProjectLauncherSettingsUi();
   updatePathSummary();
   updateScannerStatusUi();
   updateBackupUi();
@@ -2980,6 +3306,7 @@ document.getElementById("settingsReleaseLockBtn").addEventListener("click", () =
   closeSettingsModal();
   releaseLock();
 });
+document.getElementById("saveConfiguredHtmlBtn").addEventListener("click", saveConfiguredProjectHtml);
 
 // Settings -> Shared Folder Paths & Folder Scanner
 const subBaseInput = document.getElementById("subBaseInput");
@@ -3104,14 +3431,32 @@ document.getElementById("previewOfflineBtn").addEventListener("click", () => {
 document.getElementById("reconnectLastBtn").addEventListener("click", () => {
   if (state.storedFileHandle) connectToFileHandle(state.storedFileHandle);
 });
+document.getElementById("copyTargetPathBtn").addEventListener("click", () => {
+  targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+  if (!targetDatabaseInfo.fullPath) return;
+  copyTextSilentSync(targetDatabaseInfo.fullPath);
+  const btn = document.getElementById("copyTargetPathBtn");
+  if (btn) {
+    btn.textContent = "Copied!";
+    setTimeout(() => { btn.textContent = "Copy Path"; }, 1800);
+  }
+  showToast("Database filepath copied — press Ctrl+V then Enter in the file dialog.");
+});
 document.getElementById("openSharedJsonBtn").addEventListener("click", async () => {
+  targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
   if (!hasFsApi) {
+    if (targetDatabaseInfo.fullPath) copyTextSilentSync(targetDatabaseInfo.fullPath);
     document.getElementById("fallbackJsonInput").click();
     return;
   }
   if (!(await requireUserName())) return;
+  if (targetDatabaseInfo.fullPath) {
+    copyTextSilentSync(targetDatabaseInfo.fullPath);
+    showToast("Database filepath copied — press Ctrl+V, then Enter in the file dialog.");
+  }
   try {
     const [handle] = await window.showOpenFilePicker({
+      id: buildPickerId(storageScope),
       types: [{ description: "Shared Log Database", accept: { "application/json": [".json"] } }],
     });
     await connectToFileHandle(handle);
@@ -3124,7 +3469,18 @@ document.getElementById("fallbackJsonInput").addEventListener("change", async e 
   const f = e.target.files[0];
   if (!f) return;
   try {
-    state.data = normalizeLoadedJson(JSON.parse(await f.text()));
+    const parsed = normalizeLoadedJson(JSON.parse(await f.text()));
+    const mismatch = checkDatabaseMismatch(projectConfig, parsed, f.name, targetDatabaseInfo);
+    if (mismatch.mismatched) {
+      const ok = window.confirm(
+        `Database Mismatch Warning\n\n${mismatch.reasons.join("\n")}\n\nOpen "${f.name}" in Preview Mode anyway?`
+      );
+      if (!ok) {
+        e.target.value = "";
+        return;
+      }
+    }
+    state.data = parsed;
     state.fileName = f.name;
     state.mode = "preview";
     clearHistoryStacks();
@@ -3137,6 +3493,47 @@ document.getElementById("fallbackJsonInput").addEventListener("change", async e 
   e.target.value = "";
 });
 document.getElementById("createSharedJsonBtn").addEventListener("click", createNewSharedJson);
+document.getElementById("createBlankSecondaryBtn").addEventListener("click", () => {
+  const projLabel = projectConfig.projectName ? ` ("${projectConfig.projectName}")` : "";
+  const ok = window.confirm(
+    `This HTML is configured for an existing project${projLabel}.\n\nOnly create a new blank database if you are intentionally starting a brand-new database file. Continue?`
+  );
+  if (ok) createNewSharedJson();
+});
+{
+  const connectModalEl = document.getElementById("connectModal");
+  const connectDropZoneEl = document.getElementById("connectDropZone");
+  let connectDragDepth = 0;
+  connectModalEl.addEventListener("dragenter", e => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    connectDragDepth += 1;
+    if (connectDropZoneEl) connectDropZoneEl.classList.add("dragover");
+  });
+  connectModalEl.addEventListener("dragover", e => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (connectDropZoneEl) connectDropZoneEl.classList.add("dragover");
+  });
+  connectModalEl.addEventListener("dragleave", e => {
+    e.stopPropagation();
+    connectDragDepth = Math.max(0, connectDragDepth - 1);
+    if (connectDragDepth === 0 && connectDropZoneEl) {
+      connectDropZoneEl.classList.remove("dragover");
+    }
+  });
+  connectModalEl.addEventListener("drop", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    connectDragDepth = 0;
+    dragDepth = 0;
+    dragOverlay.classList.remove("visible");
+    if (connectDropZoneEl) connectDropZoneEl.classList.remove("dragover");
+    handleDroppedDatabase(e.dataTransfer);
+  });
+}
 document.getElementById("releaseLockBtn").addEventListener("click", () => {
   closeAllPopovers();
   releaseLock();
@@ -4181,7 +4578,8 @@ window.addEventListener("dragenter", e => {
   if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
   e.preventDefault();
   dragDepth += 1;
-  if (state.mode === "editing") dragOverlay.classList.add("visible");
+  const connectOpen = document.getElementById("connectModal").classList.contains("open");
+  if (state.mode === "editing" && !connectOpen) dragOverlay.classList.add("visible");
 });
 window.addEventListener("dragover", e => {
   if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
@@ -4195,9 +4593,15 @@ window.addEventListener("drop", e => {
   e.preventDefault();
   dragDepth = 0;
   dragOverlay.classList.remove("visible");
-  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-    handlePdfFiles(e.dataTransfer.files);
+  const files = Array.from(e.dataTransfer?.files || []);
+  if (!files.length) return;
+  const connectOpen = document.getElementById("connectModal").classList.contains("open");
+  const hasJson = files.some(f => /\.json$/i.test(f.name) || f.type === "application/json");
+  if (!APP_CONFIG.isDemo && (connectOpen || (hasJson && state.mode !== "editing"))) {
+    handleDroppedDatabase(e.dataTransfer);
+    return;
   }
+  handlePdfFiles(files);
 });
 
 // Inspector Drawer & Keyboard Shortcuts (Escape, Ctrl+D Fill Down, Delete Clear, Ctrl+C Copy, Enter Reconnect)
@@ -4369,6 +4773,11 @@ async function loadDemoDataset({ notify = false } = {}) {
 // Frictionless Startup Initialization
 // =======================================================================
 window.addEventListener("DOMContentLoaded", async () => {
+  // Capture pristine initial HTML before any theme/runtime DOM mutations for per-project HTML export
+  pristineHtmlSnapshot = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  projectConfig = readProjectConfigFromDocument(document, window.MCLOGFACE_PROJECT_CONFIG);
+  targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+
   initPresenceChannel();
   applyThemeAndPalette();
 

@@ -24,6 +24,7 @@ const JS_FILES = [
   "src/core/analytics.js",
   "src/core/schema.js",
   "src/core/paths.js",
+  "src/core/project-config.js",
   "src/core/folder-scanner.js",
   "src/core/lock-logic.js",
   "src/core/storage.js",

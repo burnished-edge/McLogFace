@@ -1,4 +1,4 @@
-# McLogFace User Guide (`v4.1.4`)
+# McLogFace User Guide (`v4.1.5`)
 
 **Standalone Submittal & RFI Log for Construction Administration Teams**
 
@@ -91,22 +91,25 @@ Perform these steps **once** when starting a new project:
    * Enter **Your Name or Initials** (e.g., `Alex M.`).
    * Click **Create New Blank Database** and save `DO_NOT_DELETE_Log_Data.json` in the same `04_Logs\` folder.
 4. Click the project title at top-left to type your **Project Name** and **Proj. No.** — these save automatically and appear on every PDF and Excel export.
-5. *(Recommended)* Open **Settings → Folder Links** to set your shared UNC paths (`\\Server\Projects\...`) and **Settings → Dropdown Lists** if your project uses extra disciplines or consultant names.
-6. *(Recommended)* Open **Settings → Backups & Offline** and choose a `Backups\` subfolder for automatic timestamped recovery snapshots.
+5. *(Recommended — Per-Project HTML Launcher)* Open **Settings → User & File → Per-Project HTML Launcher**, verify the prefilled database filepath (use a UNC path like `\\Server\Projects\...\DO_NOT_DELETE_Log_Data.json` if teammates map different drive letters, or leave blank to auto-detect the sibling file), keep **Lock HTML to this project** checked, and click **Save Configured Project HTML…** into your `04_Logs\` folder. This embeds your project name and database filepath into the HTML file, hides *Create New Blank Database* for teammates, and warns if someone accidentally picks a different project's database. *(Power users can also edit the `<meta name="mclogface:...">` lines at the top of the HTML file in Notepad.)*
+6. *(Recommended)* Open **Settings → Folder Links** to set your shared UNC paths (`\\Server\Projects\...`) and **Settings → Dropdown Lists** if your project uses extra disciplines or consultant names.
+7. *(Recommended)* Open **Settings → Backups & Offline** and choose a `Backups\` subfolder for automatic timestamped recovery snapshots.
 
 ### Joining an Existing Project (Teammates)
 
 If `DO_NOT_DELETE_Log_Data.json` already exists in the project folder:
 
-1. Double-click `Submittal_RFI_Log_Template.html` in Edge or Chrome.
+1. Double-click the project's HTML file in Edge or Chrome.
 2. Enter **Your Name or Initials** (saved on your computer so you won't be asked again).
-3. Click **Open Existing Shared Database** and pick `DO_NOT_DELETE_Log_Data.json` in `04_Logs\`. *(Do **not** click "Create New Blank Database" when joining an active project.)*
+3. Connect to the database with **zero folder browsing** using either method:
+   * **Drag & Drop:** Drag `DO_NOT_DELETE_Log_Data.json` straight from the open project folder window onto the **Connect Shared Project Log** popup.
+   * **Auto-Copied Path (`Ctrl+V` → `Enter`):** Click **Open Existing Shared Database** — McLogFace automatically copies the full database filepath to your clipboard, so you just press **`Ctrl+V`** then **`Enter`** in the Windows file dialog.
 4. Approve the browser's one-time *"Allow this file to edit?"* prompt.
 5. On future visits, McLogFace remembers both your name and the database — the **Connect Shared Project Log** popup opens automatically with **`Reconnect Database: <Project Name>`** focused on top so you can click it (or press `Enter`) to resume in one step.
 
 ### Upgrading & Air-Gapped / Offline Environments
 
-* **Upgrading McLogFace:** Replace `Submittal_RFI_Log_Template.html` with the newer HTML file. All project data and settings remain untouched in `DO_NOT_DELETE_Log_Data.json`.
+* **Upgrading McLogFace:** Replace the project HTML file with the newer version (and re-run **Settings → User & File → Save Configured Project HTML…** if you use a locked per-project launcher). All project data and settings remain untouched in `DO_NOT_DELETE_Log_Data.json`.
 * **Working Without Internet (Air-Gapped Sites):** Core editing, shared database locking, CSV/Excel paste import, and **Print / PDF (Offline)** work 100% offline. Standard templates load PDF.js, jsPDF, and ExcelJS from CDN; if your office or jobsite trailer has no internet access, deploy `Submittal_RFI_Log_Template_Offline.html` (generated via `npm run build:offline`), which embeds all libraries directly inside the HTML file.
 
 ---

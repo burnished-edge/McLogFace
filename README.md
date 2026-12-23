@@ -25,8 +25,11 @@ To upgrade an existing project to a newer version, overwrite `Submittal_RFI_Log_
 
 ---
 
-## Key Features (`v4.1.3`)
+## Key Features (`v4.1.5`)
 
+- **Per-Project HTML Launcher & Zero-Navigation First Connect:**
+  - Automatically derives the sibling database filepath when opened via `file://` (or reads editable `<meta name="mclogface:...">` tags at the top of the HTML) — clicking **Open Existing Shared Database** copies the full path automatically (`Ctrl+V` → `Enter`), or teammates can **drag & drop `DO_NOT_DELETE_Log_Data.json`** straight onto the Connect popup.
+  - Export a pre-configured, locked HTML file per project via **Settings → User & File → Save Configured Project HTML…** (embeds project name, filepath, hides *Create New Blank Database*, and warns if a mismatched database is selected).
 - **CSV & Excel Paste Onboarding (`Import CSV / Excel`):**
   - Paste rows directly from Excel, Procore, or Google Sheets (or upload a `.csv`/`.tsv` file), review auto-mapped columns, skip duplicate IDs automatically, and import into Submittals or RFIs with 1-click Undo.
 - **Turnaround & Bottleneck Metrics (`Metrics`):**

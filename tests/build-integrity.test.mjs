@@ -15,6 +15,14 @@ test("dist/Submittal_RFI_Log_Template.html exists and passes v4.1.0 integrity ch
   assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved template placeholders allowed");
   assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary or sample project terms allowed in built HTML");
 
+  // Per-project HTML configuration, zero-navigation Connect modal & launcher exporter
+  assert.ok(html.includes('name="mclogface:database-path"'), "Per-project database-path meta tag must exist");
+  assert.ok(html.includes('name="mclogface:lock-to-project"'), "Per-project lock-to-project meta tag must exist");
+  assert.ok(html.includes('id="connectTargetBox"') && html.includes('id="copyTargetPathBtn"'), "Connect modal target path box and Copy Path button must exist");
+  assert.ok(html.includes('id="connectDropZone"'), "Connect modal drag-and-drop database zone must exist");
+  assert.ok(html.includes('id="saveConfiguredHtmlBtn"') && html.includes('id="cfgDbPathInput"'), "Settings Per-Project HTML Launcher controls must exist");
+  assert.ok(html.includes("resolveTargetDatabasePath") && html.includes("applyProjectConfigToHtml"), "Per-project config engine must be bundled");
+
   // v4.1.2 polish: favicon in brand mark, Auto-Fit widths, Clean View left band, abbreviated disciplines & labels
   assert.ok(html.includes('id="columnsAutoFitBtn"'), "Auto-Fit column widths button must exist");
   assert.ok(html.includes("td.id-col::before"), "Clean View left status color band must exist");
