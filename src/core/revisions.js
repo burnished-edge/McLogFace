@@ -97,7 +97,7 @@ export function createResubmissionRow(sourceRow, allRows = [], { closeSuperseded
     specSection: sourceRow.specSection || "",
     rev: nextRev,
     description: sourceRow.description || "",
-    discipline: sourceRow.discipline || "Architectural",
+    discipline: sourceRow.discipline || "ARCH",
     workStage: "Not Started",
     ballInCourt: "Architect",
     receivedFromCm: todayStr,

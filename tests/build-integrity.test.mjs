@@ -15,6 +15,13 @@ test("dist/Submittal_RFI_Log_Template.html exists and passes v4.1.0 integrity ch
   assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved template placeholders allowed");
   assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary or sample project terms allowed in built HTML");
 
+  // v4.1.2 polish: favicon in brand mark, Auto-Fit widths, Clean View left band, abbreviated disciplines & labels
+  assert.ok(html.includes('id="columnsAutoFitBtn"'), "Auto-Fit column widths button must exist");
+  assert.ok(html.includes("td.id-col::before"), "Clean View left status color band must exist");
+  assert.ok(html.includes("Rec'd from CM") && html.includes('"Disc."'), "Abbreviated column titles Rec'd from CM and Disc. must exist");
+  assert.ok(html.includes('"ARCH"') && html.includes('"STRUCT"') && html.includes('"LTG"') && html.includes('"LAND"') && html.includes('"FP"'), "Abbreviated default disciplines must exist");
+  assert.ok(html.includes("autoFitAllColumns") && html.includes("getFlexColKey"), "Flexible Remarks and Auto-Fit engine must be bundled");
+
   // v4.1.0 onboarding, analytics, history, custom lists & visible-column export elements
   assert.ok(html.includes('id="csvImportModal"') && html.includes('id="openCsvImportBtn"'), "CSV/Excel paste import modal must exist");
   assert.ok(html.includes('id="metricsModal"') && html.includes('id="metricsBtn"'), "Turnaround & Bottleneck Metrics modal must exist");

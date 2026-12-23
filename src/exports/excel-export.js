@@ -7,10 +7,10 @@ import { resolvePaletteForTheme, hexToArgb } from "../core/palette.js";
 // =======================================================================
 const XLSX_COL_WIDTHS = {
   submittalNo: 18, rfiNo: 12, specSection: 13, rev: 7,
-  description: 38, subject: 44, discipline: 14, workStage: 17,
-  ballInCourt: 14, receivedFromCm: 15, dueDate: 13, daysLeft: 12,
-  fwdConsultant: 16, recdConsultant: 17, returnedToCm: 15,
-  disposition: 22, remarks: 44,
+  description: 38, subject: 44, discipline: 10, workStage: 16,
+  ballInCourt: 15, receivedFromCm: 13, dueDate: 13, daysLeft: 12,
+  fwdConsultant: 13, recdConsultant: 13, returnedToCm: 13,
+  disposition: 22, remarks: 48,
 };
 
 function colIndexToLetter(idx) {

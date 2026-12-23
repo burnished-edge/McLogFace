@@ -49,7 +49,7 @@ test("autoMapHeaders and buildRowsFromDelimited map Excel TSV paste into normali
   assert.equal(rows.length, 2);
   assert.equal(rows[0].submittalNo, "081113-001-000");
   assert.equal(rows[0].dueDate, "05/18/2026");
-  assert.equal(rows[0].discipline, "Architectural");
+  assert.equal(rows[0].discipline, "ARCH");
   assert.equal(rows[0].ballInCourt, "Architect");
   assert.equal(rows[0].workStage, "Not Started");
   assert.equal(rows[0].disposition, "Pending");

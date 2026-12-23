@@ -40,8 +40,8 @@ export const SEED_DATA = {
   rfis: [],
 };
 
-export const DISCIPLINES = ["Architectural", "MEP", "Structural", "Fire Alarm", "Civil", "Other"];
-export const WORK_STAGES = ["", "Not Started", "In Progress", "With Consultant", "Ready to Return", "On Hold"];
+export const DISCIPLINES = ["ARCH", "STRUCT", "MEP", "LTG", "CIV", "LAND", "FA", "FP", "OTHER"];
+export const WORK_STAGES = ["", "Not Started", "In Progress", "Ready to Return", "On Hold"];
 export const BALL_IN_COURT = ["Architect", "Consultant", "CM", "Owner", "Closed"];
 export const DISPOSITIONS = ["", "Pending", "No Exceptions Taken", "Make Corrections Noted", "Revise & Resubmit", "Rejected", "For Record Only"];
 
@@ -59,36 +59,36 @@ export const READONLY_POLL_MS = 10000;
 export const DATE_KEYS = ["receivedFromCm", "dueDate", "fwdConsultant", "recdConsultant", "returnedToCm"];
 
 export const SUBMITTAL_COLUMNS = [
-  { key: "submittalNo",    label: "Submittal #",       width: "136px", type: "text",     mono: true },
-  { key: "specSection",    label: "Spec Section",      width: "96px",  type: "text",     mono: true },
-  { key: "rev",            label: "Rev",               width: "58px",  type: "text",     mono: true },
-  { key: "description",    label: "Description",       width: "260px", type: "textarea", alignLeft: true },
-  { key: "discipline",     label: "Discipline",        width: "120px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",        width: "122px", type: "select",   options: WORK_STAGES },
-  { key: "ballInCourt",    label: "Ball in Court",     width: "114px", type: "select",   options: BALL_IN_COURT },
-  { key: "receivedFromCm", label: "Received from CM",  width: "112px", type: "date",     mono: true },
-  { key: "dueDate",        label: "Due Date",          width: "112px", type: "date",     mono: true },
-  { key: "daysLeft",       label: "Days Left",         width: "104px", type: "computed" },
-  { key: "fwdConsultant",  label: "Fwd to Consultant", width: "112px", type: "date",     mono: true },
-  { key: "recdConsultant", label: "Rec'd Consultant",  width: "112px", type: "date",     mono: true },
-  { key: "returnedToCm",   label: "Returned to CM",    width: "112px", type: "date",     mono: true },
-  { key: "disposition",    label: "Disposition",       width: "162px", type: "select",   options: DISPOSITIONS },
-  { key: "remarks",        label: "Remarks",           width: "250px", type: "textarea", alignLeft: true },
+  { key: "submittalNo",    label: "Submittal #",       width: "148px", type: "text",     mono: true },
+  { key: "specSection",    label: "Spec Section",      width: "90px",  type: "text",     mono: true },
+  { key: "rev",            label: "Rev",               width: "56px",  type: "text",     mono: true },
+  { key: "description",    label: "Description",       width: "250px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Disc.",             width: "82px",  type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",        width: "118px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",     width: "110px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Rec'd from CM",     width: "98px",  type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",          width: "98px",  type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",         width: "98px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant", width: "98px",  type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",  width: "98px",  type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",    width: "98px",  type: "date",     mono: true },
+  { key: "disposition",    label: "Disposition",       width: "154px", type: "select",   options: DISPOSITIONS },
+  { key: "remarks",        label: "Remarks",           width: "260px", type: "textarea", alignLeft: true, flex: true },
 ];
 
 export const RFI_COLUMNS = [
-  { key: "rfiNo",          label: "RFI #",                 width: "96px",  type: "text",     mono: true },
-  { key: "subject",        label: "Subject / Description", width: "280px", type: "textarea", alignLeft: true },
-  { key: "discipline",     label: "Discipline",            width: "122px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",            width: "122px", type: "select",   options: WORK_STAGES },
-  { key: "ballInCourt",    label: "Ball in Court",         width: "116px", type: "select",   options: BALL_IN_COURT },
-  { key: "receivedFromCm", label: "Received from CM",      width: "114px", type: "date",     mono: true },
-  { key: "dueDate",        label: "Due Date",              width: "114px", type: "date",     mono: true },
-  { key: "daysLeft",       label: "Days Left",             width: "104px", type: "computed" },
-  { key: "fwdConsultant",  label: "Fwd to Consultant",     width: "114px", type: "date",     mono: true },
-  { key: "recdConsultant", label: "Rec'd Consultant",      width: "114px", type: "date",     mono: true },
-  { key: "returnedToCm",   label: "Returned to CM",        width: "114px", type: "date",     mono: true },
-  { key: "remarks",        label: "Remarks",               width: "300px", type: "textarea", alignLeft: true },
+  { key: "rfiNo",          label: "RFI #",                 width: "108px", type: "text",     mono: true },
+  { key: "subject",        label: "Subject / Description", width: "270px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Disc.",                 width: "82px",  type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",            width: "118px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",         width: "110px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Rec'd from CM",         width: "98px",  type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",              width: "98px",  type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",             width: "98px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant",     width: "98px",  type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",      width: "98px",  type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",        width: "98px",  type: "date",     mono: true },
+  { key: "remarks",        label: "Remarks",               width: "300px", type: "textarea", alignLeft: true, flex: true },
 ];
 
 export const STATUS_COLORS = {

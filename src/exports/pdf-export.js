@@ -6,23 +6,23 @@ import { resolvePaletteForTheme, hexToRgb } from "../core/palette.js";
 // 7. PDF Export (Matches Custom Palette, Visible Columns & Row Shading)
 // =======================================================================
 const PDF_COL_META = {
-  submittalNo:    { label: "Submittal #",  weight: 0.84, align: "left",   bold: true },
-  rfiNo:          { label: "RFI #",        weight: 0.58, align: "left",   bold: true },
-  specSection:    { label: "Spec",         weight: 0.54, align: "left" },
-  rev:            { label: "Rev",          weight: 0.32, align: "center" },
-  description:    { label: "Description",  weight: 1.66, align: "left" },
-  subject:        { label: "Subject / Description", weight: 2.28, align: "left" },
-  discipline:     { label: "Discipline",   weight: 0.64, align: "left" },
-  workStage:      { label: "Work Stage",   weight: 0.68, align: "left" },
-  ballInCourt:    { label: "Ball in Court",weight: 0.56, align: "left" },
-  receivedFromCm: { label: "Rec'd CM",     weight: 0.60, align: "left" },
-  dueDate:        { label: "Due Date",     weight: 0.60, align: "left" },
-  daysLeft:       { label: "Days Left",    weight: 0.50, align: "center", bold: true },
-  fwdConsultant:  { label: "Fwd Cons.",    weight: 0.58, align: "left" },
-  recdConsultant: { label: "Rec'd Cons.",  weight: 0.58, align: "left" },
-  returnedToCm:   { label: "Ret. to CM",   weight: 0.58, align: "left" },
-  disposition:    { label: "Disposition",  weight: 0.72, align: "left" },
-  remarks:        { label: "Remarks",      weight: 1.15, align: "left" },
+  submittalNo:    { label: "Submittal #",   weight: 0.88, align: "left",   bold: true },
+  rfiNo:          { label: "RFI #",         weight: 0.62, align: "left",   bold: true },
+  specSection:    { label: "Spec",          weight: 0.50, align: "left" },
+  rev:            { label: "Rev",           weight: 0.30, align: "center" },
+  description:    { label: "Description",   weight: 1.50, align: "left" },
+  subject:        { label: "Subject / Description", weight: 2.30, align: "left" },
+  discipline:     { label: "Disc.",         weight: 0.44, align: "left" },
+  workStage:      { label: "Work Stage",    weight: 0.64, align: "left" },
+  ballInCourt:    { label: "Ball in Court", weight: 0.72, align: "left" },
+  receivedFromCm: { label: "Rec'd from CM", weight: 0.59, align: "left" },
+  dueDate:        { label: "Due Date",      weight: 0.59, align: "left" },
+  daysLeft:       { label: "Days Left",     weight: 0.46, align: "center", bold: true },
+  fwdConsultant:  { label: "Fwd Cons.",     weight: 0.59, align: "left" },
+  recdConsultant: { label: "Rec'd Cons.",   weight: 0.59, align: "left" },
+  returnedToCm:   { label: "Ret. to CM",    weight: 0.59, align: "left" },
+  disposition:    { label: "Disposition",   weight: 0.68, align: "left" },
+  remarks:        { label: "Remarks",       weight: 1.24, align: "left" },
 };
 
 function getPdfStatusStyle(pal, status) {
@@ -146,7 +146,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
       styles: {
         font: "helvetica",
         fontSize: baseFont,
-        cellPadding: { top: 0.048, right: 0.045, bottom: 0.048, left: 0.045 },
+        cellPadding: { top: 0.046, right: 0.036, bottom: 0.046, left: 0.036 },
         lineColor: borderRgb,
         lineWidth: 0.006,
         valign: "middle",
@@ -158,7 +158,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
         textColor: tableHeadTextRgb,
         fontStyle: "bold",
         halign: "left",
-        fontSize: Math.max(6.5, baseFont - 0.15),
+        fontSize: Math.max(6.4, baseFont - 0.15),
       },
       columnStyles: colStyles,
       didParseCell: cellData => {
@@ -171,7 +171,9 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
           } else {
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
             cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
-            if (cellData.column.index === daysColIdx || cellData.column.index === 0) {
+            if (cellData.column.index === 0) {
+              cellData.cell.styles.cellPadding = { top: 0.046, right: 0.036, bottom: 0.046, left: 0.095 };
+            } else if (cellData.column.index === daysColIdx) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
             }
@@ -179,6 +181,14 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
           if (st === "overdue") {
             cellData.cell.styles.fontStyle = "bold";
           }
+        }
+      },
+      didDrawCell: cellData => {
+        if (rowStyle !== "classic" && cellData.section === "body" && rows.length && cellData.column.index === 0) {
+          const st = rowStatuses[cellData.row.index] || "open";
+          const c = getPdfStatusStyle(pal, st);
+          doc.setFillColor(...c.ink);
+          doc.rect(cellData.cell.x, cellData.cell.y, 0.052, cellData.cell.height, "F");
         }
       },
     });
@@ -239,11 +249,13 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
         const val = col.type === "computed"
           ? formatDaysLeft(computeDaysLeft(r))
           : (col.type === "date" && isDatePlaceholder(rawVal) ? "--" : rawVal);
-        const highlight = rowStyle !== "classic" && (idx === 0 || col.type === "computed");
-        const cellBg = highlight ? c.hexBg : rowBg;
-        const cellFg = highlight ? c.hexInk : rowFg;
+        const isCleanId = rowStyle !== "classic" && idx === 0;
+        const isCleanDays = rowStyle !== "classic" && col.type === "computed";
+        const cellBg = isCleanDays ? c.hexBg : rowBg;
+        const cellFg = isCleanDays ? c.hexInk : rowFg;
+        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexInk};padding-left:6pt;` : "";
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
-        return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};">${escapeHtml(val)}</td>`;
+        return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};${bandStyle}">${escapeHtml(val)}</td>`;
       }).join("");
       return `<tr${st === "complete" ? ' style="opacity:0.7;"' : ""}>${tds}</tr>`;
     }).join("");

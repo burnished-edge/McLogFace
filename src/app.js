@@ -1551,9 +1551,96 @@ function getDisplayColumns(tab) {
   return cols.filter((c, idx) => idx === 0 || !hidden.has(c.key));
 }
 
+function parsePxWidth(w, fallback = 100) {
+  const n = parseInt(String(w || ""), 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
 function getColumnWidth(tab, col) {
   const saved = state.colWidths && state.colWidths[tab] && state.colWidths[tab][col.key];
   return saved || col.width;
+}
+
+function getFlexColKey(tab, cols) {
+  const saved = (state.colWidths && state.colWidths[tab]) || {};
+  const preferred = cols.find(c => c.flex && !saved[c.key]);
+  if (preferred) return preferred.key;
+  const fallback = cols.find(c => (c.key === "description" || c.key === "subject") && !saved[c.key]);
+  return fallback ? fallback.key : null;
+}
+
+let _measureCanvasCtx = null;
+function measureTextPx(text, font) {
+  if (!_measureCanvasCtx) {
+    const c = document.createElement("canvas");
+    _measureCanvasCtx = c.getContext("2d");
+  }
+  if (!_measureCanvasCtx) return String(text || "").length * 8;
+  _measureCanvasCtx.font = font;
+  return _measureCanvasCtx.measureText(String(text || "")).width;
+}
+
+function computeAutoFitWidthPx(tab, col, rows, colIdx) {
+  const headFont = '700 11.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const longestHeadWord = String(col.label || "")
+    .split(/\s+/)
+    .reduce((max, w) => Math.max(max, measureTextPx(w, headFont)), 0);
+  const minHeaderPx = Math.ceil(longestHeadWord + 38);
+
+  if (col.type === "textarea") {
+    const bodyFont = '400 13.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    let maxLine = 0;
+    for (const r of rows) {
+      const lines = String(r[col.key] || "").split(/\r?\n/);
+      for (const ln of lines) {
+        maxLine = Math.max(maxLine, measureTextPx(ln, bodyFont));
+      }
+    }
+    return Math.max(200, Math.min(420, Math.ceil(maxLine + 26)));
+  }
+
+  const bodyFont = (col.mono || col.type === "computed")
+    ? '700 13px "JetBrains Mono", Consolas, monospace'
+    : '700 13.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+
+  let maxTextPx = 0;
+  if (col.type === "date") {
+    maxTextPx = measureTextPx("12/22/2026", bodyFont);
+  } else if (col.type === "computed") {
+    maxTextPx = measureTextPx("Due Today", bodyFont);
+    for (const r of rows) {
+      const lbl = formatDaysLeft(computeDaysLeft(r));
+      if (lbl) maxTextPx = Math.max(maxTextPx, measureTextPx(lbl, bodyFont));
+    }
+  } else {
+    for (const r of rows) {
+      const val = String(r[col.key] || "").trim();
+      if (val) maxTextPx = Math.max(maxTextPx, measureTextPx(val, bodyFont));
+    }
+  }
+
+  let pad = 20;
+  if (colIdx === 0) pad = 28;
+  else if (col.type === "select") pad = 30;
+  else if (col.type === "computed") pad = 26;
+
+  return Math.max(56, Math.min(360, Math.max(minHeaderPx, Math.ceil(maxTextPx + pad))));
+}
+
+function autoFitAllColumns(tab = state.activeTab) {
+  const cols = getDisplayColumns(tab);
+  const rows = getFilteredRows(tab);
+  if (!state.colWidths[tab]) state.colWidths[tab] = {};
+  cols.forEach((col, idx) => {
+    if (col.flex) {
+      // Keep Remarks flexible so maximized windows give extra space to Remarks
+      delete state.colWidths[tab][col.key];
+    } else {
+      state.colWidths[tab][col.key] = `${computeAutoFitWidthPx(tab, col, rows, idx)}px`;
+    }
+  });
+  saveColWidths();
+  renderTableOnly();
 }
 
 function saveHiddenCols() {
@@ -2325,13 +2412,27 @@ function renderTableOnly() {
     return;
   }
 
+  const flexColKey = getFlexColKey(state.activeTab, cols);
+  const actionsWidthPx = isSub ? 116 : 92;
+  let minTablePx = 40 + actionsWidthPx;
+
+  const colGroupCells = cols.map(c => {
+    const w = getColumnWidth(state.activeTab, c);
+    minTablePx += parsePxWidth(w, 100);
+    if (c.key === flexColKey) {
+      return `<col data-col-key="${c.key}" style="width:auto;" />`;
+    }
+    return `<col data-col-key="${c.key}" style="width:${escapeHtml(w)};" />`;
+  }).join("");
+
   const headerCells = cols.map((c, colIdx) => {
     const arrow = state.sort.key === c.key ? `<span class="sort-arrow">${state.sort.dir === 1 ? "▲" : "▼"}</span>` : "";
     const isFiltered = state.columnFilters[c.key] instanceof Set;
     const idCls = colIdx === 0 ? " id-col" : "";
     const w = getColumnWidth(state.activeTab, c);
+    const widthStyle = c.key === flexColKey ? "" : ` style="width:${escapeHtml(w)}"`;
     return `
-      <th style="width:${escapeHtml(w)}" class="${idCls}" data-th-key="${c.key}">
+      <th${widthStyle} class="${idCls}" data-th-key="${c.key}">
         <div class="th-inner">
           <button type="button" class="th-sort-btn" data-sort="${c.key}" data-tooltip="Click to sort by ${escapeHtml(c.label)}">
             <span>${escapeHtml(c.label)}</span>${arrow}
@@ -2340,7 +2441,7 @@ function renderTableOnly() {
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
           </button>
         </div>
-        <span class="col-resize-handle" data-resize-col="${c.key}" data-tooltip="Drag to resize · Double-click to reset width"></span>
+        <span class="col-resize-handle" data-resize-col="${c.key}" data-tooltip="Drag to resize · Double-click to auto-fit column"></span>
       </th>`;
   }).join("");
 
@@ -2415,14 +2516,19 @@ function renderTableOnly() {
   ].filter(Boolean).join(" ");
 
   container.innerHTML = `
-    <table class="${tableClasses}">
+    <table class="${tableClasses}" style="min-width:${minTablePx}px;">
+      <colgroup>
+        <col style="width:40px;" />
+        ${colGroupCells}
+        <col style="width:${actionsWidthPx}px;" />
+      </colgroup>
       <thead>
         <tr>
           <th class="sel-col">
             <input type="checkbox" id="selectAllRowsCheck" class="row-check" aria-label="Select all visible rows"${canEdit ? "" : " disabled"} data-tooltip="Select or deselect all visible rows for bulk editing" />
           </th>
           ${headerCells}
-          <th style="width:${isSub ? "116px" : "92px"};"><div class="th-inner" style="justify-content:center;">Actions</div></th>
+          <th style="width:${actionsWidthPx}px;"><div class="th-inner" style="justify-content:center;">Actions</div></th>
         </tr>
       </thead>
       <tbody>${bodyHtml}</tbody>
@@ -2628,6 +2734,10 @@ document.getElementById("columnsShowAllBtn").addEventListener("click", () => {
   renderColumnsPopoverList();
   renderTableOnly();
   showToast("Showing all columns.");
+});
+document.getElementById("columnsAutoFitBtn").addEventListener("click", () => {
+  autoFitAllColumns(state.activeTab);
+  showToast("Auto-fitted single-line columns to content (Remarks stays flexible).");
 });
 document.getElementById("columnsResetWidthsBtn").addEventListener("click", () => {
   state.colWidths[state.activeTab] = {};
@@ -3417,12 +3527,12 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   pushUndoSnapshot(isSub ? "Add Submittal" : "Add RFI");
   const newRow = isSub ? {
     id: genRowId("sub"), submittalNo: "", specSection: "", rev: "000", description: "",
-    discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
+    discipline: "ARCH", workStage: "Not Started", ballInCourt: "Architect",
     receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
     disposition: "Pending", remarks: "", files: [],
   } : {
     id: genRowId("rfi"), rfiNo: "", subject: "",
-    discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
+    discipline: "ARCH", workStage: "Not Started", ballInCourt: "Architect",
     receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
     remarks: "", files: [],
   };
@@ -3452,11 +3562,17 @@ tableContainer.addEventListener("dblclick", e => {
   const handle = e.target.closest(".col-resize-handle");
   if (!handle) return;
   const colKey = handle.dataset.resizeCol;
-  if (state.colWidths[state.activeTab]) {
-    delete state.colWidths[state.activeTab][colKey];
-    saveColWidths();
-    renderTableOnly();
-  }
+  const tab = state.activeTab;
+  const cols = getDisplayColumns(tab);
+  const colIdx = cols.findIndex(c => c.key === colKey);
+  if (colIdx === -1) return;
+  const col = cols[colIdx];
+  const fitPx = computeAutoFitWidthPx(tab, col, getFilteredRows(tab), colIdx);
+  if (!state.colWidths[tab]) state.colWidths[tab] = {};
+  state.colWidths[tab][colKey] = `${fitPx}px`;
+  saveColWidths();
+  renderTableOnly();
+  showToast(`Auto-fitted "${col.label}" to ${fitPx}px.`);
 });
 
 tableContainer.addEventListener("click", e => {
@@ -3518,13 +3634,21 @@ tableContainer.addEventListener("mousedown", e => {
     e.preventDefault();
     e.stopPropagation();
     const th = resizeHandle.closest("th");
-    if (!th) return;
+    const table = resizeHandle.closest("table");
+    if (!th || !table) return;
+    const colKey = resizeHandle.dataset.resizeCol;
+    const colEl = table.querySelector(`col[data-col-key="${colKey}"]`);
+    const startW = Math.round(th.getBoundingClientRect().width);
     activeColResize = {
-      colKey: resizeHandle.dataset.resizeCol,
+      colKey,
+      table,
+      colEl,
       th,
       handle: resizeHandle,
       startX: e.clientX,
-      startW: th.getBoundingClientRect().width,
+      startW,
+      startTableMinW: parsePxWidth(table.style.minWidth, Math.round(table.getBoundingClientRect().width)),
+      currentW: startW,
     };
     resizeHandle.classList.add("resizing");
     document.body.classList.add("col-resizing");
@@ -3576,8 +3700,12 @@ tableContainer.addEventListener("mousedown", e => {
 
 window.addEventListener("mousemove", e => {
   if (!activeColResize) return;
-  const nextW = Math.max(54, Math.round(activeColResize.startW + (e.clientX - activeColResize.startX)));
+  const nextW = Math.max(52, Math.round(activeColResize.startW + (e.clientX - activeColResize.startX)));
+  const delta = nextW - activeColResize.startW;
+  activeColResize.currentW = nextW;
+  if (activeColResize.colEl) activeColResize.colEl.style.width = `${nextW}px`;
   activeColResize.th.style.width = `${nextW}px`;
+  activeColResize.table.style.minWidth = `${Math.max(400, activeColResize.startTableMinW + delta)}px`;
 });
 
 tableContainer.addEventListener("mouseover", e => {
@@ -3605,11 +3733,12 @@ window.addEventListener("mouseup", () => {
   if (activeColResize) {
     const tab = state.activeTab;
     if (!state.colWidths[tab]) state.colWidths[tab] = {};
-    state.colWidths[tab][activeColResize.colKey] = activeColResize.th.style.width;
+    state.colWidths[tab][activeColResize.colKey] = `${activeColResize.currentW}px`;
     saveColWidths();
     activeColResize.handle.classList.remove("resizing");
     document.body.classList.remove("col-resizing");
     activeColResize = null;
+    autoSizeAllTextareas();
   }
   if (!state.isDraggingCells) return;
   state.isDraggingCells = false;

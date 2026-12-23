@@ -110,19 +110,25 @@ export function inferDiscipline(text, specSection) {
   const d = (specSection || "").replace(/\s+/g, "");
   if (d.length >= 2) {
     const div = d.slice(0, 2);
-    if (div === "28") return "Fire Alarm";
-    if (["21", "22", "23", "26", "27"].includes(div)) return "MEP";
-    if (div === "03") return "Structural";
-    if (div === "05") return d.startsWith("0540") ? "Architectural" : "Structural";
-    if (["31", "32", "33"].includes(div)) return "Civil";
-    if (["04", "06", "07", "08", "09", "10", "11", "12"].includes(div)) return "Architectural";
+    if (div === "28") return "FA";
+    if (div === "21") return "FP";
+    if (d.startsWith("265")) return "LTG";
+    if (["22", "23", "26", "27"].includes(div)) return "MEP";
+    if (div === "03") return "STRUCT";
+    if (div === "05") return d.startsWith("0540") ? "ARCH" : "STRUCT";
+    if (div === "32") return "LAND";
+    if (["31", "33"].includes(div)) return "CIV";
+    if (["04", "06", "07", "08", "09", "10", "11", "12", "14"].includes(div)) return "ARCH";
   }
   const hay = (text || "").toLowerCase();
-  if (/\bfire\s*alarm\b|\b28\s*31\b/.test(hay)) return "Fire Alarm";
-  if (/\bsteel\b|\bstructural\b|\bhss\b|\bcolumn|\bs[1-9]\.\d{2}\b/.test(hay)) return "Structural";
-  if (/\bhvac\b|\bmep\b|\bduct|\bdamper|\bgrille|\bdiffuser|\blighting|\belectrical|\bconduit|\bplumbing|\btab\b|\bcircuit/.test(hay)) return "MEP";
-  if (/\bcivil\b|\bgrading\b|\bsite\s*utility/.test(hay)) return "Civil";
-  return "Architectural";
+  if (/\bfire\s*alarm\b|\b28\s*31\b/.test(hay)) return "FA";
+  if (/\bfire\s*(?:protection|suppression)\b|\bsprinkler\b|\bstandpipe\b/.test(hay)) return "FP";
+  if (/\blighting\b|\bluminaire\b|\bphotometric\b/.test(hay)) return "LTG";
+  if (/\blandscap|\birrigation\b|\bplanting\b/.test(hay)) return "LAND";
+  if (/\bsteel\b|\bstructural\b|\bhss\b|\bcolumn|\bs[1-9]\.\d{2}\b/.test(hay)) return "STRUCT";
+  if (/\bhvac\b|\bmep\b|\bduct|\bdamper|\bgrille|\bdiffuser|\belectrical|\bconduit|\bplumbing|\btab\b|\bcircuit/.test(hay)) return "MEP";
+  if (/\bcivil\b|\bgrading\b|\bstormwater\b|\bsite\s*utility/.test(hay)) return "CIV";
+  return "ARCH";
 }
 
 export function detectPlatformProfile(page1 = "", page2 = "") {

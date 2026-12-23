@@ -304,13 +304,19 @@ button, input, select, textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--header-control-bg);
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #142F52;
   border: 1px solid var(--header-control-border);
-  color: var(--header-text);
+  overflow: hidden;
   flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.brand-mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .project-fields {
@@ -833,7 +839,7 @@ button, input, select, textarea {
 .table-wrap.selecting { user-select: none; }
 
 table.log-grid {
-  width: max-content;
+  width: 100%;
   min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -861,26 +867,29 @@ table.log-grid thead th:last-child { border-right: none; }
 .col-resize-handle {
   position: absolute;
   top: 0;
-  right: -3px;
+  right: -4px;
   bottom: 0;
-  width: 7px;
+  width: 8px;
   cursor: col-resize;
   z-index: 4;
 }
 .col-resize-handle::after {
   content: "";
   position: absolute;
-  top: 6px;
-  bottom: 6px;
+  top: 5px;
+  bottom: 5px;
   left: 3px;
   width: 2px;
   border-radius: 2px;
   background: transparent;
   transition: background-color 110ms ease;
 }
+table.log-grid thead th:hover .col-resize-handle::after {
+  background: rgba(255, 255, 255, 0.26);
+}
 .col-resize-handle:hover::after,
 .col-resize-handle.resizing::after {
-  background: var(--accent);
+  background: var(--accent) !important;
 }
 body.col-resizing, body.col-resizing * {
   cursor: col-resize !important;
@@ -891,34 +900,35 @@ body.col-resizing, body.col-resizing * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 8px 6px 8px 8px;
-  min-height: 38px;
+  gap: 3px;
+  padding: 6px 5px 6px 7px;
+  min-height: 40px;
 }
 .th-sort-btn {
   flex: 1;
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   border: none;
   background: transparent;
   color: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
+  line-height: 1.2;
   text-align: left;
   cursor: pointer;
   padding: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 .th-sort-btn:hover { opacity: 0.9; }
 
 .col-filter-btn {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: rgba(255, 255, 255, 0.08);
@@ -972,6 +982,26 @@ table.log-grid tbody td.id-col {
   box-shadow: 2px 0 0 var(--border-hairline);
 }
 
+/* Clean View: Prominent Left Status Color Band on First Cell (Text Stays Crisp Black/Primary) */
+table.log-grid:not(.classic-rows) tbody td.id-col::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+table.log-grid:not(.classic-rows) tbody tr[data-status="overdue"]  td.id-col::before { background: var(--st-overdue-ink); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="soon"]     td.id-col::before { background: var(--st-soon-ink); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="progress"] td.id-col::before { background: var(--st-progress-ink); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="open"]     td.id-col::before { background: var(--st-open-ink); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="complete"] td.id-col::before { background: var(--st-complete-ink); }
+table.log-grid:not(.classic-rows) tbody td.id-col .cell-input {
+  padding-left: 14px;
+}
+
 .row-check {
   width: 15px;
   height: 15px;
@@ -981,7 +1011,7 @@ table.log-grid tbody td.id-col {
   vertical-align: middle;
 }
 
-.sort-arrow { font-size: 9.5px; opacity: 0.95; }
+.sort-arrow { font-size: 9.5px; opacity: 0.95; flex-shrink: 0; }
 
 table.log-grid tbody td {
   padding: 0;
@@ -2580,10 +2610,16 @@ details.sub-group .file-list { padding: 0 6px 6px; }
     <header class="topbar">
       <div class="project-block">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-            <line x1="9" y1="10" x2="9" y2="20"></line>
+          <svg width="36" height="36" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="12" fill="#142F52"/>
+            <rect x="11" y="13" width="42" height="42" rx="6" fill="#FFFFFF"/>
+            <rect x="22" y="6" width="20" height="11" rx="4" fill="#4A8FE8" stroke="#142F52" stroke-width="2.5"/>
+            <circle cx="24" cy="29" r="3.5" fill="#142F52"/>
+            <path d="M35 29.5 L38.5 33 L45 25.5" fill="none" stroke="#16A34A" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M23.5 39 Q32 45.5 40.5 39" fill="none" stroke="#142F52" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="23" cy="49.5" r="2.3" fill="#DC2626"/>
+            <circle cx="32" cy="49.5" r="2.3" fill="#D97706"/>
+            <circle cx="41" cy="49.5" r="2.3" fill="#16A34A"/>
           </svg>
         </span>
         <div class="project-fields">
@@ -2755,13 +2791,17 @@ details.sub-group .file-list { padding: 0 6px 6px; }
             </div>
             <input id="searchInput" class="filter-input" type="search" placeholder="Search #, description, file…" aria-label="Search log" autocomplete="off" spellcheck="false" />
             <div id="columnsMenuWrap" class="popover-anchor">
-              <button id="columnsMenuBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Show/hide table columns or reset resized column widths (saved on this device)">Columns</button>
-              <div id="columnsPopover" class="popover" role="dialog" aria-label="Table Columns Visibility">
-                <h3 class="popover-title">Visible Table Columns</h3>
-                <div id="columnsCheckboxList" class="cf-list" style="max-height:260px;padding:0;"></div>
-                <div class="popover-actions" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--border-hairline);">
+              <button id="columnsMenuBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Show/hide columns, Auto-Fit widths to single-line data, or reset to default widths">Columns</button>
+              <div id="columnsPopover" class="popover" role="dialog" aria-label="Table Columns Visibility & Widths" style="min-width:295px;">
+                <h3 class="popover-title">Table Columns &amp; Widths</h3>
+                <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.4;">Drag any column border to resize · Double-click a border to auto-fit that column.</div>
+                <div id="columnsCheckboxList" class="cf-list" style="max-height:240px;padding:0;"></div>
+                <div class="popover-actions" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--border-hairline);gap:6px;flex-wrap:wrap;">
                   <button id="columnsShowAllBtn" type="button" class="btn btn-subtle btn-sm">Show All</button>
-                  <button id="columnsResetWidthsBtn" type="button" class="btn btn-ghost btn-sm">Reset Widths</button>
+                  <div style="display:flex;gap:6px;">
+                    <button id="columnsAutoFitBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Size single-line columns to fit their longest visible value">Auto-Fit</button>
+                    <button id="columnsResetWidthsBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Restore default column widths (flexible Remarks)">Reset Widths</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2794,7 +2834,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
         <div class="sheet-footer">
           <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
-          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.1</span>
+          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.2</span>
         </div>
       </section>
     </main>
@@ -3386,7 +3426,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   <script>
 (() => {
   "use strict";
-  const APP_VERSION = "4.1.1";
+  const APP_VERSION = "4.1.2";
 
       // --- src/core/config.js ---
 // =======================================================================
@@ -3431,8 +3471,8 @@ const SEED_DATA = {
   rfis: [],
 };
 
-const DISCIPLINES = ["Architectural", "MEP", "Structural", "Fire Alarm", "Civil", "Other"];
-const WORK_STAGES = ["", "Not Started", "In Progress", "With Consultant", "Ready to Return", "On Hold"];
+const DISCIPLINES = ["ARCH", "STRUCT", "MEP", "LTG", "CIV", "LAND", "FA", "FP", "OTHER"];
+const WORK_STAGES = ["", "Not Started", "In Progress", "Ready to Return", "On Hold"];
 const BALL_IN_COURT = ["Architect", "Consultant", "CM", "Owner", "Closed"];
 const DISPOSITIONS = ["", "Pending", "No Exceptions Taken", "Make Corrections Noted", "Revise & Resubmit", "Rejected", "For Record Only"];
 
@@ -3450,36 +3490,36 @@ const READONLY_POLL_MS = 10000;
 const DATE_KEYS = ["receivedFromCm", "dueDate", "fwdConsultant", "recdConsultant", "returnedToCm"];
 
 const SUBMITTAL_COLUMNS = [
-  { key: "submittalNo",    label: "Submittal #",       width: "136px", type: "text",     mono: true },
-  { key: "specSection",    label: "Spec Section",      width: "96px",  type: "text",     mono: true },
-  { key: "rev",            label: "Rev",               width: "58px",  type: "text",     mono: true },
-  { key: "description",    label: "Description",       width: "260px", type: "textarea", alignLeft: true },
-  { key: "discipline",     label: "Discipline",        width: "120px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",        width: "122px", type: "select",   options: WORK_STAGES },
-  { key: "ballInCourt",    label: "Ball in Court",     width: "114px", type: "select",   options: BALL_IN_COURT },
-  { key: "receivedFromCm", label: "Received from CM",  width: "112px", type: "date",     mono: true },
-  { key: "dueDate",        label: "Due Date",          width: "112px", type: "date",     mono: true },
-  { key: "daysLeft",       label: "Days Left",         width: "104px", type: "computed" },
-  { key: "fwdConsultant",  label: "Fwd to Consultant", width: "112px", type: "date",     mono: true },
-  { key: "recdConsultant", label: "Rec'd Consultant",  width: "112px", type: "date",     mono: true },
-  { key: "returnedToCm",   label: "Returned to CM",    width: "112px", type: "date",     mono: true },
-  { key: "disposition",    label: "Disposition",       width: "162px", type: "select",   options: DISPOSITIONS },
-  { key: "remarks",        label: "Remarks",           width: "250px", type: "textarea", alignLeft: true },
+  { key: "submittalNo",    label: "Submittal #",       width: "148px", type: "text",     mono: true },
+  { key: "specSection",    label: "Spec Section",      width: "90px",  type: "text",     mono: true },
+  { key: "rev",            label: "Rev",               width: "56px",  type: "text",     mono: true },
+  { key: "description",    label: "Description",       width: "250px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Disc.",             width: "82px",  type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",        width: "118px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",     width: "110px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Rec'd from CM",     width: "98px",  type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",          width: "98px",  type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",         width: "98px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant", width: "98px",  type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",  width: "98px",  type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",    width: "98px",  type: "date",     mono: true },
+  { key: "disposition",    label: "Disposition",       width: "154px", type: "select",   options: DISPOSITIONS },
+  { key: "remarks",        label: "Remarks",           width: "260px", type: "textarea", alignLeft: true, flex: true },
 ];
 
 const RFI_COLUMNS = [
-  { key: "rfiNo",          label: "RFI #",                 width: "96px",  type: "text",     mono: true },
-  { key: "subject",        label: "Subject / Description", width: "280px", type: "textarea", alignLeft: true },
-  { key: "discipline",     label: "Discipline",            width: "122px", type: "select",   options: DISCIPLINES },
-  { key: "workStage",      label: "Work Stage",            width: "122px", type: "select",   options: WORK_STAGES },
-  { key: "ballInCourt",    label: "Ball in Court",         width: "116px", type: "select",   options: BALL_IN_COURT },
-  { key: "receivedFromCm", label: "Received from CM",      width: "114px", type: "date",     mono: true },
-  { key: "dueDate",        label: "Due Date",              width: "114px", type: "date",     mono: true },
-  { key: "daysLeft",       label: "Days Left",             width: "104px", type: "computed" },
-  { key: "fwdConsultant",  label: "Fwd to Consultant",     width: "114px", type: "date",     mono: true },
-  { key: "recdConsultant", label: "Rec'd Consultant",      width: "114px", type: "date",     mono: true },
-  { key: "returnedToCm",   label: "Returned to CM",        width: "114px", type: "date",     mono: true },
-  { key: "remarks",        label: "Remarks",               width: "300px", type: "textarea", alignLeft: true },
+  { key: "rfiNo",          label: "RFI #",                 width: "108px", type: "text",     mono: true },
+  { key: "subject",        label: "Subject / Description", width: "270px", type: "textarea", alignLeft: true },
+  { key: "discipline",     label: "Disc.",                 width: "82px",  type: "select",   options: DISCIPLINES },
+  { key: "workStage",      label: "Work Stage",            width: "118px", type: "select",   options: WORK_STAGES },
+  { key: "ballInCourt",    label: "Ball in Court",         width: "110px", type: "select",   options: BALL_IN_COURT },
+  { key: "receivedFromCm", label: "Rec'd from CM",         width: "98px",  type: "date",     mono: true },
+  { key: "dueDate",        label: "Due Date",              width: "98px",  type: "date",     mono: true },
+  { key: "daysLeft",       label: "Days Left",             width: "98px",  type: "computed" },
+  { key: "fwdConsultant",  label: "Fwd to Consultant",     width: "98px",  type: "date",     mono: true },
+  { key: "recdConsultant", label: "Rec'd Consultant",      width: "98px",  type: "date",     mono: true },
+  { key: "returnedToCm",   label: "Returned to CM",        width: "98px",  type: "date",     mono: true },
+  { key: "remarks",        label: "Remarks",               width: "300px", type: "textarea", alignLeft: true, flex: true },
 ];
 
 const STATUS_COLORS = {
@@ -4075,7 +4115,7 @@ function createResubmissionRow(sourceRow, allRows = [], { closeSuperseded = true
     specSection: sourceRow.specSection || "",
     rev: nextRev,
     description: sourceRow.description || "",
-    discipline: sourceRow.discipline || "Architectural",
+    discipline: sourceRow.discipline || "ARCH",
     workStage: "Not Started",
     ballInCourt: "Architect",
     receivedFromCm: todayStr,
@@ -4240,7 +4280,7 @@ function normalizeSubmittalRow(r) {
     specSection: String(r.specSection ?? ""),
     rev: String(r.rev ?? ""),
     description: String(r.description ?? ""),
-    discipline: String(r.discipline ?? "").trim() || "Architectural",
+    discipline: String(r.discipline ?? "").trim() || "ARCH",
     workStage: String(r.workStage ?? "").trim(),
     ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
     receivedFromCm: cleanDateField(r.receivedFromCm),
@@ -4259,7 +4299,7 @@ function normalizeRfiRow(r) {
     id: r.id || genRowId("rfi"),
     rfiNo: String(r.rfiNo ?? ""),
     subject: String(r.subject ?? ""),
-    discipline: String(r.discipline ?? "").trim() || "Architectural",
+    discipline: String(r.discipline ?? "").trim() || "ARCH",
     workStage: String(r.workStage ?? "").trim(),
     ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
     receivedFromCm: cleanDateField(r.receivedFromCm),
@@ -4854,19 +4894,25 @@ function inferDiscipline(text, specSection) {
   const d = (specSection || "").replace(/\s+/g, "");
   if (d.length >= 2) {
     const div = d.slice(0, 2);
-    if (div === "28") return "Fire Alarm";
-    if (["21", "22", "23", "26", "27"].includes(div)) return "MEP";
-    if (div === "03") return "Structural";
-    if (div === "05") return d.startsWith("0540") ? "Architectural" : "Structural";
-    if (["31", "32", "33"].includes(div)) return "Civil";
-    if (["04", "06", "07", "08", "09", "10", "11", "12"].includes(div)) return "Architectural";
+    if (div === "28") return "FA";
+    if (div === "21") return "FP";
+    if (d.startsWith("265")) return "LTG";
+    if (["22", "23", "26", "27"].includes(div)) return "MEP";
+    if (div === "03") return "STRUCT";
+    if (div === "05") return d.startsWith("0540") ? "ARCH" : "STRUCT";
+    if (div === "32") return "LAND";
+    if (["31", "33"].includes(div)) return "CIV";
+    if (["04", "06", "07", "08", "09", "10", "11", "12", "14"].includes(div)) return "ARCH";
   }
   const hay = (text || "").toLowerCase();
-  if (/\bfire\s*alarm\b|\b28\s*31\b/.test(hay)) return "Fire Alarm";
-  if (/\bsteel\b|\bstructural\b|\bhss\b|\bcolumn|\bs[1-9]\.\d{2}\b/.test(hay)) return "Structural";
-  if (/\bhvac\b|\bmep\b|\bduct|\bdamper|\bgrille|\bdiffuser|\blighting|\belectrical|\bconduit|\bplumbing|\btab\b|\bcircuit/.test(hay)) return "MEP";
-  if (/\bcivil\b|\bgrading\b|\bsite\s*utility/.test(hay)) return "Civil";
-  return "Architectural";
+  if (/\bfire\s*alarm\b|\b28\s*31\b/.test(hay)) return "FA";
+  if (/\bfire\s*(?:protection|suppression)\b|\bsprinkler\b|\bstandpipe\b/.test(hay)) return "FP";
+  if (/\blighting\b|\bluminaire\b|\bphotometric\b/.test(hay)) return "LTG";
+  if (/\blandscap|\birrigation\b|\bplanting\b/.test(hay)) return "LAND";
+  if (/\bsteel\b|\bstructural\b|\bhss\b|\bcolumn|\bs[1-9]\.\d{2}\b/.test(hay)) return "STRUCT";
+  if (/\bhvac\b|\bmep\b|\bduct|\bdamper|\bgrille|\bdiffuser|\belectrical|\bconduit|\bplumbing|\btab\b|\bcircuit/.test(hay)) return "MEP";
+  if (/\bcivil\b|\bgrading\b|\bstormwater\b|\bsite\s*utility/.test(hay)) return "CIV";
+  return "ARCH";
 }
 
 function detectPlatformProfile(page1 = "", page2 = "") {
@@ -5393,23 +5439,23 @@ function buildRowsFromDelimited(rawRows, mapping, targetTab = "submittals") {
 // 7. PDF Export (Matches Custom Palette, Visible Columns & Row Shading)
 // =======================================================================
 const PDF_COL_META = {
-  submittalNo:    { label: "Submittal #",  weight: 0.84, align: "left",   bold: true },
-  rfiNo:          { label: "RFI #",        weight: 0.58, align: "left",   bold: true },
-  specSection:    { label: "Spec",         weight: 0.54, align: "left" },
-  rev:            { label: "Rev",          weight: 0.32, align: "center" },
-  description:    { label: "Description",  weight: 1.66, align: "left" },
-  subject:        { label: "Subject / Description", weight: 2.28, align: "left" },
-  discipline:     { label: "Discipline",   weight: 0.64, align: "left" },
-  workStage:      { label: "Work Stage",   weight: 0.68, align: "left" },
-  ballInCourt:    { label: "Ball in Court",weight: 0.56, align: "left" },
-  receivedFromCm: { label: "Rec'd CM",     weight: 0.60, align: "left" },
-  dueDate:        { label: "Due Date",     weight: 0.60, align: "left" },
-  daysLeft:       { label: "Days Left",    weight: 0.50, align: "center", bold: true },
-  fwdConsultant:  { label: "Fwd Cons.",    weight: 0.58, align: "left" },
-  recdConsultant: { label: "Rec'd Cons.",  weight: 0.58, align: "left" },
-  returnedToCm:   { label: "Ret. to CM",   weight: 0.58, align: "left" },
-  disposition:    { label: "Disposition",  weight: 0.72, align: "left" },
-  remarks:        { label: "Remarks",      weight: 1.15, align: "left" },
+  submittalNo:    { label: "Submittal #",   weight: 0.88, align: "left",   bold: true },
+  rfiNo:          { label: "RFI #",         weight: 0.62, align: "left",   bold: true },
+  specSection:    { label: "Spec",          weight: 0.50, align: "left" },
+  rev:            { label: "Rev",           weight: 0.30, align: "center" },
+  description:    { label: "Description",   weight: 1.50, align: "left" },
+  subject:        { label: "Subject / Description", weight: 2.30, align: "left" },
+  discipline:     { label: "Disc.",         weight: 0.44, align: "left" },
+  workStage:      { label: "Work Stage",    weight: 0.64, align: "left" },
+  ballInCourt:    { label: "Ball in Court", weight: 0.72, align: "left" },
+  receivedFromCm: { label: "Rec'd from CM", weight: 0.59, align: "left" },
+  dueDate:        { label: "Due Date",      weight: 0.59, align: "left" },
+  daysLeft:       { label: "Days Left",     weight: 0.46, align: "center", bold: true },
+  fwdConsultant:  { label: "Fwd Cons.",     weight: 0.59, align: "left" },
+  recdConsultant: { label: "Rec'd Cons.",   weight: 0.59, align: "left" },
+  returnedToCm:   { label: "Ret. to CM",    weight: 0.59, align: "left" },
+  disposition:    { label: "Disposition",   weight: 0.68, align: "left" },
+  remarks:        { label: "Remarks",       weight: 1.24, align: "left" },
 };
 
 function getPdfStatusStyle(pal, status) {
@@ -5533,7 +5579,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
       styles: {
         font: "helvetica",
         fontSize: baseFont,
-        cellPadding: { top: 0.048, right: 0.045, bottom: 0.048, left: 0.045 },
+        cellPadding: { top: 0.046, right: 0.036, bottom: 0.046, left: 0.036 },
         lineColor: borderRgb,
         lineWidth: 0.006,
         valign: "middle",
@@ -5545,7 +5591,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
         textColor: tableHeadTextRgb,
         fontStyle: "bold",
         halign: "left",
-        fontSize: Math.max(6.5, baseFont - 0.15),
+        fontSize: Math.max(6.4, baseFont - 0.15),
       },
       columnStyles: colStyles,
       didParseCell: cellData => {
@@ -5558,7 +5604,9 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
           } else {
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
             cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
-            if (cellData.column.index === daysColIdx || cellData.column.index === 0) {
+            if (cellData.column.index === 0) {
+              cellData.cell.styles.cellPadding = { top: 0.046, right: 0.036, bottom: 0.046, left: 0.095 };
+            } else if (cellData.column.index === daysColIdx) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
             }
@@ -5566,6 +5614,14 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
           if (st === "overdue") {
             cellData.cell.styles.fontStyle = "bold";
           }
+        }
+      },
+      didDrawCell: cellData => {
+        if (rowStyle !== "classic" && cellData.section === "body" && rows.length && cellData.column.index === 0) {
+          const st = rowStatuses[cellData.row.index] || "open";
+          const c = getPdfStatusStyle(pal, st);
+          doc.setFillColor(...c.ink);
+          doc.rect(cellData.cell.x, cellData.cell.y, 0.052, cellData.cell.height, "F");
         }
       },
     });
@@ -5626,11 +5682,13 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
         const val = col.type === "computed"
           ? formatDaysLeft(computeDaysLeft(r))
           : (col.type === "date" && isDatePlaceholder(rawVal) ? "--" : rawVal);
-        const highlight = rowStyle !== "classic" && (idx === 0 || col.type === "computed");
-        const cellBg = highlight ? c.hexBg : rowBg;
-        const cellFg = highlight ? c.hexInk : rowFg;
+        const isCleanId = rowStyle !== "classic" && idx === 0;
+        const isCleanDays = rowStyle !== "classic" && col.type === "computed";
+        const cellBg = isCleanDays ? c.hexBg : rowBg;
+        const cellFg = isCleanDays ? c.hexInk : rowFg;
+        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexInk};padding-left:6pt;` : "";
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
-        return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};">${escapeHtml(val)}</td>`;
+        return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};${bandStyle}">${escapeHtml(val)}</td>`;
       }).join("");
       return `<tr${st === "complete" ? ' style="opacity:0.7;"' : ""}>${tds}</tr>`;
     }).join("");
@@ -5662,10 +5720,10 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
 // =======================================================================
 const XLSX_COL_WIDTHS = {
   submittalNo: 18, rfiNo: 12, specSection: 13, rev: 7,
-  description: 38, subject: 44, discipline: 14, workStage: 17,
-  ballInCourt: 14, receivedFromCm: 15, dueDate: 13, daysLeft: 12,
-  fwdConsultant: 16, recdConsultant: 17, returnedToCm: 15,
-  disposition: 22, remarks: 44,
+  description: 38, subject: 44, discipline: 10, workStage: 16,
+  ballInCourt: 15, receivedFromCm: 13, dueDate: 13, daysLeft: 12,
+  fwdConsultant: 13, recdConsultant: 13, returnedToCm: 13,
+  disposition: 22, remarks: 48,
 };
 
 function colIndexToLetter(idx) {
@@ -7705,9 +7763,96 @@ function getDisplayColumns(tab) {
   return cols.filter((c, idx) => idx === 0 || !hidden.has(c.key));
 }
 
+function parsePxWidth(w, fallback = 100) {
+  const n = parseInt(String(w || ""), 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
 function getColumnWidth(tab, col) {
   const saved = state.colWidths && state.colWidths[tab] && state.colWidths[tab][col.key];
   return saved || col.width;
+}
+
+function getFlexColKey(tab, cols) {
+  const saved = (state.colWidths && state.colWidths[tab]) || {};
+  const preferred = cols.find(c => c.flex && !saved[c.key]);
+  if (preferred) return preferred.key;
+  const fallback = cols.find(c => (c.key === "description" || c.key === "subject") && !saved[c.key]);
+  return fallback ? fallback.key : null;
+}
+
+let _measureCanvasCtx = null;
+function measureTextPx(text, font) {
+  if (!_measureCanvasCtx) {
+    const c = document.createElement("canvas");
+    _measureCanvasCtx = c.getContext("2d");
+  }
+  if (!_measureCanvasCtx) return String(text || "").length * 8;
+  _measureCanvasCtx.font = font;
+  return _measureCanvasCtx.measureText(String(text || "")).width;
+}
+
+function computeAutoFitWidthPx(tab, col, rows, colIdx) {
+  const headFont = '700 11.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const longestHeadWord = String(col.label || "")
+    .split(/\s+/)
+    .reduce((max, w) => Math.max(max, measureTextPx(w, headFont)), 0);
+  const minHeaderPx = Math.ceil(longestHeadWord + 38);
+
+  if (col.type === "textarea") {
+    const bodyFont = '400 13.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    let maxLine = 0;
+    for (const r of rows) {
+      const lines = String(r[col.key] || "").split(/\r?\n/);
+      for (const ln of lines) {
+        maxLine = Math.max(maxLine, measureTextPx(ln, bodyFont));
+      }
+    }
+    return Math.max(200, Math.min(420, Math.ceil(maxLine + 26)));
+  }
+
+  const bodyFont = (col.mono || col.type === "computed")
+    ? '700 13px "JetBrains Mono", Consolas, monospace'
+    : '700 13.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+
+  let maxTextPx = 0;
+  if (col.type === "date") {
+    maxTextPx = measureTextPx("12/22/2026", bodyFont);
+  } else if (col.type === "computed") {
+    maxTextPx = measureTextPx("Due Today", bodyFont);
+    for (const r of rows) {
+      const lbl = formatDaysLeft(computeDaysLeft(r));
+      if (lbl) maxTextPx = Math.max(maxTextPx, measureTextPx(lbl, bodyFont));
+    }
+  } else {
+    for (const r of rows) {
+      const val = String(r[col.key] || "").trim();
+      if (val) maxTextPx = Math.max(maxTextPx, measureTextPx(val, bodyFont));
+    }
+  }
+
+  let pad = 20;
+  if (colIdx === 0) pad = 28;
+  else if (col.type === "select") pad = 30;
+  else if (col.type === "computed") pad = 26;
+
+  return Math.max(56, Math.min(360, Math.max(minHeaderPx, Math.ceil(maxTextPx + pad))));
+}
+
+function autoFitAllColumns(tab = state.activeTab) {
+  const cols = getDisplayColumns(tab);
+  const rows = getFilteredRows(tab);
+  if (!state.colWidths[tab]) state.colWidths[tab] = {};
+  cols.forEach((col, idx) => {
+    if (col.flex) {
+      // Keep Remarks flexible so maximized windows give extra space to Remarks
+      delete state.colWidths[tab][col.key];
+    } else {
+      state.colWidths[tab][col.key] = `${computeAutoFitWidthPx(tab, col, rows, idx)}px`;
+    }
+  });
+  saveColWidths();
+  renderTableOnly();
 }
 
 function saveHiddenCols() {
@@ -8479,13 +8624,27 @@ function renderTableOnly() {
     return;
   }
 
+  const flexColKey = getFlexColKey(state.activeTab, cols);
+  const actionsWidthPx = isSub ? 116 : 92;
+  let minTablePx = 40 + actionsWidthPx;
+
+  const colGroupCells = cols.map(c => {
+    const w = getColumnWidth(state.activeTab, c);
+    minTablePx += parsePxWidth(w, 100);
+    if (c.key === flexColKey) {
+      return `<col data-col-key="${c.key}" style="width:auto;" />`;
+    }
+    return `<col data-col-key="${c.key}" style="width:${escapeHtml(w)};" />`;
+  }).join("");
+
   const headerCells = cols.map((c, colIdx) => {
     const arrow = state.sort.key === c.key ? `<span class="sort-arrow">${state.sort.dir === 1 ? "▲" : "▼"}</span>` : "";
     const isFiltered = state.columnFilters[c.key] instanceof Set;
     const idCls = colIdx === 0 ? " id-col" : "";
     const w = getColumnWidth(state.activeTab, c);
+    const widthStyle = c.key === flexColKey ? "" : ` style="width:${escapeHtml(w)}"`;
     return `
-      <th style="width:${escapeHtml(w)}" class="${idCls}" data-th-key="${c.key}">
+      <th${widthStyle} class="${idCls}" data-th-key="${c.key}">
         <div class="th-inner">
           <button type="button" class="th-sort-btn" data-sort="${c.key}" data-tooltip="Click to sort by ${escapeHtml(c.label)}">
             <span>${escapeHtml(c.label)}</span>${arrow}
@@ -8494,7 +8653,7 @@ function renderTableOnly() {
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
           </button>
         </div>
-        <span class="col-resize-handle" data-resize-col="${c.key}" data-tooltip="Drag to resize · Double-click to reset width"></span>
+        <span class="col-resize-handle" data-resize-col="${c.key}" data-tooltip="Drag to resize · Double-click to auto-fit column"></span>
       </th>`;
   }).join("");
 
@@ -8569,14 +8728,19 @@ function renderTableOnly() {
   ].filter(Boolean).join(" ");
 
   container.innerHTML = `
-    <table class="${tableClasses}">
+    <table class="${tableClasses}" style="min-width:${minTablePx}px;">
+      <colgroup>
+        <col style="width:40px;" />
+        ${colGroupCells}
+        <col style="width:${actionsWidthPx}px;" />
+      </colgroup>
       <thead>
         <tr>
           <th class="sel-col">
             <input type="checkbox" id="selectAllRowsCheck" class="row-check" aria-label="Select all visible rows"${canEdit ? "" : " disabled"} data-tooltip="Select or deselect all visible rows for bulk editing" />
           </th>
           ${headerCells}
-          <th style="width:${isSub ? "116px" : "92px"};"><div class="th-inner" style="justify-content:center;">Actions</div></th>
+          <th style="width:${actionsWidthPx}px;"><div class="th-inner" style="justify-content:center;">Actions</div></th>
         </tr>
       </thead>
       <tbody>${bodyHtml}</tbody>
@@ -8782,6 +8946,10 @@ document.getElementById("columnsShowAllBtn").addEventListener("click", () => {
   renderColumnsPopoverList();
   renderTableOnly();
   showToast("Showing all columns.");
+});
+document.getElementById("columnsAutoFitBtn").addEventListener("click", () => {
+  autoFitAllColumns(state.activeTab);
+  showToast("Auto-fitted single-line columns to content (Remarks stays flexible).");
 });
 document.getElementById("columnsResetWidthsBtn").addEventListener("click", () => {
   state.colWidths[state.activeTab] = {};
@@ -9571,12 +9739,12 @@ document.getElementById("addRowBtn").addEventListener("click", () => {
   pushUndoSnapshot(isSub ? "Add Submittal" : "Add RFI");
   const newRow = isSub ? {
     id: genRowId("sub"), submittalNo: "", specSection: "", rev: "000", description: "",
-    discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
+    discipline: "ARCH", workStage: "Not Started", ballInCourt: "Architect",
     receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
     disposition: "Pending", remarks: "", files: [],
   } : {
     id: genRowId("rfi"), rfiNo: "", subject: "",
-    discipline: "Architectural", workStage: "Not Started", ballInCourt: "Architect",
+    discipline: "ARCH", workStage: "Not Started", ballInCourt: "Architect",
     receivedFromCm: "", dueDate: "", fwdConsultant: "", recdConsultant: "", returnedToCm: "",
     remarks: "", files: [],
   };
@@ -9606,11 +9774,17 @@ tableContainer.addEventListener("dblclick", e => {
   const handle = e.target.closest(".col-resize-handle");
   if (!handle) return;
   const colKey = handle.dataset.resizeCol;
-  if (state.colWidths[state.activeTab]) {
-    delete state.colWidths[state.activeTab][colKey];
-    saveColWidths();
-    renderTableOnly();
-  }
+  const tab = state.activeTab;
+  const cols = getDisplayColumns(tab);
+  const colIdx = cols.findIndex(c => c.key === colKey);
+  if (colIdx === -1) return;
+  const col = cols[colIdx];
+  const fitPx = computeAutoFitWidthPx(tab, col, getFilteredRows(tab), colIdx);
+  if (!state.colWidths[tab]) state.colWidths[tab] = {};
+  state.colWidths[tab][colKey] = `${fitPx}px`;
+  saveColWidths();
+  renderTableOnly();
+  showToast(`Auto-fitted "${col.label}" to ${fitPx}px.`);
 });
 
 tableContainer.addEventListener("click", e => {
@@ -9672,13 +9846,21 @@ tableContainer.addEventListener("mousedown", e => {
     e.preventDefault();
     e.stopPropagation();
     const th = resizeHandle.closest("th");
-    if (!th) return;
+    const table = resizeHandle.closest("table");
+    if (!th || !table) return;
+    const colKey = resizeHandle.dataset.resizeCol;
+    const colEl = table.querySelector(`col[data-col-key="${colKey}"]`);
+    const startW = Math.round(th.getBoundingClientRect().width);
     activeColResize = {
-      colKey: resizeHandle.dataset.resizeCol,
+      colKey,
+      table,
+      colEl,
       th,
       handle: resizeHandle,
       startX: e.clientX,
-      startW: th.getBoundingClientRect().width,
+      startW,
+      startTableMinW: parsePxWidth(table.style.minWidth, Math.round(table.getBoundingClientRect().width)),
+      currentW: startW,
     };
     resizeHandle.classList.add("resizing");
     document.body.classList.add("col-resizing");
@@ -9730,8 +9912,12 @@ tableContainer.addEventListener("mousedown", e => {
 
 window.addEventListener("mousemove", e => {
   if (!activeColResize) return;
-  const nextW = Math.max(54, Math.round(activeColResize.startW + (e.clientX - activeColResize.startX)));
+  const nextW = Math.max(52, Math.round(activeColResize.startW + (e.clientX - activeColResize.startX)));
+  const delta = nextW - activeColResize.startW;
+  activeColResize.currentW = nextW;
+  if (activeColResize.colEl) activeColResize.colEl.style.width = `${nextW}px`;
   activeColResize.th.style.width = `${nextW}px`;
+  activeColResize.table.style.minWidth = `${Math.max(400, activeColResize.startTableMinW + delta)}px`;
 });
 
 tableContainer.addEventListener("mouseover", e => {
@@ -9759,11 +9945,12 @@ window.addEventListener("mouseup", () => {
   if (activeColResize) {
     const tab = state.activeTab;
     if (!state.colWidths[tab]) state.colWidths[tab] = {};
-    state.colWidths[tab][activeColResize.colKey] = activeColResize.th.style.width;
+    state.colWidths[tab][activeColResize.colKey] = `${activeColResize.currentW}px`;
     saveColWidths();
     activeColResize.handle.classList.remove("resizing");
     document.body.classList.remove("col-resizing");
     activeColResize = null;
+    autoSizeAllTextareas();
   }
   if (!state.isDraggingCells) return;
   state.isDraggingCells = false;

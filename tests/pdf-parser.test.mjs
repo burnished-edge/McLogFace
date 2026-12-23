@@ -10,13 +10,16 @@ import {
   parseRfi,
 } from "../src/parsers/pdf-parser.js";
 
-test("inferDiscipline maps spec divisions and keywords", () => {
-  assert.equal(inferDiscipline("Fire Alarm Panel", "28 31 00"), "Fire Alarm");
+test("inferDiscipline maps spec divisions and keywords to abbreviated discipline codes", () => {
+  assert.equal(inferDiscipline("Fire Alarm Panel", "28 31 00"), "FA");
+  assert.equal(inferDiscipline("Sprinkler Risers", "21 13 00"), "FP");
   assert.equal(inferDiscipline("AHU Ductwork", "23 31 13"), "MEP");
-  assert.equal(inferDiscipline("Steel Framing", "05 12 00"), "Structural");
-  assert.equal(inferDiscipline("Cold-formed framing", "05 40 00"), "Architectural");
-  assert.equal(inferDiscipline("Site Grading Plan", "31 20 00"), "Civil");
-  assert.equal(inferDiscipline("Ceiling tile samples", ""), "Architectural");
+  assert.equal(inferDiscipline("Lobby LED Luminaires", "26 51 00"), "LTG");
+  assert.equal(inferDiscipline("Steel Framing", "05 12 00"), "STRUCT");
+  assert.equal(inferDiscipline("Cold-formed framing", "05 40 00"), "ARCH");
+  assert.equal(inferDiscipline("Site Grading Plan", "31 20 00"), "CIV");
+  assert.equal(inferDiscipline("Courtyard Irrigation & Planting", "32 84 00"), "LAND");
+  assert.equal(inferDiscipline("Ceiling tile samples", ""), "ARCH");
 });
 
 test("detectDocType classifies transmittals, submittals, and RFIs without proprietary strings", () => {
