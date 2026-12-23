@@ -38,18 +38,23 @@
   /* 5-Tier Status Tokens (individually customizable in Settings) */
   --st-complete-bg: #D7F3E0;
   --st-complete-ink: #115129;
+  --st-complete-bar: #19B355;
 
   --st-overdue-bg: #FCDADA;
   --st-overdue-ink: #8A1414;
+  --st-overdue-bar: #E31A1A;
 
   --st-soon-bg: #FDECC4;
   --st-soon-ink: #7A4206;
+  --st-soon-bar: #F4860B;
 
   --st-progress-bg: #D8E9FC;
   --st-progress-ink: #163F7A;
+  --st-progress-bar: #1A70E5;
 
   --st-open-bg: #E8ECF1;
   --st-open-ink: #2C3A4B;
+  --st-open-bar: #8F9CAE;
 
   /* System Banner & File Stage Tokens */
   --warn-bg: #FEF6E0;
@@ -121,18 +126,23 @@
 
   --st-complete-bg: #133220;
   --st-complete-ink: #86EFAC;
+  --st-complete-bar: #3ED97A;
 
   --st-overdue-bg: #3B1518;
   --st-overdue-ink: #FCA5A5;
+  --st-overdue-bar: #F45B5B;
 
   --st-soon-bg: #38280E;
   --st-soon-ink: #FCD34D;
+  --st-soon-bar: #F8C030;
 
   --st-progress-bg: #152A47;
   --st-progress-ink: #93C5FD;
+  --st-progress-bar: #4E97F8;
 
   --st-open-bg: #232934;
   --st-open-ink: #CBD5E1;
+  --st-open-bar: #94A3B8;
 
   --warn-bg: #33250D;
   --warn-border: #8B6016;

@@ -153,6 +153,20 @@ export function pickReadableInk(bgHex, lightInk = "#FFFFFF", darkInk = "#0F172A"
   return relativeLuminance(bgHex) > 0.42 ? darkInk : lightInk;
 }
 
+export function deriveVibrantAccent(inkHex, mode = "light") {
+  const [h, s] = rgbToHsl(...hexToRgb(inkHex));
+  if (s < 32) {
+    return hslToHex(h, Math.min(s, 16), 62);
+  }
+  if (h >= 85 && h <= 165) {
+    return hslToHex(h, Math.min(82, Math.max(s, 72)), mode === "dark" ? 58 : 40);
+  }
+  if (h >= 22 && h < 85) {
+    return hslToHex(h, Math.min(95, Math.max(s, 88)), mode === "dark" ? 62 : 50);
+  }
+  return hslToHex(h, Math.min(90, Math.max(s, 82)), mode === "dark" ? 62 : 49);
+}
+
 export function generatePaletteFromPrimary(primaryHex, mode = "light") {
   const primary = normalizeHex(primaryHex, "#1B4D89");
   const [h, s, l] = rgbToHsl(...hexToRgb(primary));

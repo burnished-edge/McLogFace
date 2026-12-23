@@ -8,10 +8,24 @@ import {
   hexToRgb,
   hexToArgb,
   pickReadableInk,
+  deriveVibrantAccent,
   generatePaletteFromPrimary,
   normalizeProjectPalette,
   resolvePaletteForTheme,
 } from "../src/core/palette.js";
+
+test("deriveVibrantAccent produces vivid distinct bar colors from dark text inks", () => {
+  const red = deriveVibrantAccent(DEFAULT_LIGHT_PALETTE.statusOverdueInk, "light");
+  const amber = deriveVibrantAccent(DEFAULT_LIGHT_PALETTE.statusSoonInk, "light");
+  const blue = deriveVibrantAccent(DEFAULT_LIGHT_PALETTE.statusProgressInk, "light");
+  const green = deriveVibrantAccent(DEFAULT_LIGHT_PALETTE.statusCompleteInk, "light");
+  const slate = deriveVibrantAccent(DEFAULT_LIGHT_PALETTE.statusOpenInk, "light");
+  const all = [red, amber, blue, green, slate];
+  for (const c of all) assert.ok(normalizeHex(c, null), `Valid hex expected, got ${c}`);
+  assert.equal(new Set(all).size, 5, "All 5 status bar accents must be distinct");
+  assert.notEqual(red, DEFAULT_LIGHT_PALETTE.statusOverdueInk);
+  assert.notEqual(blue, DEFAULT_LIGHT_PALETTE.statusProgressInk);
+});
 
 test("PALETTE_FIELDS defines all 20 granular customizable colors with descriptions", () => {
   assert.equal(PALETTE_FIELDS.length, 20);

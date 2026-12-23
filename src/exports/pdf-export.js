@@ -1,6 +1,6 @@
 import { SUBMITTAL_COLUMNS, RFI_COLUMNS, escapeHtml, slugify } from "../core/config.js";
 import { computeDaysLeft, formatDaysLeft, computeRowStatus, computeKpis, isDatePlaceholder } from "../core/date-status.js";
-import { resolvePaletteForTheme, hexToRgb } from "../core/palette.js";
+import { resolvePaletteForTheme, hexToRgb, deriveVibrantAccent } from "../core/palette.js";
 
 // =======================================================================
 // 7. PDF Export (Matches Custom Palette, Visible Columns & Row Shading)
@@ -26,12 +26,16 @@ const PDF_COL_META = {
 };
 
 function getPdfStatusStyle(pal, status) {
+  const mk = (hexBg, hexInk) => {
+    const hexBar = deriveVibrantAccent(hexInk, "light");
+    return { bg: hexToRgb(hexBg), ink: hexToRgb(hexInk), bar: hexToRgb(hexBar), hexBg, hexInk, hexBar };
+  };
   switch (status) {
-    case "complete": return { bg: hexToRgb(pal.statusCompleteBg), ink: hexToRgb(pal.statusCompleteInk), hexBg: pal.statusCompleteBg, hexInk: pal.statusCompleteInk };
-    case "overdue":  return { bg: hexToRgb(pal.statusOverdueBg),  ink: hexToRgb(pal.statusOverdueInk),  hexBg: pal.statusOverdueBg,  hexInk: pal.statusOverdueInk };
-    case "soon":     return { bg: hexToRgb(pal.statusSoonBg),     ink: hexToRgb(pal.statusSoonInk),     hexBg: pal.statusSoonBg,     hexInk: pal.statusSoonInk };
-    case "progress": return { bg: hexToRgb(pal.statusProgressBg), ink: hexToRgb(pal.statusProgressInk), hexBg: pal.statusProgressBg, hexInk: pal.statusProgressInk };
-    default:         return { bg: hexToRgb(pal.statusOpenBg),     ink: hexToRgb(pal.statusOpenInk),     hexBg: pal.statusOpenBg,     hexInk: pal.statusOpenInk };
+    case "complete": return mk(pal.statusCompleteBg, pal.statusCompleteInk);
+    case "overdue":  return mk(pal.statusOverdueBg,  pal.statusOverdueInk);
+    case "soon":     return mk(pal.statusSoonBg,     pal.statusSoonInk);
+    case "progress": return mk(pal.statusProgressBg, pal.statusProgressInk);
+    default:         return mk(pal.statusOpenBg,     pal.statusOpenInk);
   }
 }
 
@@ -187,7 +191,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
         if (rowStyle !== "classic" && cellData.section === "body" && rows.length && cellData.column.index === 0) {
           const st = rowStatuses[cellData.row.index] || "open";
           const c = getPdfStatusStyle(pal, st);
-          doc.setFillColor(...c.ink);
+          doc.setFillColor(...c.bar);
           doc.rect(cellData.cell.x, cellData.cell.y, 0.052, cellData.cell.height, "F");
         }
       },
@@ -253,7 +257,7 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
         const isCleanDays = rowStyle !== "classic" && col.type === "computed";
         const cellBg = isCleanDays ? c.hexBg : rowBg;
         const cellFg = isCleanDays ? c.hexInk : rowFg;
-        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexInk};padding-left:6pt;` : "";
+        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexBar};padding-left:6pt;` : "";
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};${bandStyle}">${escapeHtml(val)}</td>`;
       }).join("");

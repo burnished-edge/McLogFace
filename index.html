@@ -64,18 +64,23 @@
   /* 5-Tier Status Tokens (individually customizable in Settings) */
   --st-complete-bg: #D7F3E0;
   --st-complete-ink: #115129;
+  --st-complete-bar: #19B355;
 
   --st-overdue-bg: #FCDADA;
   --st-overdue-ink: #8A1414;
+  --st-overdue-bar: #E31A1A;
 
   --st-soon-bg: #FDECC4;
   --st-soon-ink: #7A4206;
+  --st-soon-bar: #F4860B;
 
   --st-progress-bg: #D8E9FC;
   --st-progress-ink: #163F7A;
+  --st-progress-bar: #1A70E5;
 
   --st-open-bg: #E8ECF1;
   --st-open-ink: #2C3A4B;
+  --st-open-bar: #8F9CAE;
 
   /* System Banner & File Stage Tokens */
   --warn-bg: #FEF6E0;
@@ -147,18 +152,23 @@
 
   --st-complete-bg: #133220;
   --st-complete-ink: #86EFAC;
+  --st-complete-bar: #3ED97A;
 
   --st-overdue-bg: #3B1518;
   --st-overdue-ink: #FCA5A5;
+  --st-overdue-bar: #F45B5B;
 
   --st-soon-bg: #38280E;
   --st-soon-ink: #FCD34D;
+  --st-soon-bar: #F8C030;
 
   --st-progress-bg: #152A47;
   --st-progress-ink: #93C5FD;
+  --st-progress-bar: #4E97F8;
 
   --st-open-bg: #232934;
   --st-open-ink: #CBD5E1;
+  --st-open-bar: #94A3B8;
 
   --warn-bg: #33250D;
   --warn-border: #8B6016;
@@ -993,11 +1003,11 @@ table.log-grid:not(.classic-rows) tbody td.id-col::before {
   pointer-events: none;
   z-index: 2;
 }
-table.log-grid:not(.classic-rows) tbody tr[data-status="overdue"]  td.id-col::before { background: var(--st-overdue-ink); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="soon"]     td.id-col::before { background: var(--st-soon-ink); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="progress"] td.id-col::before { background: var(--st-progress-ink); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="open"]     td.id-col::before { background: var(--st-open-ink); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="complete"] td.id-col::before { background: var(--st-complete-ink); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="overdue"]  td.id-col::before { background: var(--st-overdue-bar); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="soon"]     td.id-col::before { background: var(--st-soon-bar); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="progress"] td.id-col::before { background: var(--st-progress-bar); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="open"]     td.id-col::before { background: var(--st-open-bar); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="complete"] td.id-col::before { background: var(--st-complete-bar); }
 table.log-grid:not(.classic-rows) tbody td.id-col .cell-input {
   padding-left: 14px;
 }
@@ -4366,6 +4376,20 @@ function pickReadableInk(bgHex, lightInk = "#FFFFFF", darkInk = "#0F172A") {
   return relativeLuminance(bgHex) > 0.42 ? darkInk : lightInk;
 }
 
+function deriveVibrantAccent(inkHex, mode = "light") {
+  const [h, s] = rgbToHsl(...hexToRgb(inkHex));
+  if (s < 32) {
+    return hslToHex(h, Math.min(s, 16), 62);
+  }
+  if (h >= 85 && h <= 165) {
+    return hslToHex(h, Math.min(82, Math.max(s, 72)), mode === "dark" ? 58 : 40);
+  }
+  if (h >= 22 && h < 85) {
+    return hslToHex(h, Math.min(95, Math.max(s, 88)), mode === "dark" ? 62 : 50);
+  }
+  return hslToHex(h, Math.min(90, Math.max(s, 82)), mode === "dark" ? 62 : 49);
+}
+
 function generatePaletteFromPrimary(primaryHex, mode = "light") {
   const primary = normalizeHex(primaryHex, "#1B4D89");
   const [h, s, l] = rgbToHsl(...hexToRgb(primary));
@@ -5986,12 +6010,16 @@ const PDF_COL_META = {
 };
 
 function getPdfStatusStyle(pal, status) {
+  const mk = (hexBg, hexInk) => {
+    const hexBar = deriveVibrantAccent(hexInk, "light");
+    return { bg: hexToRgb(hexBg), ink: hexToRgb(hexInk), bar: hexToRgb(hexBar), hexBg, hexInk, hexBar };
+  };
   switch (status) {
-    case "complete": return { bg: hexToRgb(pal.statusCompleteBg), ink: hexToRgb(pal.statusCompleteInk), hexBg: pal.statusCompleteBg, hexInk: pal.statusCompleteInk };
-    case "overdue":  return { bg: hexToRgb(pal.statusOverdueBg),  ink: hexToRgb(pal.statusOverdueInk),  hexBg: pal.statusOverdueBg,  hexInk: pal.statusOverdueInk };
-    case "soon":     return { bg: hexToRgb(pal.statusSoonBg),     ink: hexToRgb(pal.statusSoonInk),     hexBg: pal.statusSoonBg,     hexInk: pal.statusSoonInk };
-    case "progress": return { bg: hexToRgb(pal.statusProgressBg), ink: hexToRgb(pal.statusProgressInk), hexBg: pal.statusProgressBg, hexInk: pal.statusProgressInk };
-    default:         return { bg: hexToRgb(pal.statusOpenBg),     ink: hexToRgb(pal.statusOpenInk),     hexBg: pal.statusOpenBg,     hexInk: pal.statusOpenInk };
+    case "complete": return mk(pal.statusCompleteBg, pal.statusCompleteInk);
+    case "overdue":  return mk(pal.statusOverdueBg,  pal.statusOverdueInk);
+    case "soon":     return mk(pal.statusSoonBg,     pal.statusSoonInk);
+    case "progress": return mk(pal.statusProgressBg, pal.statusProgressInk);
+    default:         return mk(pal.statusOpenBg,     pal.statusOpenInk);
   }
 }
 
@@ -6147,7 +6175,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
         if (rowStyle !== "classic" && cellData.section === "body" && rows.length && cellData.column.index === 0) {
           const st = rowStatuses[cellData.row.index] || "open";
           const c = getPdfStatusStyle(pal, st);
-          doc.setFillColor(...c.ink);
+          doc.setFillColor(...c.bar);
           doc.rect(cellData.cell.x, cellData.cell.y, 0.052, cellData.cell.height, "F");
         }
       },
@@ -6213,7 +6241,7 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
         const isCleanDays = rowStyle !== "classic" && col.type === "computed";
         const cellBg = isCleanDays ? c.hexBg : rowBg;
         const cellFg = isCleanDays ? c.hexInk : rowFg;
-        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexInk};padding-left:6pt;` : "";
+        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexBar};padding-left:6pt;` : "";
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};${bandStyle}">${escapeHtml(val)}</td>`;
       }).join("");
@@ -7151,14 +7179,19 @@ function applyThemeAndPalette() {
 
   root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
   root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
+  root.style.setProperty("--st-complete-bar", deriveVibrantAccent(pal.statusCompleteInk, state.themeMode));
   root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
   root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
+  root.style.setProperty("--st-overdue-bar", deriveVibrantAccent(pal.statusOverdueInk, state.themeMode));
   root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
   root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
+  root.style.setProperty("--st-soon-bar", deriveVibrantAccent(pal.statusSoonInk, state.themeMode));
   root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
   root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
+  root.style.setProperty("--st-progress-bar", deriveVibrantAccent(pal.statusProgressInk, state.themeMode));
   root.style.setProperty("--st-open-bg", pal.statusOpenBg);
   root.style.setProperty("--st-open-ink", pal.statusOpenInk);
+  root.style.setProperty("--st-open-bar", deriveVibrantAccent(pal.statusOpenInk, state.themeMode));
 
   // Sync segmented controls
   document.querySelectorAll("#themeModeGroup .seg-btn").forEach(btn => {
@@ -9660,14 +9693,19 @@ function applyPaletteCssVarsOnly() {
   root.style.setProperty("--ink-muted", pal.textMuted);
   root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
   root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
+  root.style.setProperty("--st-complete-bar", deriveVibrantAccent(pal.statusCompleteInk, state.themeMode));
   root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
   root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
+  root.style.setProperty("--st-overdue-bar", deriveVibrantAccent(pal.statusOverdueInk, state.themeMode));
   root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
   root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
+  root.style.setProperty("--st-soon-bar", deriveVibrantAccent(pal.statusSoonInk, state.themeMode));
   root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
   root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
+  root.style.setProperty("--st-progress-bar", deriveVibrantAccent(pal.statusProgressInk, state.themeMode));
   root.style.setProperty("--st-open-bg", pal.statusOpenBg);
   root.style.setProperty("--st-open-ink", pal.statusOpenInk);
+  root.style.setProperty("--st-open-bar", deriveVibrantAccent(pal.statusOpenInk, state.themeMode));
 }
 
 // Settings -> User & File
