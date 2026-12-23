@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="470" viewBox="0 0 1080 470" role="img" aria-label="Connecting Shared Database &amp; Multi-User Lock States">
-  <title>Connecting Shared Database &amp; Multi-User Lock States</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="528" viewBox="0 0 1080 528" role="img" aria-label="Connecting Shared Database &amp; Multi-User Lock States (v4.1.5)">
+  <title>Connecting Shared Database &amp; Multi-User Lock States (v4.1.5)</title>
   <defs>
     <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
       <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.10"/>
@@ -8,7 +8,7 @@
     <filter id="modalShadow" x="-6%" y="-6%" width="112%" height="116%">
       <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
     </filter>
-    <filter id="calloutShadow" x="-20%" y="-20%" width="140%" height="140%">
+    <filter id="calloutShadow" x="-25%" y="-25%" width="150%" height="150%">
       <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.28"/>
     </filter>
     <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
@@ -19,81 +19,175 @@
     .sans { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
     .mono { font-family: ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace; }
   </style>
-<rect width="1080" height="470" rx="10" fill="#E4E8EC" stroke="#C0C8D3"/><rect x="22" y="20" width="460" height="342" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><rect x="22" y="20" width="460" height="46" rx="10" fill="#142F52"/><rect x="22" y="56" width="460" height="10" fill="#142F52"/><text x="40" y="49" class="sans" font-size="15" font-weight="700" fill="#FFFFFF">Connect Shared Project Log</text><text x="460" y="49" text-anchor="middle" class="sans" font-size="18" fill="rgba(255,255,255,0.75)">×</text><text x="40" y="88" class="sans" font-size="11" font-weight="700" fill="#334155">Your Name or Initials (saved on this computer, shown on edit lock)</text><rect x="40" y="96" width="424" height="32" rx="5" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.5"/><text x="50" y="116" class="sans" font-size="12.5" font-weight="600" fill="#0F172A">Alex M.</text><rect x="40" y="142" width="424" height="56" rx="7" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.5"/><text x="52" y="164" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">Open Existing Shared Database</text><text x="52" y="183" class="sans" font-size="11" fill="#334155">Connect to the shared server file · First user holds edit lock; others Read-Only</text><rect x="40" y="210" width="424" height="56" rx="7" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/><text x="52" y="232" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">Create New Blank Database</text><text x="52" y="251" class="sans" font-size="11" fill="#495769">Save a new project database into your project folder and start editing immediately</text><line x1="40" y1="286" x2="464" y2="286" stroke="#D4DBE4"/><text x="40" y="314" class="sans" font-size="11" fill="#495769">All log data saves directly to the shared database file.</text>
+
+  <!-- Outer Frame -->
+  <rect width="1080" height="528" rx="10" fill="#E4E8EC" stroke="#C0C8D3"/>
+
+  <!-- =================================================================== -->
+  <!-- LEFT COLUMN: Connect Shared Project Log Modal (v4.1.5) + Reconnect  -->
+  <!-- =================================================================== -->
+  <rect x="20" y="18" width="494" height="414" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/>
+  <rect x="20" y="18" width="494" height="44" rx="10" fill="#142F52"/>
+  <rect x="20" y="52" width="494" height="10" fill="#142F52"/>
+  <text x="38" y="45.5" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">Connect Shared Project Log</text>
+  <text x="494" y="46" text-anchor="middle" class="sans" font-size="18" fill="rgba(255,255,255,0.75)">×</text>
+
+  <!-- Name or Initials -->
+  <text x="38" y="81" class="sans" font-size="10.5" font-weight="700" fill="#334155">Your Name or Initials (saved on this computer, shown on edit lock)</text>
+  <rect x="38" y="89" width="458" height="30" rx="5" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.5"/>
+  <text x="48" y="108.5" class="sans" font-size="12" font-weight="600" fill="#0F172A">Alex M.</text>
+
+  <!-- Auto-Derived / Pre-Configured Target Database Filepath Card -->
+  <rect x="38" y="129" width="458" height="92" rx="7" fill="#F1F4F8" stroke="#C0C8D3" stroke-width="1"/>
+  <text x="50" y="148" class="sans" font-size="11" font-weight="700" fill="#0F172A">Expected Database in This Folder</text>
   <g>
-    <rect x="366" y="296" width="98" height="28" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
-    <text x="415" y="314.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Preview Only</text>
-  </g><text x="40" y="348" class="sans" font-size="10.5" font-weight="600" fill="#495769">Shown on open (returning users see Reconnect Database: Project Name on top).</text><rect x="22" y="378" width="460" height="68" rx="8" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="2" filter="url(#cardShadow)"/><text x="36" y="402" class="sans" font-size="12" font-weight="700" fill="#0F172A">Returning Users — 1-Click Reconnect Bar</text><text x="36" y="422" class="sans" font-size="11.5" fill="#334155">Ready to reconnect as <tspan font-weight="700">Alex M.</tspan> to</text><rect x="228" y="409" width="128" height="19" rx="3" fill="#F1F4F8" stroke="#C0C8D3"/><text x="234" y="422" class="mono" font-size="9.5" fill="#0F172A">Harborview Civic…</text>
+    <rect x="416" y="135" width="68" height="20" rx="4" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="450" y="148.5" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#0F172A">Copy Path</text>
+  </g>
+  <rect x="50" y="160" width="434" height="24" rx="4" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1"/>
+  <text x="58" y="175.5" class="mono" font-size="9.6" fill="#0F172A">\\Server\Projects\&lt;Project&gt;\04_Logs\DO_NOT_DELETE_Log_Data.json</text>
+  <text x="50" y="199" class="sans" font-size="9.9" fill="#334155">Clicking <tspan font-weight="700" fill="#0F172A">Open Existing Shared Database</tspan> copies this path automatically —</text>
+  <text x="50" y="213.5" class="sans" font-size="9.9" fill="#334155">press</text>
+  <rect x="79" y="203" width="42" height="14.5" rx="3" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+  <text x="100" y="213.5" text-anchor="middle" class="mono" font-size="9.3" font-weight="700" fill="#0F172A">Ctrl+V</text>
+  <text x="125" y="213.5" class="sans" font-size="9.9" fill="#334155">then</text>
+  <rect x="149" y="203" width="38" height="14.5" rx="3" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+  <text x="168" y="213.5" text-anchor="middle" class="mono" font-size="9.3" font-weight="700" fill="#0F172A">Enter</text>
+  <text x="192" y="213.5" class="sans" font-size="9.9" fill="#334155">in the Windows file dialog.</text>
+
+  <!-- Callout 1: Drag-and-Drop Database Zone -->
+  <rect x="38" y="231" width="458" height="56" rx="7" fill="#F8FBFF" stroke="#4A8FE8" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <g transform="translate(52, 249)" fill="none" stroke="#4A8FE8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 13v3.5a1.5 1.5 0 0 1-1.5 1.5H3.5A1.5 1.5 0 0 1 2 16.5V13"/>
+    <polyline points="14 6.5 10 2.5 6 6.5"/>
+    <line x1="10" y1="2.5" x2="10" y2="12.5"/>
+  </g>
+  <text x="82" y="254" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Drop DO_NOT_DELETE_Log_Data.json here to connect</text>
+  <text x="82" y="271" class="sans" font-size="10.1" fill="#495769">Drag the database file straight from this project's folder window — no browsing needed</text>
+
+  <!-- Callout 2: Open Existing Shared Database Button -->
+  <rect x="38" y="297" width="458" height="56" rx="7" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.5"/>
+  <text x="50" y="319" class="sans" font-size="12" font-weight="700" fill="#0F172A">Open Existing Shared Database</text>
+  <text x="50" y="337" class="sans" font-size="10.1" fill="#334155">Copies the database path above automatically — press Ctrl+V then Enter in the file dialog</text>
+
+  <!-- Modal Footer -->
+  <line x1="38" y1="369" x2="496" y2="369" stroke="#D4DBE4"/>
+  <text x="38" y="395" class="sans" font-size="10.5" fill="#495769">All log data saves directly to your shared project database file.</text>
   <g>
-    <rect x="362" y="405" width="110" height="26" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
-    <text x="417" y="421.675" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#FFFFFF">Reconnect Database</text>
-  </g><rect x="508" y="20" width="550" height="426" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#cardShadow)"/><text x="526" y="50" class="sans" font-size="14.5" font-weight="700" fill="#0F172A">Multi-User Session &amp; Edit Lock States</text><text x="526" y="68" class="sans" font-size="11.5" fill="#495769">Only one teammate edits at a time so shared server saves never overwrite each other.</text><rect x="524" y="84" width="518" height="78" rx="7" fill="#E6F7EC" stroke="#16A34A" stroke-width="1.2"/>
+    <rect x="406" y="378" width="90" height="26" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="451" y="394.5" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Preview Only</text>
+  </g>
+  <text x="38" y="420" class="sans" font-size="9.8" fill="#495769">Starting a brand-new project? <tspan font-weight="700" text-decoration="underline" fill="#334155">Create new blank database…</tspan> (hidden on locked project HTML).</text>
+
+  <!-- Callout 3: Returning Users — 1-Click Reconnect Bar -->
+  <rect x="20" y="444" width="494" height="66" rx="8" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="36" y="465" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Returning Users — 1-Click Reconnect</text>
+  <text x="252" y="465" class="sans" font-size="10.3" fill="#495769">·  Remembered automatically on open</text>
   <g>
-    <rect x="536" y="96" width="218" height="25" rx="12.5" fill="#B9E8CA" stroke="#0F4C26" stroke-width="1"/>
-    <circle cx="548" cy="108.5" r="3.5" fill="#0F4C26"/>
-    <text x="558" y="112.35" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#0F4C26">Editing · Alex M. · Saved 2:14 PM</text>
+    <rect x="36" y="475" width="240" height="25" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="156" y="491" text-anchor="middle" class="sans" font-size="10.3" font-weight="700" fill="#FFFFFF">Reconnect Database: Harborview Civic…</text>
+  </g>
+  <text x="288" y="491" class="sans" font-size="10.3" fill="#334155">Auto-focused — click or press <tspan font-weight="700" fill="#0F172A">Enter</tspan></text>
+
+  <!-- =================================================================== -->
+  <!-- RIGHT COLUMN: Multi-User Session & Edit Lock States                 -->
+  <!-- =================================================================== -->
+  <rect x="536" y="18" width="524" height="492" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#cardShadow)"/>
+  <text x="554" y="46" class="sans" font-size="14.5" font-weight="700" fill="#0F172A">Multi-User Session &amp; Edit Lock States</text>
+  <text x="554" y="64" class="sans" font-size="11" fill="#495769">Only one teammate edits at a time so shared server saves never overwrite each other.</text>
+
+  <!-- Callout 4: Editing (Green) -->
+  <rect x="552" y="78" width="492" height="90" rx="7" fill="#E6F7EC" stroke="#16A34A" stroke-width="1.2"/>
+  <g>
+    <rect x="564" y="90" width="218" height="25" rx="12.5" fill="#B9E8CA" stroke="#0F4C26" stroke-width="1"/>
+    <circle cx="576" cy="102.5" r="3.5" fill="#0F4C26"/>
+    <text x="586" y="106.3" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#0F4C26">Editing · Alex M. · Saved 2:14 PM</text>
   </g>
   <g>
-    <rect x="924" y="96" width="102" height="25" rx="5" fill="#FFFFFF" stroke="#16A34A" stroke-width="1"/>
-    <text x="975" y="112.35" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#115129">Release Lock</text>
-  </g><text x="536" y="138" class="sans" font-size="11.5" font-weight="600" fill="#115129">You hold the edit lock. Changes auto-save to database after 450ms.</text><text x="536" y="154" class="sans" font-size="10.5" fill="#334155">Heartbeat refreshes every 15s · Closing tab releases lock automatically.</text><rect x="524" y="174" width="518" height="80" rx="7" fill="#FEF6E0" stroke="#D99B26" stroke-width="1.2"/>
+    <rect x="930" y="90" width="102" height="25" rx="5" fill="#FFFFFF" stroke="#16A34A" stroke-width="1"/>
+    <text x="981" y="106.3" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#115129">Release Lock</text>
+  </g>
+  <text x="564" y="135" class="sans" font-size="11.2" font-weight="600" fill="#115129">You hold the edit lock. Changes auto-save to database after 450ms.</text>
+  <text x="564" y="153" class="sans" font-size="10.3" fill="#334155">Heartbeat refreshes every 15s · Closing tab releases lock automatically.</text>
+
+  <!-- Callout 5: Read-Only (Amber) -->
+  <rect x="552" y="180" width="492" height="92" rx="7" fill="#FEF6E0" stroke="#D99B26" stroke-width="1.2"/>
   <g>
-    <rect x="536" y="184" width="160" height="24" rx="12" fill="#FCF2CF" stroke="#6E3A04" stroke-width="1"/>
-    <circle cx="548" cy="196" r="3.5" fill="#6E3A04"/>
-    <text x="558" y="199.85" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#6E3A04">Read-Only · Jordan K.</text>
+    <rect x="564" y="192" width="160" height="24" rx="12" fill="#FCF2CF" stroke="#6E3A04" stroke-width="1"/>
+    <circle cx="576" cy="204" r="3.5" fill="#6E3A04"/>
+    <text x="586" y="207.8" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#6E3A04">Read-Only · Jordan K.</text>
   </g>
   <g>
-    <rect x="830" y="184" width="92" height="24" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
-    <text x="876" y="199.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Refresh Now</text>
+    <rect x="836" y="192" width="92" height="24" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="882" y="207.5" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Refresh Now</text>
   </g>
   <g>
-    <rect x="930" y="184" width="98" height="24" rx="5" fill="#FEF6E0" stroke="#D99B26" stroke-width="1"/>
-    <text x="979" y="199.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#6B3F05">Force Takeover</text>
-  </g><text x="536" y="226" class="sans" font-size="11.5" font-weight="600" fill="#6B3F05">Read-Only Mode: Currently edited by Jordan K. (last active 12s ago).</text><text x="536" y="243" class="sans" font-size="10.5" fill="#334155">View, search, filter, and export freely · Auto-refreshes from disk every 10s.</text><rect x="524" y="266" width="518" height="74" rx="7" fill="#F1F4F8" stroke="#C0C8D3" stroke-width="1.2"/>
+    <rect x="934" y="192" width="98" height="24" rx="5" fill="#FEF6E0" stroke="#D99B26" stroke-width="1"/>
+    <text x="983" y="207.5" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#6B3F05">Force Takeover</text>
+  </g>
+  <text x="564" y="236" class="sans" font-size="11.2" font-weight="600" fill="#6B3F05">Read-Only Mode: Currently edited by Jordan K. (last active 12s ago).</text>
+  <text x="564" y="254" class="sans" font-size="10.3" fill="#334155">View, search, filter, and export freely · Auto-refreshes from disk every 10s.</text>
+
+  <!-- Unlocked / Claim Edit Lock (Slate) -->
+  <rect x="552" y="284" width="492" height="86" rx="7" fill="#F1F4F8" stroke="#C0C8D3" stroke-width="1.2"/>
   <g>
-    <rect x="536" y="276" width="152" height="24" rx="12" fill="#FCF2CF" stroke="#6E3A04" stroke-width="1"/>
-    <circle cx="548" cy="288" r="3.5" fill="#6E3A04"/>
-    <text x="558" y="291.85" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#6E3A04">Read-Only · Unlocked</text>
+    <rect x="564" y="296" width="152" height="24" rx="12" fill="#FCF2CF" stroke="#6E3A04" stroke-width="1"/>
+    <circle cx="576" cy="308" r="3.5" fill="#6E3A04"/>
+    <text x="586" y="311.8" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#6E3A04">Read-Only · Unlocked</text>
   </g>
   <g>
-    <rect x="914" y="276" width="114" height="24" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
-    <text x="971" y="291.85" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Claim Edit Lock</text>
-  </g><text x="536" y="318" class="sans" font-size="11.5" font-weight="600" fill="#0F172A">Shared log is unlocked (or prior lock expired after 60s idle).</text><text x="536" y="333" class="sans" font-size="10.5" fill="#334155">Click "Claim Edit Lock" to reload latest changes and start editing.</text><rect x="524" y="352" width="518" height="74" rx="7" fill="#FDECEC" stroke="#DC2626" stroke-width="1.2"/>
+    <rect x="918" y="296" width="114" height="24" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="975" y="311.8" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Claim Edit Lock</text>
+  </g>
+  <text x="564" y="340" class="sans" font-size="11.2" font-weight="600" fill="#0F172A">Shared log is unlocked (or prior lock expired after 60s idle).</text>
+  <text x="564" y="357" class="sans" font-size="10.3" fill="#334155">Click "Claim Edit Lock" to reload latest changes and start editing.</text>
+
+  <!-- Callout 6: Lock Conflict (Red) -->
+  <rect x="552" y="382" width="492" height="88" rx="7" fill="#FDECEC" stroke="#DC2626" stroke-width="1.2"/>
   <g>
-    <rect x="536" y="362" width="116" height="24" rx="12" fill="#F7BABA" stroke="#7F1212" stroke-width="1"/>
-    <circle cx="548" cy="374" r="3.5" fill="#7F1212"/>
-    <text x="558" y="377.85" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#7F1212">Lock Conflict</text>
+    <rect x="564" y="394" width="116" height="24" rx="12" fill="#F7BABA" stroke="#7F1212" stroke-width="1"/>
+    <circle cx="576" cy="406" r="3.5" fill="#7F1212"/>
+    <text x="586" y="409.8" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#7F1212">Lock Conflict</text>
   </g>
   <g>
-    <rect x="744" y="362" width="146" height="24" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
-    <text x="817" y="377.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Save My Copy as Backup</text>
+    <rect x="748" y="394" width="148" height="24" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="822" y="409.5" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Save My Copy as Backup</text>
   </g>
   <g>
-    <rect x="898" y="362" width="130" height="24" rx="5" fill="#FDECEC" stroke="#DC2626" stroke-width="1"/>
-    <text x="963" y="377.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#8A1414">Reload Latest</text>
-  </g><text x="536" y="404" class="sans" font-size="11.5" font-weight="600" fill="#8A1414">Saving paused because another session saved newer changes.</text><text x="536" y="419" class="sans" font-size="10.5" fill="#334155">Download your copy if needed, then reload the latest server version.</text>
+    <rect x="902" y="394" width="130" height="24" rx="5" fill="#FDECEC" stroke="#DC2626" stroke-width="1"/>
+    <text x="967" y="409.5" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#8A1414">Reload Latest</text>
+  </g>
+  <text x="564" y="438" class="sans" font-size="11.2" font-weight="600" fill="#8A1414">Saving paused because another session saved newer changes.</text>
+  <text x="564" y="455" class="sans" font-size="10.3" fill="#334155">Download your copy if needed, then reload the latest server version.</text>
+
+  <!-- Bottom Safety Note -->
+  <text x="554" y="494" class="sans" font-size="9.5" font-weight="600" fill="#495769">Approve Edge/Chrome's "Edit files" prompt · Never delete or rename DO_NOT_DELETE_Log_Data.json.</text>
+
+  <!-- =================================================================== -->
+  <!-- NUMBERED CALLOUT BADGES (1-6, synced with USER_GUIDE.md Section 4)  -->
+  <!-- =================================================================== -->
   <g filter="url(#calloutShadow)">
-    <circle cx="474" cy="152" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
-    <text x="474" y="156.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">1</text>
+    <circle cx="508" cy="259" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="508" y="263.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">1</text>
   </g>
   <g filter="url(#calloutShadow)">
-    <circle cx="474" cy="224" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
-    <text x="474" y="228.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">2</text>
+    <circle cx="508" cy="325" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="508" y="329.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">2</text>
   </g>
   <g filter="url(#calloutShadow)">
-    <circle cx="470" cy="396" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
-    <text x="470" y="400.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">3</text>
+    <circle cx="508" cy="477" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="508" y="481.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">3</text>
   </g>
   <g filter="url(#calloutShadow)">
-    <circle cx="1048" cy="122" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
-    <text x="1048" y="126.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">4</text>
+    <circle cx="1054" cy="123" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1054" y="127.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">4</text>
   </g>
   <g filter="url(#calloutShadow)">
-    <circle cx="1048" cy="214" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
-    <text x="1048" y="218.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">5</text>
+    <circle cx="1054" cy="226" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1054" y="230.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">5</text>
   </g>
   <g filter="url(#calloutShadow)">
-    <circle cx="1048" cy="396" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
-    <text x="1048" y="400.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">6</text>
+    <circle cx="1054" cy="426" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1054" y="430.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">6</text>
   </g>
 </svg>
