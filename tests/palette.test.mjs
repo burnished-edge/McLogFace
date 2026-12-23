@@ -44,6 +44,11 @@ test("PALETTE_FIELDS defines all 20 granular customizable colors with descriptio
   assert.equal(DEFAULT_LIGHT_PALETTE.borderColor, "#C0C8D3");
   assert.equal(DEFAULT_LIGHT_PALETTE.textPrimary, "#0F172A");
   assert.equal(DEFAULT_LIGHT_PALETTE.textMuted, "#495769");
+  assert.equal(DEFAULT_LIGHT_PALETTE.statusOverdueBg, "#F7BABA");
+  assert.equal(DEFAULT_LIGHT_PALETTE.statusSoonBg, "#FCF2CF");
+  assert.equal(DEFAULT_LIGHT_PALETTE.statusProgressBg, "#B5DDF5");
+  assert.equal(DEFAULT_LIGHT_PALETTE.statusOpenBg, "#D4DDE8");
+  assert.equal(DEFAULT_LIGHT_PALETTE.statusCompleteBg, "#B9E8CA");
 });
 
 test("normalizeHex, hexToRgb, hexToArgb, and pickReadableInk behave cleanly", () => {

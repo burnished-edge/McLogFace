@@ -412,19 +412,14 @@ function applyThemeAndPalette() {
 
   root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
   root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
-  root.style.setProperty("--st-complete-bar", deriveVibrantAccent(pal.statusCompleteInk, state.themeMode));
   root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
   root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
-  root.style.setProperty("--st-overdue-bar", deriveVibrantAccent(pal.statusOverdueInk, state.themeMode));
   root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
   root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
-  root.style.setProperty("--st-soon-bar", deriveVibrantAccent(pal.statusSoonInk, state.themeMode));
   root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
   root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
-  root.style.setProperty("--st-progress-bar", deriveVibrantAccent(pal.statusProgressInk, state.themeMode));
   root.style.setProperty("--st-open-bg", pal.statusOpenBg);
   root.style.setProperty("--st-open-ink", pal.statusOpenInk);
-  root.style.setProperty("--st-open-bar", deriveVibrantAccent(pal.statusOpenInk, state.themeMode));
 
   // Sync segmented controls
   document.querySelectorAll("#themeModeGroup .seg-btn").forEach(btn => {
@@ -2926,19 +2921,14 @@ function applyPaletteCssVarsOnly() {
   root.style.setProperty("--ink-muted", pal.textMuted);
   root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
   root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
-  root.style.setProperty("--st-complete-bar", deriveVibrantAccent(pal.statusCompleteInk, state.themeMode));
   root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
   root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
-  root.style.setProperty("--st-overdue-bar", deriveVibrantAccent(pal.statusOverdueInk, state.themeMode));
   root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
   root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
-  root.style.setProperty("--st-soon-bar", deriveVibrantAccent(pal.statusSoonInk, state.themeMode));
   root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
   root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
-  root.style.setProperty("--st-progress-bar", deriveVibrantAccent(pal.statusProgressInk, state.themeMode));
   root.style.setProperty("--st-open-bg", pal.statusOpenBg);
   root.style.setProperty("--st-open-ink", pal.statusOpenInk);
-  root.style.setProperty("--st-open-bar", deriveVibrantAccent(pal.statusOpenInk, state.themeMode));
 }
 
 // Settings -> User & File

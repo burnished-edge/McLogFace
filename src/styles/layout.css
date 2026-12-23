@@ -792,24 +792,24 @@ table.log-grid tbody td.id-col {
   box-shadow: 2px 0 0 var(--border-hairline);
 }
 
-/* Clean View: Prominent Left Status Color Band on First Cell (Text Stays Crisp Black/Primary) */
+/* Clean View: 8px Left Status Color Band Matching Toggle Button Fill (Text Stays Crisp Black/Primary) */
 table.log-grid:not(.classic-rows) tbody td.id-col::before {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 6px;
+  width: 8px;
   pointer-events: none;
   z-index: 2;
 }
-table.log-grid:not(.classic-rows) tbody tr[data-status="overdue"]  td.id-col::before { background: var(--st-overdue-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="soon"]     td.id-col::before { background: var(--st-soon-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="progress"] td.id-col::before { background: var(--st-progress-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="open"]     td.id-col::before { background: var(--st-open-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="complete"] td.id-col::before { background: var(--st-complete-bar); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="overdue"]  td.id-col::before { background: var(--st-overdue-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="soon"]     td.id-col::before { background: var(--st-soon-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="progress"] td.id-col::before { background: var(--st-progress-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="open"]     td.id-col::before { background: var(--st-open-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="complete"] td.id-col::before { background: var(--st-complete-bg); }
 table.log-grid:not(.classic-rows) tbody td.id-col .cell-input {
-  padding-left: 14px;
+  padding-left: 16px;
 }
 
 .row-check {

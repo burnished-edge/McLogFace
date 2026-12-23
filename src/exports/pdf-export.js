@@ -1,13 +1,13 @@
 import { SUBMITTAL_COLUMNS, RFI_COLUMNS, escapeHtml, slugify } from "../core/config.js";
 import { computeDaysLeft, formatDaysLeft, computeRowStatus, computeKpis, isDatePlaceholder } from "../core/date-status.js";
-import { resolvePaletteForTheme, hexToRgb, deriveVibrantAccent } from "../core/palette.js";
+import { resolvePaletteForTheme, hexToRgb } from "../core/palette.js";
 
 // =======================================================================
 // 7. PDF Export (Matches Custom Palette, Visible Columns & Row Shading)
 // =======================================================================
 const PDF_COL_META = {
-  submittalNo:    { label: "Submittal #",   weight: 0.88, align: "left",   bold: true },
-  rfiNo:          { label: "RFI #",         weight: 0.62, align: "left",   bold: true },
+  submittalNo:    { label: "Submittal #",   weight: 0.90, align: "left",   bold: true },
+  rfiNo:          { label: "RFI #",         weight: 0.64, align: "left",   bold: true },
   specSection:    { label: "Spec",          weight: 0.50, align: "left" },
   rev:            { label: "Rev",           weight: 0.30, align: "center" },
   description:    { label: "Description",   weight: 1.50, align: "left" },
@@ -22,14 +22,11 @@ const PDF_COL_META = {
   recdConsultant: { label: "Rec'd Cons.",   weight: 0.59, align: "left" },
   returnedToCm:   { label: "Ret. to CM",    weight: 0.59, align: "left" },
   disposition:    { label: "Disposition",   weight: 0.68, align: "left" },
-  remarks:        { label: "Remarks",       weight: 1.24, align: "left" },
+  remarks:        { label: "Remarks",       weight: 1.22, align: "left" },
 };
 
 function getPdfStatusStyle(pal, status) {
-  const mk = (hexBg, hexInk) => {
-    const hexBar = deriveVibrantAccent(hexInk, "light");
-    return { bg: hexToRgb(hexBg), ink: hexToRgb(hexInk), bar: hexToRgb(hexBar), hexBg, hexInk, hexBar };
-  };
+  const mk = (hexBg, hexInk) => ({ bg: hexToRgb(hexBg), ink: hexToRgb(hexInk), hexBg, hexInk });
   switch (status) {
     case "complete": return mk(pal.statusCompleteBg, pal.statusCompleteInk);
     case "overdue":  return mk(pal.statusOverdueBg,  pal.statusOverdueInk);
@@ -176,7 +173,7 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
             cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
             if (cellData.column.index === 0) {
-              cellData.cell.styles.cellPadding = { top: 0.046, right: 0.036, bottom: 0.046, left: 0.095 };
+              cellData.cell.styles.cellPadding = { top: 0.046, right: 0.036, bottom: 0.046, left: 0.11 };
             } else if (cellData.column.index === daysColIdx) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
@@ -191,8 +188,8 @@ export function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle 
         if (rowStyle !== "classic" && cellData.section === "body" && rows.length && cellData.column.index === 0) {
           const st = rowStatuses[cellData.row.index] || "open";
           const c = getPdfStatusStyle(pal, st);
-          doc.setFillColor(...c.bar);
-          doc.rect(cellData.cell.x, cellData.cell.y, 0.052, cellData.cell.height, "F");
+          doc.setFillColor(...c.bg);
+          doc.rect(cellData.cell.x, cellData.cell.y, 0.068, cellData.cell.height, "F");
         }
       },
     });
@@ -257,7 +254,7 @@ export function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean
         const isCleanDays = rowStyle !== "classic" && col.type === "computed";
         const cellBg = isCleanDays ? c.hexBg : rowBg;
         const cellFg = isCleanDays ? c.hexInk : rowFg;
-        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexBar};padding-left:6pt;` : "";
+        const bandStyle = isCleanId ? `border-left:5pt solid ${c.hexBg};padding-left:6pt;` : "";
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};${bandStyle}">${escapeHtml(val)}</td>`;
       }).join("");

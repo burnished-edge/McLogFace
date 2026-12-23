@@ -62,25 +62,20 @@
   --ink-muted: #495769;
 
   /* 5-Tier Status Tokens (individually customizable in Settings) */
-  --st-complete-bg: #D7F3E0;
-  --st-complete-ink: #115129;
-  --st-complete-bar: #19B355;
+  --st-complete-bg: #B9E8CA;
+  --st-complete-ink: #0F4C26;
 
-  --st-overdue-bg: #FCDADA;
-  --st-overdue-ink: #8A1414;
-  --st-overdue-bar: #E31A1A;
+  --st-overdue-bg: #F7BABA;
+  --st-overdue-ink: #7F1212;
 
-  --st-soon-bg: #FDECC4;
-  --st-soon-ink: #7A4206;
-  --st-soon-bar: #F4860B;
+  --st-soon-bg: #FCF2CF;
+  --st-soon-ink: #6E3A04;
 
-  --st-progress-bg: #D8E9FC;
-  --st-progress-ink: #163F7A;
-  --st-progress-bar: #1A70E5;
+  --st-progress-bg: #B5DDF5;
+  --st-progress-ink: #143A70;
 
-  --st-open-bg: #E8ECF1;
-  --st-open-ink: #2C3A4B;
-  --st-open-bar: #8F9CAE;
+  --st-open-bg: #D4DDE8;
+  --st-open-ink: #293748;
 
   /* System Banner & File Stage Tokens */
   --warn-bg: #FEF6E0;
@@ -150,25 +145,20 @@
   --ink-secondary: #CBD5E1;
   --ink-muted: #94A3B8;
 
-  --st-complete-bg: #133220;
-  --st-complete-ink: #86EFAC;
-  --st-complete-bar: #3ED97A;
+  --st-complete-bg: #1B4B30;
+  --st-complete-ink: #BBF7D0;
 
-  --st-overdue-bg: #3B1518;
-  --st-overdue-ink: #FCA5A5;
-  --st-overdue-bar: #F45B5B;
+  --st-overdue-bg: #5C2025;
+  --st-overdue-ink: #FECACA;
 
-  --st-soon-bg: #38280E;
-  --st-soon-ink: #FCD34D;
-  --st-soon-bar: #F8C030;
+  --st-soon-bg: #573C14;
+  --st-soon-ink: #FDE68A;
 
-  --st-progress-bg: #152A47;
-  --st-progress-ink: #93C5FD;
-  --st-progress-bar: #4E97F8;
+  --st-progress-bg: #1E3F6B;
+  --st-progress-ink: #BFDBFE;
 
-  --st-open-bg: #232934;
-  --st-open-ink: #CBD5E1;
-  --st-open-bar: #94A3B8;
+  --st-open-bg: #333D4D;
+  --st-open-ink: #E2E8F0;
 
   --warn-bg: #33250D;
   --warn-border: #8B6016;
@@ -992,24 +982,24 @@ table.log-grid tbody td.id-col {
   box-shadow: 2px 0 0 var(--border-hairline);
 }
 
-/* Clean View: Prominent Left Status Color Band on First Cell (Text Stays Crisp Black/Primary) */
+/* Clean View: 8px Left Status Color Band Matching Toggle Button Fill (Text Stays Crisp Black/Primary) */
 table.log-grid:not(.classic-rows) tbody td.id-col::before {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 6px;
+  width: 8px;
   pointer-events: none;
   z-index: 2;
 }
-table.log-grid:not(.classic-rows) tbody tr[data-status="overdue"]  td.id-col::before { background: var(--st-overdue-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="soon"]     td.id-col::before { background: var(--st-soon-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="progress"] td.id-col::before { background: var(--st-progress-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="open"]     td.id-col::before { background: var(--st-open-bar); }
-table.log-grid:not(.classic-rows) tbody tr[data-status="complete"] td.id-col::before { background: var(--st-complete-bar); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="overdue"]  td.id-col::before { background: var(--st-overdue-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="soon"]     td.id-col::before { background: var(--st-soon-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="progress"] td.id-col::before { background: var(--st-progress-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="open"]     td.id-col::before { background: var(--st-open-bg); }
+table.log-grid:not(.classic-rows) tbody tr[data-status="complete"] td.id-col::before { background: var(--st-complete-bg); }
 table.log-grid:not(.classic-rows) tbody td.id-col .cell-input {
-  padding-left: 14px;
+  padding-left: 16px;
 }
 
 .row-check {
@@ -2844,7 +2834,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
         <div class="sheet-footer">
           <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
-          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.2</span>
+          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.3</span>
         </div>
       </section>
     </main>
@@ -3436,7 +3426,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   <script>
 (() => {
   "use strict";
-  const APP_VERSION = "4.1.2";
+  const APP_VERSION = "4.1.3";
 
       // --- src/core/config.js ---
 // =======================================================================
@@ -3713,16 +3703,16 @@ const PALETTE_FIELDS = [
   { key: "textMuted",        group: "Surfaces & Text",  label: "Secondary / Muted Text",desc: "Field labels, captions, spec tags, and helper text" },
 
   // Group: Status Colors
-  { key: "statusCompleteBg", group: "Status Colors",    label: "Complete — Fill",       desc: "Returned to CM card status band, badge, row tint, and PDF/Excel fill" },
-  { key: "statusCompleteInk",group: "Status Colors",    label: "Complete — Text/Accent",desc: "Returned to CM status text, indicator dot, and accent bar" },
-  { key: "statusOverdueBg",  group: "Status Colors",    label: "Overdue — Fill",        desc: "Past-due card status band, badge, row tint, and PDF/Excel fill" },
-  { key: "statusOverdueInk", group: "Status Colors",    label: "Overdue — Text/Accent", desc: "Past-due status text, indicator dot, and accent bar" },
-  { key: "statusSoonBg",     group: "Status Colors",    label: "Due Soon — Fill",       desc: "Due within 3 days card status band, badge, row tint, and PDF/Excel fill" },
-  { key: "statusSoonInk",    group: "Status Colors",    label: "Due Soon — Text/Accent",desc: "Due within 3 days status text, indicator dot, and accent bar" },
-  { key: "statusProgressBg", group: "Status Colors",    label: "In Progress — Fill",    desc: "Active/Consultant review card status band, badge, and PDF/Excel fill" },
-  { key: "statusProgressInk",group: "Status Colors",    label: "In Progress — Text/Accent", desc: "Active/Consultant status text, indicator dot, and accent bar" },
-  { key: "statusOpenBg",     group: "Status Colors",    label: "Open — Fill",           desc: "Not Started card status band, badge, row tint, and PDF/Excel fill" },
-  { key: "statusOpenInk",    group: "Status Colors",    label: "Open — Text/Accent",    desc: "Not Started status text, indicator dot, and accent bar" },
+  { key: "statusCompleteBg", group: "Status Colors",    label: "Complete — Fill",       desc: "Returned to CM toggle fill, Clean View column band, card header, and PDF/Excel fill" },
+  { key: "statusCompleteInk",group: "Status Colors",    label: "Complete — Text",       desc: "Returned to CM status text, indicator dot, and badge border" },
+  { key: "statusOverdueBg",  group: "Status Colors",    label: "Overdue — Fill",        desc: "Past-due toggle fill, Clean View column band, card header, and PDF/Excel fill" },
+  { key: "statusOverdueInk", group: "Status Colors",    label: "Overdue — Text",        desc: "Past-due status text, indicator dot, and badge border" },
+  { key: "statusSoonBg",     group: "Status Colors",    label: "Due Soon — Fill",       desc: "Due within 3 days toggle fill, Clean View column band, card header, and PDF/Excel fill" },
+  { key: "statusSoonInk",    group: "Status Colors",    label: "Due Soon — Text",       desc: "Due within 3 days status text, indicator dot, and badge border" },
+  { key: "statusProgressBg", group: "Status Colors",    label: "In Progress — Fill",    desc: "Active review toggle fill, Clean View column band, card header, and PDF/Excel fill" },
+  { key: "statusProgressInk",group: "Status Colors",    label: "In Progress — Text",    desc: "Active review status text, indicator dot, and badge border" },
+  { key: "statusOpenBg",     group: "Status Colors",    label: "Open — Fill",           desc: "Not Started toggle fill, Clean View column band, card header, and PDF/Excel fill" },
+  { key: "statusOpenInk",    group: "Status Colors",    label: "Open — Text",           desc: "Not Started status text, indicator dot, and badge border" },
 ];
 
 const DEFAULT_LIGHT_PALETTE = {
@@ -3736,16 +3726,16 @@ const DEFAULT_LIGHT_PALETTE = {
   borderColor:       "#C0C8D3",
   textPrimary:       "#0F172A",
   textMuted:         "#495769",
-  statusCompleteBg:  "#D7F3E0",
-  statusCompleteInk: "#115129",
-  statusOverdueBg:   "#FCDADA",
-  statusOverdueInk:  "#8A1414",
-  statusSoonBg:      "#FDECC4",
-  statusSoonInk:     "#7A4206",
-  statusProgressBg:  "#D8E9FC",
-  statusProgressInk: "#163F7A",
-  statusOpenBg:      "#E8ECF1",
-  statusOpenInk:     "#2C3A4B",
+  statusCompleteBg:  "#B9E8CA",
+  statusCompleteInk: "#0F4C26",
+  statusOverdueBg:   "#F7BABA",
+  statusOverdueInk:  "#7F1212",
+  statusSoonBg:      "#FCF2CF",
+  statusSoonInk:     "#6E3A04",
+  statusProgressBg:  "#B5DDF5",
+  statusProgressInk: "#143A70",
+  statusOpenBg:      "#D4DDE8",
+  statusOpenInk:     "#293748",
 };
 
 const DEFAULT_DARK_PALETTE = {
@@ -3759,16 +3749,16 @@ const DEFAULT_DARK_PALETTE = {
   borderColor:       "#303846",
   textPrimary:       "#F1F5F9",
   textMuted:         "#94A3B8",
-  statusCompleteBg:  "#133220",
-  statusCompleteInk: "#86EFAC",
-  statusOverdueBg:   "#3B1518",
-  statusOverdueInk:  "#FCA5A5",
-  statusSoonBg:      "#38280E",
-  statusSoonInk:     "#FCD34D",
-  statusProgressBg:  "#152A47",
-  statusProgressInk: "#93C5FD",
-  statusOpenBg:      "#232934",
-  statusOpenInk:     "#CBD5E1",
+  statusCompleteBg:  "#1B4B30",
+  statusCompleteInk: "#BBF7D0",
+  statusOverdueBg:   "#5C2025",
+  statusOverdueInk:  "#FECACA",
+  statusSoonBg:      "#573C14",
+  statusSoonInk:     "#FDE68A",
+  statusProgressBg:  "#1E3F6B",
+  statusProgressInk: "#BFDBFE",
+  statusOpenBg:      "#333D4D",
+  statusOpenInk:     "#E2E8F0",
 };
 
 function normalizeHex(val, fallback = null) {
@@ -5463,8 +5453,8 @@ function buildRowsFromDelimited(rawRows, mapping, targetTab = "submittals") {
 // 7. PDF Export (Matches Custom Palette, Visible Columns & Row Shading)
 // =======================================================================
 const PDF_COL_META = {
-  submittalNo:    { label: "Submittal #",   weight: 0.88, align: "left",   bold: true },
-  rfiNo:          { label: "RFI #",         weight: 0.62, align: "left",   bold: true },
+  submittalNo:    { label: "Submittal #",   weight: 0.90, align: "left",   bold: true },
+  rfiNo:          { label: "RFI #",         weight: 0.64, align: "left",   bold: true },
   specSection:    { label: "Spec",          weight: 0.50, align: "left" },
   rev:            { label: "Rev",           weight: 0.30, align: "center" },
   description:    { label: "Description",   weight: 1.50, align: "left" },
@@ -5479,14 +5469,11 @@ const PDF_COL_META = {
   recdConsultant: { label: "Rec'd Cons.",   weight: 0.59, align: "left" },
   returnedToCm:   { label: "Ret. to CM",    weight: 0.59, align: "left" },
   disposition:    { label: "Disposition",   weight: 0.68, align: "left" },
-  remarks:        { label: "Remarks",       weight: 1.24, align: "left" },
+  remarks:        { label: "Remarks",       weight: 1.22, align: "left" },
 };
 
 function getPdfStatusStyle(pal, status) {
-  const mk = (hexBg, hexInk) => {
-    const hexBar = deriveVibrantAccent(hexInk, "light");
-    return { bg: hexToRgb(hexBg), ink: hexToRgb(hexInk), bar: hexToRgb(hexBar), hexBg, hexInk, hexBar };
-  };
+  const mk = (hexBg, hexInk) => ({ bg: hexToRgb(hexBg), ink: hexToRgb(hexInk), hexBg, hexInk });
   switch (status) {
     case "complete": return mk(pal.statusCompleteBg, pal.statusCompleteInk);
     case "overdue":  return mk(pal.statusOverdueBg,  pal.statusOverdueInk);
@@ -5633,7 +5620,7 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
             cellData.cell.styles.fillColor = cellData.row.index % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
             cellData.cell.styles.textColor = st === "complete" ? textMutedRgb : textPrimaryRgb;
             if (cellData.column.index === 0) {
-              cellData.cell.styles.cellPadding = { top: 0.046, right: 0.036, bottom: 0.046, left: 0.095 };
+              cellData.cell.styles.cellPadding = { top: 0.046, right: 0.036, bottom: 0.046, left: 0.11 };
             } else if (cellData.column.index === daysColIdx) {
               cellData.cell.styles.fillColor = c.bg;
               cellData.cell.styles.textColor = c.ink;
@@ -5648,8 +5635,8 @@ function exportPdfLandscape({ data, activeTab, scope, rowScope, rowStyle = "clea
         if (rowStyle !== "classic" && cellData.section === "body" && rows.length && cellData.column.index === 0) {
           const st = rowStatuses[cellData.row.index] || "open";
           const c = getPdfStatusStyle(pal, st);
-          doc.setFillColor(...c.bar);
-          doc.rect(cellData.cell.x, cellData.cell.y, 0.052, cellData.cell.height, "F");
+          doc.setFillColor(...c.bg);
+          doc.rect(cellData.cell.x, cellData.cell.y, 0.068, cellData.cell.height, "F");
         }
       },
     });
@@ -5714,7 +5701,7 @@ function exportViaBrowserPrint({ data, scope, rowScope, rowStyle = "clean", getE
         const isCleanDays = rowStyle !== "classic" && col.type === "computed";
         const cellBg = isCleanDays ? c.hexBg : rowBg;
         const cellFg = isCleanDays ? c.hexInk : rowFg;
-        const bandStyle = isCleanId ? `border-left:4pt solid ${c.hexBar};padding-left:6pt;` : "";
+        const bandStyle = isCleanId ? `border-left:5pt solid ${c.hexBg};padding-left:6pt;` : "";
         const cls = `${col.type === "computed" || col.key === "rev" ? "c" : "l"}${(idx === 0 || col.type === "computed" || st === "overdue") ? " b" : ""}`;
         return `<td class="${cls}" style="background:${cellBg};color:${cellFg};border:0.5pt solid ${pal.borderColor};${bandStyle}">${escapeHtml(val)}</td>`;
       }).join("");
@@ -6652,19 +6639,14 @@ function applyThemeAndPalette() {
 
   root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
   root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
-  root.style.setProperty("--st-complete-bar", deriveVibrantAccent(pal.statusCompleteInk, state.themeMode));
   root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
   root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
-  root.style.setProperty("--st-overdue-bar", deriveVibrantAccent(pal.statusOverdueInk, state.themeMode));
   root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
   root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
-  root.style.setProperty("--st-soon-bar", deriveVibrantAccent(pal.statusSoonInk, state.themeMode));
   root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
   root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
-  root.style.setProperty("--st-progress-bar", deriveVibrantAccent(pal.statusProgressInk, state.themeMode));
   root.style.setProperty("--st-open-bg", pal.statusOpenBg);
   root.style.setProperty("--st-open-ink", pal.statusOpenInk);
-  root.style.setProperty("--st-open-bar", deriveVibrantAccent(pal.statusOpenInk, state.themeMode));
 
   // Sync segmented controls
   document.querySelectorAll("#themeModeGroup .seg-btn").forEach(btn => {
@@ -9166,19 +9148,14 @@ function applyPaletteCssVarsOnly() {
   root.style.setProperty("--ink-muted", pal.textMuted);
   root.style.setProperty("--st-complete-bg", pal.statusCompleteBg);
   root.style.setProperty("--st-complete-ink", pal.statusCompleteInk);
-  root.style.setProperty("--st-complete-bar", deriveVibrantAccent(pal.statusCompleteInk, state.themeMode));
   root.style.setProperty("--st-overdue-bg", pal.statusOverdueBg);
   root.style.setProperty("--st-overdue-ink", pal.statusOverdueInk);
-  root.style.setProperty("--st-overdue-bar", deriveVibrantAccent(pal.statusOverdueInk, state.themeMode));
   root.style.setProperty("--st-soon-bg", pal.statusSoonBg);
   root.style.setProperty("--st-soon-ink", pal.statusSoonInk);
-  root.style.setProperty("--st-soon-bar", deriveVibrantAccent(pal.statusSoonInk, state.themeMode));
   root.style.setProperty("--st-progress-bg", pal.statusProgressBg);
   root.style.setProperty("--st-progress-ink", pal.statusProgressInk);
-  root.style.setProperty("--st-progress-bar", deriveVibrantAccent(pal.statusProgressInk, state.themeMode));
   root.style.setProperty("--st-open-bg", pal.statusOpenBg);
   root.style.setProperty("--st-open-ink", pal.statusOpenInk);
-  root.style.setProperty("--st-open-bar", deriveVibrantAccent(pal.statusOpenInk, state.themeMode));
 }
 
 // Settings -> User & File
