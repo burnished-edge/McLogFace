@@ -2849,7 +2849,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
         <div class="sheet-footer">
           <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
-          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.3</span>
+          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.4</span>
         </div>
       </section>
     </main>
@@ -3150,30 +3150,30 @@ details.sub-group .file-list { padding: 0 6px 6px; }
         </div>
 
         <div id="fsApiWarning" class="note-box warn" style="display:none;">
-          <strong>Browser Note:</strong> Direct saving to the shared server file requires <strong>Desktop Microsoft Edge or Google Chrome</strong>. In this browser you can still open a JSON file in Read-Only mode and export PDF/Excel.
+          <strong>Browser Note:</strong> Direct saving to the shared database requires <strong>Desktop Microsoft Edge or Google Chrome</strong>. In this browser you can still open a database file in Read-Only mode and export PDF/Excel.
         </div>
 
         <div class="connect-stack">
           <button id="reconnectLastBtn" type="button" class="connect-btn primary" style="display:none;">
-            <strong id="reconnectLastTitle">Reconnect DO_NOT_DELETE_Log_Data.json</strong>
-            <span>One-click reconnect to your last shared log file (auto-locks if available)</span>
+            <strong id="reconnectLastTitle">Reconnect Database</strong>
+            <span>One-click reconnect to your last opened database (auto-locks if available)</span>
           </button>
 
           <button id="openSharedJsonBtn" type="button" class="connect-btn">
-            <strong>Open Existing Shared JSON (DO_NOT_DELETE_Log_Data.json)</strong>
-            <span>Connect to the shared server file · First user holds edit lock; others open Read-Only</span>
+            <strong>Open Existing Shared Database</strong>
+            <span>Connect to an existing project database · First user holds edit lock; others open Read-Only</span>
           </button>
 
           <button id="createSharedJsonBtn" type="button" class="connect-btn">
-            <strong id="createJsonTitle">Create New DO_NOT_DELETE_Log_Data.json on Server</strong>
-            <span id="createJsonDesc">Save a fresh shared JSON into your project folder and start editing immediately</span>
+            <strong id="createJsonTitle">Create New Blank Database</strong>
+            <span id="createJsonDesc">Save a new project database into your project folder and start editing immediately</span>
           </button>
         </div>
 
         <input id="fallbackJsonInput" type="file" accept=".json,application/json" hidden />
 
         <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;gap:10px;">
-          <span style="font-size:12px;color:var(--ink-muted);">All log data saves directly to the shared JSON file.</span>
+          <span style="font-size:12px;color:var(--ink-muted);">All log data saves directly to your shared project database file.</span>
           <button id="previewOfflineBtn" type="button" class="btn btn-subtle btn-sm">Preview Only</button>
         </div>
       </div>
@@ -3441,7 +3441,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   <script>
 (() => {
   "use strict";
-  const APP_VERSION = "4.1.3";
+  const APP_VERSION = "4.1.4";
 
       // --- src/core/config.js ---
 // =======================================================================
@@ -9358,14 +9358,17 @@ function openConnectModal() {
   const recBtn = document.getElementById("reconnectLastBtn");
   if (hasFsApi && state.storedFileHandle) {
     recBtn.style.display = "flex";
-    document.getElementById("reconnectLastTitle").textContent = `Reconnect ${state.storedFileHandle.name}`;
+    document.getElementById("reconnectLastTitle").textContent = `Reconnect Database: ${state.storedFileHandle.name}`;
   } else {
     recBtn.style.display = "none";
   }
   document.getElementById("createJsonTitle").textContent = APP_CONFIG.isPrefilled
-    ? `Create New DO_NOT_DELETE_Log_Data.json (Pre-Loaded with ${SEED_DATA.project.name})`
-    : "Create New Blank DO_NOT_DELETE_Log_Data.json on Server";
+    ? `Create New Database (Pre-Loaded with ${SEED_DATA.project.name})`
+    : "Create New Blank Database";
   document.getElementById("connectModal").classList.add("open");
+  if (hasFsApi && state.storedFileHandle && !connectModalEditIdentity) {
+    setTimeout(() => recBtn.focus(), 30);
+  }
 }
 
 function closeConnectModal() {
@@ -11127,6 +11130,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 
     state.mode = "reconnect_ready";
     renderAll();
+    openConnectModal();
     return;
   }
 

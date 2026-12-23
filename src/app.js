@@ -2604,14 +2604,17 @@ function openConnectModal() {
   const recBtn = document.getElementById("reconnectLastBtn");
   if (hasFsApi && state.storedFileHandle) {
     recBtn.style.display = "flex";
-    document.getElementById("reconnectLastTitle").textContent = `Reconnect ${state.storedFileHandle.name}`;
+    document.getElementById("reconnectLastTitle").textContent = `Reconnect Database: ${state.storedFileHandle.name}`;
   } else {
     recBtn.style.display = "none";
   }
   document.getElementById("createJsonTitle").textContent = APP_CONFIG.isPrefilled
-    ? `Create New DO_NOT_DELETE_Log_Data.json (Pre-Loaded with ${SEED_DATA.project.name})`
-    : "Create New Blank DO_NOT_DELETE_Log_Data.json on Server";
+    ? `Create New Database (Pre-Loaded with ${SEED_DATA.project.name})`
+    : "Create New Blank Database";
   document.getElementById("connectModal").classList.add("open");
+  if (hasFsApi && state.storedFileHandle && !connectModalEditIdentity) {
+    setTimeout(() => recBtn.focus(), 30);
+  }
 }
 
 function closeConnectModal() {
@@ -4373,6 +4376,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 
     state.mode = "reconnect_ready";
     renderAll();
+    openConnectModal();
     return;
   }
 
