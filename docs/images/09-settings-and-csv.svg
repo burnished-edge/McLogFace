@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="480" viewBox="0 0 1080 480" role="img" aria-label="Settings Modal and CSV/Excel Paste Import">
+  <title>Settings Modal and CSV/Excel Paste Import</title>
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <filter id="modalShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    <filter id="calloutShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
+    <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.8" fill="rgba(15,23,42,0.08)"/>
+    </pattern>
+  </defs>
+  <style>
+    .sans { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace; }
+  </style>
+<rect width="1080" height="480" rx="10" fill="#E4E8EC" stroke="#C0C8D3"/><rect x="18" y="18" width="532" height="444" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><rect x="18" y="18" width="532" height="44" rx="10" fill="#142F52"/><rect x="18" y="52" width="532" height="10" fill="#142F52"/><text x="36" y="46" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">Settings</text><rect x="18" y="62" width="532" height="34" fill="#F1F4F8"/><line x1="18" y1="96" x2="550" y2="96" stroke="#C0C8D3"/><text x="70" y="83" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#495769">Appearance</text><text x="174" y="83" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#495769">Dropdown Lists</text><text x="279" y="83" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#495769">User &amp; File</text><text x="377" y="83" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#4A8FE8">Folder Links</text><rect x="330" y="93" width="94" height="3" fill="#4A8FE8"/><text x="471" y="83" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#495769">Backups</text><text x="36" y="122" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">Shared Base Folder Paths</text><rect x="198" y="109" width="80" height="17" rx="3" fill="#E7F1FC" stroke="#B8D4F5"/><text x="238" y="121" text-anchor="middle" class="sans" font-size="9.5" font-weight="700" fill="#4A8FE8">Shared JSON</text><text x="36" y="140" class="sans" font-size="10.5" fill="#495769">UNC network paths (\\Server\Share\…) work identically for every teammate.</text><text x="36" y="162" class="sans" font-size="10.5" font-weight="700" fill="#334155">Submittals Root Folder Path</text><rect x="36" y="168" width="496" height="28" rx="5" fill="#FFFFFF" stroke="#C0C8D3"/><text x="46" y="186" class="mono" font-size="11" fill="#0F172A">\\Server\Projects\Harborview\04_CA\Submittals\</text><text x="36" y="214" class="sans" font-size="10.5" font-weight="700" fill="#334155">RFIs Root Folder Path</text><rect x="36" y="220" width="496" height="28" rx="5" fill="#FFFFFF" stroke="#C0C8D3"/><text x="46" y="238" class="mono" font-size="11" fill="#0F172A">\\Server\Projects\Harborview\04_CA\RFIs\</text>
+  <g>
+    <rect x="36" y="258" width="86" height="24" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="79" y="273.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Preset: ./</text>
+  </g>
+  <g>
+    <rect x="128" y="258" width="152" height="24" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="204" y="273.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Preset: ./Submittals &amp; ./RFIs</text>
+  </g>
+  <g>
+    <rect x="286" y="258" width="152" height="24" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="362" y="273.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Preset: UNC Share Template</text>
+  </g><line x1="36" y1="296" x2="532" y2="296" stroke="#D4DBE4"/><text x="36" y="316" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">Automatic &amp; Manual Folder Scanner</text><rect x="254" y="303" width="74" height="17" rx="3" fill="#F1F4F8" stroke="#C0C8D3"/><text x="291" y="315" text-anchor="middle" class="sans" font-size="9.5" font-weight="700" fill="#334155">This Device</text><text x="36" y="335" class="sans" font-size="10.5" fill="#334155">Connect Project Root… searches up to 3 levels deep for Submittals &amp; RFIs.</text><rect x="36" y="346" width="496" height="32" rx="5" fill="#E6F7EC" stroke="#16A34A"/><text x="46" y="366" class="sans" font-size="10.5" font-weight="600" fill="#115129">Connected: Submittals/ &amp; RFIs/ · Last refreshed 2:12 PM (24 files matched)</text>
+  <g>
+    <rect x="36" y="388" width="146" height="26" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="109" y="404.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Connect Project Root…</text>
+  </g>
+  <g>
+    <rect x="188" y="388" width="118" height="26" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="247" y="404.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Submittals Folder…</text>
+  </g>
+  <g>
+    <rect x="312" y="388" width="92" height="26" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="358" y="404.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">RFIs Folder…</text>
+  </g>
+  <g>
+    <rect x="410" y="388" width="122" height="26" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="471" y="404.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">Refresh Links Now</text>
+  </g><rect x="570" y="18" width="492" height="444" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><rect x="570" y="18" width="492" height="44" rx="10" fill="#142F52"/><rect x="570" y="52" width="492" height="10" fill="#142F52"/><text x="588" y="46" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">Import CSV or Paste from Excel</text><rect x="586" y="74" width="460" height="38" rx="6" fill="#F1F4F8" stroke="#D4DBE4"/><text x="596" y="97" class="sans" font-size="11" font-weight="700" fill="#334155">Target Log:</text><rect x="664" y="80" width="136" height="26" rx="5" fill="#FFFFFF" stroke="#C0C8D3"/><rect x="666" y="82" width="78" height="22" rx="3.5" fill="#4A8FE8"/><text x="705" y="97" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Submittals</text><text x="772" y="97" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#334155">RFIs</text>
+  <g>
+    <rect x="884" y="80" width="152" height="26" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="960" y="96.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Choose .csv / .tsv File…</text>
+  </g><text x="586" y="130" class="sans" font-size="10.5" font-weight="700" fill="#334155">Paste cells copied from Excel / Procore / Google Sheets (include header row):</text><rect x="586" y="138" width="460" height="74" rx="5" fill="#F8FAFC" stroke="#C0C8D3"/><text x="594" y="156" class="mono" font-size="10" font-weight="700" fill="#0F172A">Submittal #       Spec      Rev   Description            Due Date</text><text x="594" y="174" class="mono" font-size="10" fill="#334155">095100-001-000    09 51 00  000   Acoustic Ceiling Tile  01/05/2027</text><text x="594" y="192" class="mono" font-size="10" fill="#334155">087100-003-000    08 71 00  000   Door Hardware Sched.   01/08/2027</text><text x="586" y="232" class="sans" font-size="10.5" font-weight="700" fill="#495769">COLUMN MAPPING (AUTO-DETECTED)</text><rect x="908" y="219" width="138" height="19" rx="4" fill="#E6F7EC" stroke="#16A34A"/><text x="977" y="232" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#115129">2 rows ready (TSV/Excel)</text><rect x="586" y="244" width="226" height="50" rx="5" fill="#F1F4F8" stroke="#D4DBE4"/><text x="594" y="260" class="sans" font-size="10" font-weight="600" fill="#334155">Submittal # · 095100-001-000</text><rect x="594" y="266" width="210" height="22" rx="4" fill="#FFFFFF" stroke="#C0C8D3"/><text x="601" y="280" class="sans" font-size="11" font-weight="700" fill="#0F172A">Submittal #</text><text x="791" y="280" class="sans" font-size="10" fill="#495769">▾</text><rect x="820" y="244" width="226" height="50" rx="5" fill="#F1F4F8" stroke="#D4DBE4"/><text x="828" y="260" class="sans" font-size="10" font-weight="600" fill="#334155">Spec · 09 51 00</text><rect x="828" y="266" width="210" height="22" rx="4" fill="#FFFFFF" stroke="#C0C8D3"/><text x="835" y="280" class="sans" font-size="11" font-weight="700" fill="#0F172A">Spec Section</text><text x="1025" y="280" class="sans" font-size="10" fill="#495769">▾</text><rect x="586" y="302" width="226" height="50" rx="5" fill="#F1F4F8" stroke="#D4DBE4"/><text x="594" y="318" class="sans" font-size="10" font-weight="600" fill="#334155">Description · Acoustic Ceiling…</text><rect x="594" y="324" width="210" height="22" rx="4" fill="#FFFFFF" stroke="#C0C8D3"/><text x="601" y="338" class="sans" font-size="11" font-weight="700" fill="#0F172A">Description</text><text x="791" y="338" class="sans" font-size="10" fill="#495769">▾</text><rect x="820" y="302" width="226" height="50" rx="5" fill="#F1F4F8" stroke="#D4DBE4"/><text x="828" y="318" class="sans" font-size="10" font-weight="600" fill="#334155">Due Date · 01/05/2027</text><rect x="828" y="324" width="210" height="22" rx="4" fill="#FFFFFF" stroke="#C0C8D3"/><text x="835" y="338" class="sans" font-size="11" font-weight="700" fill="#0F172A">Due Date</text><text x="1025" y="338" class="sans" font-size="10" fill="#495769">▾</text><rect x="586" y="372" width="14" height="14" rx="3" fill="#4A8FE8"/><path d="M589 379 L592 382 L597 376" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><text x="606" y="383" class="sans" font-size="11" font-weight="600" fill="#0F172A">Skip items whose Submittal # / RFI # already exists in the log</text><line x1="570" y1="412" x2="1062" y2="412" stroke="#D4DBE4"/>
+  <g>
+    <rect x="866" y="423" width="70" height="28" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="901" y="441.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Cancel</text>
+  </g>
+  <g>
+    <rect x="944" y="423" width="102" height="28" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="995" y="441.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Import Rows</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="422" cy="68" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="422" y="72.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">1</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="290" cy="118" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="290" y="122.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">2</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="180" cy="386" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="180" y="390.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">3</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="1038" cy="154" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1038" y="158.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">4</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="1048" cy="224" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1048" y="228.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">5</text>
+  </g>
+</svg>

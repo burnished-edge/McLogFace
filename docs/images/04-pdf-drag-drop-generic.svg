@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" role="img" aria-label="PDF Drag and Drop Outcome 2: Generic PDF Review Modal">
+  <title>PDF Drag and Drop Outcome 2: Generic PDF Review Modal</title>
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <filter id="modalShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    <filter id="calloutShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
+    <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.8" fill="rgba(15,23,42,0.08)"/>
+    </pattern>
+  </defs>
+  <style>
+    .sans { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace; }
+  </style>
+<rect width="1080" height="600" rx="10" fill="#334155" stroke="#C0C8D3"/><rect x="14" y="12" width="1052" height="38" rx="7" fill="#FEF6E0" stroke="#D99B26" stroke-width="1.2"/><text x="28" y="35" class="sans" font-size="13" font-weight="700" fill="#6B3F05">PDF Drag &amp; Drop — Outcome 2: Generic or Unrecognized PDF (Review Modal Opens for User Input)</text><text x="1056" y="35" text-anchor="end" class="sans" font-size="11" font-weight="600" fill="#6B3F05">Default Setting: ☑ Review extracted fields before adding</text><rect x="22" y="62" width="1036" height="524" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><rect x="22" y="62" width="1036" height="52" rx="10" fill="#142F52"/><rect x="22" y="104" width="1036" height="10" fill="#142F52"/><text x="40" y="86" class="sans" font-size="15" font-weight="700" fill="#FFFFFF">Review Imported PDF (1 of 2)</text><text x="40" y="104" class="mono" font-size="11" fill="rgba(255,255,255,0.82)">ACME_Roof_Hatch_Transmittal.pdf</text><text x="1036" y="94" text-anchor="middle" class="sans" font-size="19" fill="rgba(255,255,255,0.8)">×</text><rect x="38" y="124" width="1004" height="40" rx="6" fill="#F1F4F8" stroke="#D4DBE4"/><text x="50" y="148" class="sans" font-size="11.5" font-weight="700" fill="#334155">Log Type:</text><rect x="114" y="131" width="134" height="26" rx="5" fill="#FFFFFF" stroke="#C0C8D3"/><rect x="116" y="133" width="74" height="22" rx="3.5" fill="#4A8FE8"/><text x="153" y="148" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Submittal</text><text x="218" y="148" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#334155">RFI</text><text x="470" y="148" class="sans" font-size="11.5" font-weight="700" fill="#334155">Parser Profile:</text><rect x="560" y="131" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#C0C8D3"/><text x="570" y="148" class="sans" font-size="11.5" font-weight="600" fill="#0F172A">Auto-Detect (Universal)</text><text x="728" y="148" class="sans" font-size="11" fill="#495769">▾</text><rect x="756" y="132" width="128" height="24" rx="4" fill="#FEF6E0" stroke="#D99B26" stroke-width="1.2"/><text x="820" y="148" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#6B3F05">Detected: Generic</text>
+      <text x="38" y="186" class="sans" font-size="10.5" font-weight="700" fill="#6B3F05">Submittal #  ← Enter manually</text>
+      <rect x="38" y="191" width="280" height="28" rx="4" fill="#FFFDF5" stroke="#D99B26" stroke-width="1.6"/>
+      <text x="46" y="209" class="mono" font-size="11.5" font-weight="500" fill="#495769">e.g. 077200-001-000</text>
+      
+      <text x="334" y="186" class="sans" font-size="10.5" font-weight="700" fill="#6B3F05">Spec Section  ← Enter manually</text>
+      <rect x="334" y="191" width="280" height="28" rx="4" fill="#FFFDF5" stroke="#D99B26" stroke-width="1.6"/>
+      <text x="342" y="209" class="mono" font-size="11.5" font-weight="500" fill="#495769">e.g. 07 72 00</text>
+      
+      <text x="38" y="232" class="sans" font-size="10.5" font-weight="700" fill="#334155">Rev</text>
+      <rect x="38" y="237" width="280" height="28" rx="4" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <text x="46" y="255" class="mono" font-size="11.5" font-weight="600" fill="#0F172A">000</text>
+      
+      <text x="334" y="232" class="sans" font-size="10.5" font-weight="700" fill="#334155">Disc.</text>
+      <rect x="334" y="237" width="280" height="28" rx="4" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <text x="342" y="255" class="sans" font-size="11.5" font-weight="600" fill="#0F172A">ARCH</text>
+      <text x="600" y="255" class="sans" font-size="10.5" fill="#495769">▾</text>
+      <text x="38" y="278" class="sans" font-size="10.5" font-weight="700" fill="#334155">Description</text>
+      <rect x="38" y="283" width="576" height="28" rx="4" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <text x="46" y="301" class="sans" font-size="11.5" font-weight="600" fill="#0F172A">ACME_Roof_Hatch_Transmittal (verify / edit title)</text>
+      
+      <text x="38" y="324" class="sans" font-size="10.5" font-weight="700" fill="#334155">Rec'd from CM</text>
+      <rect x="38" y="329" width="280" height="28" rx="4" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <text x="46" y="347" class="mono" font-size="11.5" font-weight="600" fill="#0F172A">12/20/2026</text>
+      
+      <text x="334" y="324" class="sans" font-size="10.5" font-weight="700" fill="#6B3F05">Due Date  ← Enter manually</text>
+      <rect x="334" y="329" width="280" height="28" rx="4" fill="#FFFDF5" stroke="#D99B26" stroke-width="1.6"/>
+      <text x="342" y="347" class="mono" font-size="11.5" font-weight="500" fill="#495769">MM/DD/YYYY (or type +14)</text>
+      
+      <text x="38" y="370" class="sans" font-size="10.5" font-weight="700" fill="#334155">Work Stage</text>
+      <rect x="38" y="375" width="280" height="28" rx="4" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <text x="46" y="393" class="sans" font-size="11.5" font-weight="600" fill="#0F172A">Not Started</text>
+      <text x="304" y="393" class="sans" font-size="10.5" fill="#495769">▾</text>
+      <text x="334" y="370" class="sans" font-size="10.5" font-weight="700" fill="#334155">Ball in Court</text>
+      <rect x="334" y="375" width="280" height="28" rx="4" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <text x="342" y="393" class="sans" font-size="11.5" font-weight="600" fill="#0F172A">Architect</text>
+      <text x="600" y="393" class="sans" font-size="10.5" fill="#495769">▾</text><rect x="38" y="416" width="576" height="114" rx="6" fill="#F1F4F8" stroke="#C0C8D3"/><text x="50" y="435" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">▾ Custom Field Regex Overrides (Optional · Saved in Shared JSON)</text><text x="50" y="451" class="sans" font-size="10" fill="#495769">Adapt McLogFace to a recurring non-standard GC cover sheet, then click Re-Parse &amp; Save Rules:</text><text x="50" y="469" class="sans" font-size="9.5" font-weight="700" fill="#334155">Submittal # Regex</text><rect x="50" y="473" width="268" height="22" rx="4" fill="#FFFFFF" stroke="#C0C8D3"/><text x="56" y="488" class="mono" font-size="10" fill="#0F172A">Package\s*ID:\s*([A-Z0-9\-]+)</text><text x="332" y="469" class="sans" font-size="9.5" font-weight="700" fill="#334155">Due Date Regex</text><rect x="332" y="473" width="268" height="22" rx="4" fill="#FFFFFF" stroke="#C0C8D3"/><text x="338" y="488" class="mono" font-size="10" fill="#0F172A">Return\s*By:\s*([0-9\/]+)</text>
+  <g>
+    <rect x="50" y="502" width="152" height="22" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="126" y="516.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Re-Parse &amp; Save Rules</text>
+  </g>
+  <g>
+    <rect x="210" y="502" width="122" height="22" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="271" y="516.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#334155">Clear Custom Rules</text>
+  </g><text x="630" y="188" class="sans" font-size="10.5" font-weight="700" fill="#495769">EXTRACTED PDF TEXT (PAGE 1 &amp; 2)</text><rect x="630" y="196" width="412" height="334" rx="6" fill="#F8FAFC" stroke="#C0C8D3"/><text x="642" y="216" class="mono" font-size="10.2" font-weight="700" fill="#4A8FE8">--- PAGE 1 ---</text><text x="642" y="231.5" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">ACME CONTRACTORS INC.</text><text x="642" y="247" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">TRANSMITTAL LETTER</text><text x="642" y="262.5" class="mono" font-size="10.2" font-weight="400" fill="#0F172A"></text><text x="642" y="278" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">Project: Harborview Civic Pavilion</text><rect x="636" y="282.5" width="400" height="15" rx="2" fill="#FCF2CF"/><text x="642" y="293.5" class="mono" font-size="10.2" font-weight="700" fill="#0F172A">Package ID: 077200-001-000</text><text x="642" y="309" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">Date Sent: 12/20/2026</text><rect x="636" y="313.5" width="400" height="15" rx="2" fill="#FCF2CF"/><text x="642" y="324.5" class="mono" font-size="10.2" font-weight="700" fill="#0F172A">Return By: 01/03/2027</text><rect x="636" y="329" width="400" height="15" rx="2" fill="#FCF2CF"/><text x="642" y="340" class="mono" font-size="10.2" font-weight="700" fill="#0F172A">Division: 07 72 00 Roof Accessories</text><text x="642" y="355.5" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">Item: Bilco Type S-50 Roof Hatch</text><text x="642" y="371" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">      Thermally Broken Aluminum</text><text x="642" y="386.5" class="mono" font-size="10.2" font-weight="400" fill="#0F172A"></text><text x="642" y="402" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">Please review and return stamped</text><text x="642" y="417.5" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">copy to project engineer.</text><text x="642" y="433" class="mono" font-size="10.2" font-weight="400" fill="#0F172A"></text><text x="642" y="448.5" class="mono" font-size="10.2" font-weight="700" fill="#4A8FE8">--- PAGE 2 ---</text><text x="642" y="464" class="mono" font-size="10.2" font-weight="400" fill="#0F172A">(Product Data Cut Sheet)</text><text x="642" y="479.5" class="mono" font-size="10.2" font-weight="400" fill="#495769">Note: If a scanned image PDF has</text><text x="642" y="495" class="mono" font-size="10.2" font-weight="400" fill="#495769">no OCR text, this box displays:</text><text x="642" y="510.5" class="mono" font-size="10.2" font-weight="400" fill="#495769">(No text) — type fields on the left.</text><line x1="22" y1="538" x2="1058" y2="538" stroke="#D4DBE4"/><rect x="22" y="539" width="1036" height="47" rx="0" fill="#F1F4F8"/>
+  <g>
+    <rect x="38" y="548" width="84" height="28" rx="5" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="80" y="566.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Skip File</text>
+  </g>
+  <g>
+    <rect x="788" y="548" width="148" height="28" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="862" y="566.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Import All Remaining</text>
+  </g>
+  <g>
+    <rect x="946" y="548" width="96" height="28" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="994" y="566.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Add to Log</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="900" cy="128" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="900" y="132.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">1</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="306" cy="204" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="306" y="208.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">2</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="886" cy="214" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="886" y="218.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">3</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="594" cy="434" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="594" y="438.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">4</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="1042" cy="540" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1042" y="544.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">5</text>
+  </g>
+</svg>

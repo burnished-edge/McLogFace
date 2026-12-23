@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="480" viewBox="0 0 1080 480" role="img" aria-label="Excel-Speed Table Editing, Filters &amp; Bulk Actions">
+  <title>Excel-Speed Table Editing, Filters &amp; Bulk Actions</title>
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <filter id="modalShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    <filter id="calloutShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
+    <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.8" fill="rgba(15,23,42,0.08)"/>
+    </pattern>
+  </defs>
+  <style>
+    .sans { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace; }
+  </style>
+<rect width="1080" height="480" rx="10" fill="#E4E8EC" stroke="#C0C8D3"/><rect x="18" y="18" width="1044" height="372" rx="8" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#cardShadow)"/><rect x="18" y="18" width="1044" height="36" rx="8" fill="#243E61"/><rect x="18" y="44" width="1044" height="10" fill="#243E61"/><rect x="29" y="30" width="12" height="12" rx="2" fill="#4A8FE8" stroke="#FFFFFF"/><text x="35" y="39" text-anchor="middle" class="sans" font-size="10" font-weight="800" fill="#FFFFFF">−</text><line x1="52" y1="18" x2="52" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="59" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Submittal #</text><rect x="160" y="27" width="15" height="17" rx="3" fill="rgba(255,255,255,0.12)"/><polygon points="164,31 171,31 168.5,35 168.5,39 166.5,38 166.5,35" fill="#FFFFFF"/><line x1="180" y1="18" x2="180" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="187" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Description</text><rect x="384" y="27" width="15" height="17" rx="3" fill="rgba(255,255,255,0.12)"/><polygon points="388,31 395,31 392.5,35 392.5,39 390.5,38 390.5,35" fill="#FFFFFF"/><line x1="404" y1="18" x2="404" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="411" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Disc.</text><rect x="456" y="27" width="15" height="17" rx="3" fill="#4A8FE8"/><polygon points="460,31 467,31 464.5,35 464.5,39 462.5,38 462.5,35" fill="#FFFFFF"/><line x1="476" y1="18" x2="476" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="483" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Work Stage</text><rect x="568" y="27" width="15" height="17" rx="3" fill="rgba(255,255,255,0.12)"/><polygon points="572,31 579,31 576.5,35 576.5,39 574.5,38 574.5,35" fill="#FFFFFF"/><line x1="588" y1="18" x2="588" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="595" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Ball in Court</text><rect x="676" y="27" width="15" height="17" rx="3" fill="rgba(255,255,255,0.12)"/><polygon points="680,31 687,31 684.5,35 684.5,39 682.5,38 682.5,35" fill="#FFFFFF"/><line x1="696" y1="18" x2="696" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="703" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Due Date</text><rect x="770" y="27" width="15" height="17" rx="3" fill="rgba(255,255,255,0.12)"/><polygon points="774,31 781,31 778.5,35 778.5,39 776.5,38 776.5,35" fill="#FFFFFF"/><line x1="790" y1="18" x2="790" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="797" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Days Left</text><rect x="852" y="27" width="15" height="17" rx="3" fill="rgba(255,255,255,0.12)"/><polygon points="856,31 863,31 860.5,35 860.5,39 858.5,38 858.5,35" fill="#FFFFFF"/><line x1="872" y1="18" x2="872" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="879" y="40" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Returned</text><rect x="944" y="27" width="15" height="17" rx="3" fill="rgba(255,255,255,0.12)"/><polygon points="948,31 955,31 952.5,35 952.5,39 950.5,38 950.5,35" fill="#FFFFFF"/><line x1="964" y1="18" x2="964" y2="54" stroke="rgba(255,255,255,0.16)"/><text x="1013" y="40" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Actions</text><rect x="402.5" y="22" width="3" height="28" rx="1.5" fill="#4A8FE8"/><rect x="18" y="54" width="1044" height="46" fill="#F3F8FE"/><line x1="18" y1="100" x2="1062" y2="100" stroke="#D4DBE4"/><rect x="29" y="71" width="12" height="12" rx="2" fill="#4A8FE8" stroke="#4A8FE8"/><path d="M31.5 77 L34 80 L38.5 74" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><rect x="52" y="54" width="8" height="46" fill="#F7BABA"/><text x="66" y="81" class="mono" font-size="10.5" font-weight="700" fill="#0F172A">237313-001-000</text><line x1="180" y1="54" x2="180" y2="100" stroke="#D4DBE4"/><text x="187" y="81" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Air Handling Units (AHU-1/2)</text><line x1="404" y1="54" x2="404" y2="100" stroke="#D4DBE4"/><text x="411" y="81" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">MEP</text><line x1="476" y1="54" x2="476" y2="100" stroke="#D4DBE4"/><text x="483" y="81" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">In Progress</text><line x1="588" y1="54" x2="588" y2="100" stroke="#D4DBE4"/><rect x="589" y="55" width="106" height="44" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="2.2"/><text x="595" y="81" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Architect</text><line x1="696" y1="54" x2="696" y2="100" stroke="#D4DBE4"/><text x="703" y="81" class="mono" font-size="10.5" font-weight="500" fill="#0F172A">12/18/2026</text><line x1="790" y1="54" x2="790" y2="100" stroke="#D4DBE4"/>
+  <g>
+    <rect x="800" y="66" width="58" height="22" rx="11" fill="#F7BABA" stroke="#F7BABA" stroke-width="1"/>
+    
+    <text x="829" y="80.85" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#7F1212">-4 d</text>
+  </g><line x1="872" y1="54" x2="872" y2="100" stroke="#D4DBE4"/><text x="879" y="81" class="mono" font-size="10.5" font-weight="500" fill="#495769">--</text><line x1="964" y1="54" x2="964" y2="100" stroke="#D4DBE4"/><rect x="974" y="65" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="986" y="81" text-anchor="middle" class="sans" font-size="13" fill="#0F172A">↻</text><rect x="1002" y="65" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="1014" y="80" text-anchor="middle" class="sans" font-size="11.5" fill="#0F172A">❐</text><rect x="1030" y="65" width="24" height="24" rx="4" fill="#FDECEC" stroke="#F5BDBD"/><text x="1042" y="80" text-anchor="middle" class="sans" font-size="11.5" fill="#8A1414">✕</text><rect x="18" y="100" width="1044" height="46" fill="#F3F8FE"/><line x1="18" y1="146" x2="1062" y2="146" stroke="#D4DBE4"/><rect x="29" y="117" width="12" height="12" rx="2" fill="#4A8FE8" stroke="#4A8FE8"/><path d="M31.5 123 L34 126 L38.5 120" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><rect x="52" y="100" width="8" height="46" fill="#FCF2CF"/><text x="66" y="127" class="mono" font-size="10.5" font-weight="700" fill="#0F172A">230593-002-000</text><line x1="180" y1="100" x2="180" y2="146" stroke="#D4DBE4"/><text x="187" y="127" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Testing, Adjusting &amp; Balancing</text><line x1="404" y1="100" x2="404" y2="146" stroke="#D4DBE4"/><text x="411" y="127" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">MEP</text><line x1="476" y1="100" x2="476" y2="146" stroke="#D4DBE4"/><text x="483" y="127" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">In Progress</text><line x1="588" y1="100" x2="588" y2="146" stroke="#D4DBE4"/><rect x="589" y="101" width="106" height="44" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.2"/><text x="595" y="127" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Architect</text><line x1="696" y1="100" x2="696" y2="146" stroke="#D4DBE4"/><text x="703" y="127" class="mono" font-size="10.5" font-weight="500" fill="#0F172A">12/24/2026</text><line x1="790" y1="100" x2="790" y2="146" stroke="#D4DBE4"/>
+  <g>
+    <rect x="800" y="112" width="58" height="22" rx="11" fill="#FCF2CF" stroke="#FCF2CF" stroke-width="1"/>
+    
+    <text x="829" y="126.85" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#6E3A04">2 d</text>
+  </g><line x1="872" y1="100" x2="872" y2="146" stroke="#D4DBE4"/><text x="879" y="127" class="mono" font-size="10.5" font-weight="500" fill="#495769">--</text><line x1="964" y1="100" x2="964" y2="146" stroke="#D4DBE4"/><rect x="974" y="111" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="986" y="127" text-anchor="middle" class="sans" font-size="13" fill="#0F172A">↻</text><rect x="1002" y="111" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="1014" y="126" text-anchor="middle" class="sans" font-size="11.5" fill="#0F172A">❐</text><rect x="1030" y="111" width="24" height="24" rx="4" fill="#FDECEC" stroke="#F5BDBD"/><text x="1042" y="126" text-anchor="middle" class="sans" font-size="11.5" fill="#8A1414">✕</text><rect x="18" y="146" width="1044" height="46" fill="#F3F8FE"/><line x1="18" y1="192" x2="1062" y2="192" stroke="#D4DBE4"/><rect x="29" y="163" width="12" height="12" rx="2" fill="#4A8FE8" stroke="#4A8FE8"/><path d="M31.5 169 L34 172 L38.5 166" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><rect x="52" y="146" width="8" height="46" fill="#B5DDF5"/><text x="66" y="173" class="mono" font-size="10.5" font-weight="700" fill="#0F172A">260519-001-000</text><line x1="180" y1="146" x2="180" y2="192" stroke="#D4DBE4"/><text x="187" y="173" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Low-Voltage Power Conductors</text><line x1="404" y1="146" x2="404" y2="192" stroke="#D4DBE4"/><text x="411" y="173" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">MEP</text><line x1="476" y1="146" x2="476" y2="192" stroke="#D4DBE4"/><text x="483" y="173" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">In Progress</text><line x1="588" y1="146" x2="588" y2="192" stroke="#D4DBE4"/><rect x="589" y="147" width="106" height="44" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.2"/><text x="595" y="173" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Architect</text><line x1="696" y1="146" x2="696" y2="192" stroke="#D4DBE4"/><text x="703" y="173" class="mono" font-size="10.5" font-weight="500" fill="#0F172A">12/30/2026</text><line x1="790" y1="146" x2="790" y2="192" stroke="#D4DBE4"/>
+  <g>
+    <rect x="800" y="158" width="58" height="22" rx="11" fill="#B5DDF5" stroke="#B5DDF5" stroke-width="1"/>
+    
+    <text x="829" y="172.85" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#143A70">8 d</text>
+  </g><line x1="872" y1="146" x2="872" y2="192" stroke="#D4DBE4"/><text x="879" y="173" class="mono" font-size="10.5" font-weight="500" fill="#495769">--</text><line x1="964" y1="146" x2="964" y2="192" stroke="#D4DBE4"/><rect x="974" y="157" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="986" y="173" text-anchor="middle" class="sans" font-size="13" fill="#0F172A">↻</text><rect x="1002" y="157" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="1014" y="172" text-anchor="middle" class="sans" font-size="11.5" fill="#0F172A">❐</text><rect x="1030" y="157" width="24" height="24" rx="4" fill="#FDECEC" stroke="#F5BDBD"/><text x="1042" y="172" text-anchor="middle" class="sans" font-size="11.5" fill="#8A1414">✕</text><rect x="18" y="192" width="1044" height="46" fill="#FFFFFF"/><line x1="18" y1="238" x2="1062" y2="238" stroke="#D4DBE4"/><rect x="29" y="209" width="12" height="12" rx="2" fill="#FFFFFF" stroke="#C0C8D3"/><rect x="52" y="192" width="8" height="46" fill="#D4DDE8"/><text x="66" y="219" class="mono" font-size="10.5" font-weight="700" fill="#0F172A">221116-001-000</text><line x1="180" y1="192" x2="180" y2="238" stroke="#D4DBE4"/><text x="187" y="219" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Domestic Water Piping &amp; Valves</text><line x1="404" y1="192" x2="404" y2="238" stroke="#D4DBE4"/><text x="411" y="219" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">MEP</text><line x1="476" y1="192" x2="476" y2="238" stroke="#D4DBE4"/><text x="483" y="219" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Not Started</text><line x1="588" y1="192" x2="588" y2="238" stroke="#D4DBE4"/><text x="595" y="219" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Consultant</text><line x1="696" y1="192" x2="696" y2="238" stroke="#D4DBE4"/><text x="703" y="219" class="mono" font-size="10.5" font-weight="500" fill="#0F172A">01/05/2027</text><line x1="790" y1="192" x2="790" y2="238" stroke="#D4DBE4"/>
+  <g>
+    <rect x="800" y="204" width="58" height="22" rx="11" fill="#D4DDE8" stroke="#D4DDE8" stroke-width="1"/>
+    
+    <text x="829" y="218.85" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#293748">14 d</text>
+  </g><line x1="872" y1="192" x2="872" y2="238" stroke="#D4DBE4"/><rect x="876" y="200" width="84" height="30" rx="4" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.5"/><text x="882" y="219" class="mono" font-size="10.5" font-weight="700" fill="#4A8FE8">t → Today</text><line x1="964" y1="192" x2="964" y2="238" stroke="#D4DBE4"/><rect x="974" y="203" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="986" y="219" text-anchor="middle" class="sans" font-size="13" fill="#0F172A">↻</text><rect x="1002" y="203" width="24" height="24" rx="4" fill="#F1F4F8" stroke="#D4DBE4"/><text x="1014" y="218" text-anchor="middle" class="sans" font-size="11.5" fill="#0F172A">❐</text><rect x="1030" y="203" width="24" height="24" rx="4" fill="#FDECEC" stroke="#F5BDBD"/><text x="1042" y="218" text-anchor="middle" class="sans" font-size="11.5" fill="#8A1414">✕</text><rect x="248" y="58" width="228" height="232" rx="8" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><text x="260" y="80" class="sans" font-size="12" font-weight="700" fill="#0F172A">Filter: Disc.</text><text x="460" y="80" text-anchor="middle" class="sans" font-size="14" fill="#495769">×</text>
+  <g>
+    <rect x="260" y="90" width="98" height="22" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="309" y="104.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Sort A → Z</text>
+  </g>
+  <g>
+    <rect x="364" y="90" width="98" height="22" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="413" y="104.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Sort Z → A</text>
+  </g><rect x="260" y="120" width="204" height="24" rx="4" fill="#FFFFFF" stroke="#C0C8D3"/><text x="268" y="136" class="sans" font-size="10.5" fill="#495769">Search values…</text><rect x="262" y="152" width="12" height="12" rx="2" fill="#FFFFFF" stroke="#C0C8D3"/><text x="280" y="162" class="sans" font-size="11" font-weight="500" fill="#0F172A">(Select All)</text><rect x="262" y="172" width="12" height="12" rx="2" fill="#FFFFFF" stroke="#C0C8D3"/><text x="280" y="182" class="sans" font-size="11" font-weight="500" fill="#0F172A">ARCH</text><text x="462" y="182" text-anchor="end" class="mono" font-size="10.5" fill="#495769">4</text><rect x="262" y="192" width="12" height="12" rx="2" fill="#4A8FE8" stroke="#4A8FE8"/><path d="M264.5 198 L267 201 L271.5 195" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><text x="280" y="202" class="sans" font-size="11" font-weight="700" fill="#0F172A">MEP</text><text x="462" y="202" text-anchor="end" class="mono" font-size="10.5" fill="#495769">4</text><rect x="262" y="212" width="12" height="12" rx="2" fill="#FFFFFF" stroke="#C0C8D3"/><text x="280" y="222" class="sans" font-size="11" font-weight="500" fill="#0F172A">STRUCT</text><text x="462" y="222" text-anchor="end" class="mono" font-size="10.5" fill="#495769">2</text><rect x="262" y="232" width="12" height="12" rx="2" fill="#FFFFFF" stroke="#C0C8D3"/><text x="280" y="242" class="sans" font-size="11" font-weight="500" fill="#0F172A">FA</text><text x="462" y="242" text-anchor="end" class="mono" font-size="10.5" fill="#495769">1</text><line x1="248" y1="256" x2="476" y2="256" stroke="#D4DBE4"/>
+  <g>
+    <rect x="260" y="262" width="86" height="22" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="303" y="276.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Clear Filter</text>
+  </g>
+  <g>
+    <rect x="404" y="262" width="60" height="22" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="434" y="276.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">Apply</text>
+  </g><rect x="94" y="408" width="892" height="52" rx="10" fill="#142F52" filter="url(#modalShadow)"/><text x="112" y="439" class="sans" font-size="12.5" font-weight="700" fill="#FFFFFF">3 cells (Ball in Court)</text><rect x="272" y="419" width="132" height="30" rx="5" fill="#FFFFFF"/><text x="282" y="438" class="sans" font-size="12" font-weight="600" fill="#0F172A">Consultant</text><text x="390" y="438" class="sans" font-size="11" fill="#495769">▾</text>
+  <g>
+    <rect x="412" y="419" width="64" height="30" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="444" y="438.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Apply</text>
+  </g>
+  <g>
+    <rect x="486" y="419" width="96" height="30" rx="5" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+    <text x="534" y="438.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Fill Down</text>
+  </g>
+  <g>
+    <rect x="590" y="419" width="96" height="30" rx="5" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+    <text x="638" y="438.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Clear Cells</text>
+  </g>
+  <g>
+    <rect x="694" y="419" width="106" height="30" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="747" y="438.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Edit Fields…</text>
+  </g>
+  <g>
+    <rect x="808" y="419" width="108" height="30" rx="5" fill="#FDECEC" stroke="#DC2626" stroke-width="1"/>
+    <text x="862" y="438.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#8A1414">Delete Rows</text>
+  </g><text x="960" y="440" text-anchor="middle" class="sans" font-size="18" fill="rgba(255,255,255,0.75)">×</text>
+  <g filter="url(#calloutShadow)">
+    <circle cx="404" cy="16" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="404" y="20.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">1</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="474" cy="70" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="474" y="74.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">2</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="682" cy="104" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="682" y="108.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">3</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="916" cy="246" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="916" y="250.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">4</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="976" cy="62" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="976" y="66.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">5</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="96" cy="408" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="96" y="412.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">6</text>
+  </g>
+</svg>

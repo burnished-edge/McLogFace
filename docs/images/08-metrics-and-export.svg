@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="470" viewBox="0 0 1080 470" role="img" aria-label="Turnaround Metrics and Export Modal">
+  <title>Turnaround Metrics and Export Modal</title>
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <filter id="modalShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    <filter id="calloutShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
+    <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.8" fill="rgba(15,23,42,0.08)"/>
+    </pattern>
+  </defs>
+  <style>
+    .sans { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace; }
+  </style>
+<rect width="1080" height="470" rx="10" fill="#E4E8EC" stroke="#C0C8D3"/><rect x="18" y="18" width="560" height="434" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><rect x="18" y="18" width="560" height="52" rx="10" fill="#142F52"/><rect x="18" y="60" width="560" height="10" fill="#142F52"/><text x="36" y="42" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">Turnaround &amp; Bottleneck Metrics</text><text x="36" y="59" class="sans" font-size="11" fill="rgba(255,255,255,0.82)">Submittals · 18 total (7 open, 11 complete)</text><rect x="34" y="84" width="258" height="66" rx="7" fill="#F1F4F8" stroke="#D4DBE4"/><text x="46" y="102" class="sans" font-size="9.5" font-weight="700" fill="#495769">AVG TOTAL TURNAROUND</text><text x="46" y="126" class="mono" font-size="20" font-weight="800" fill="#0F172A">9.4d</text><text x="46" y="141" class="sans" font-size="10" fill="#495769">From 11 returned items</text><rect x="302" y="84" width="258" height="66" rx="7" fill="#F1F4F8" stroke="#D4DBE4"/><text x="314" y="102" class="sans" font-size="9.5" font-weight="700" fill="#495769">AVG CONSULTANT REVIEW</text><text x="314" y="126" class="mono" font-size="20" font-weight="800" fill="#0F172A">5.2d</text><text x="314" y="141" class="sans" font-size="10" fill="#495769">From 6 consultant cycles</text><rect x="34" y="160" width="258" height="66" rx="7" fill="#F1F4F8" stroke="#D4DBE4"/><text x="46" y="178" class="sans" font-size="9.5" font-weight="700" fill="#495769">ON-TIME RETURN RATE</text><text x="46" y="202" class="mono" font-size="20" font-weight="800" fill="#0F172A">82%</text><text x="46" y="217" class="sans" font-size="10" fill="#495769">9 of 11 returned by Due Date</text><rect x="302" y="160" width="258" height="66" rx="7" fill="#F1F4F8" stroke="#D4DBE4"/><text x="314" y="178" class="sans" font-size="9.5" font-weight="700" fill="#495769">OPEN / OVERDUE</text><text x="314" y="202" class="mono" font-size="20" font-weight="800" fill="#7F1212">7 / 2 late</text><text x="314" y="217" class="sans" font-size="10" fill="#495769">1 due within 3 days</text><rect x="34" y="244" width="258" height="154" rx="7" fill="#FFFFFF" stroke="#D4DBE4"/><text x="46" y="264" class="sans" font-size="10" font-weight="700" fill="#495769">OPEN BY BALL IN COURT (CLICK TO FILTER)</text><text x="46" y="288" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Consultant</text><text x="280" y="288" text-anchor="end" class="sans" font-size="10.5" fill="#334155">4 open · <tspan font-weight="700" fill="#7F1212">2 overdue</tspan></text><rect x="46" y="294" width="234" height="10" rx="5" fill="#F1F4F8"/><rect x="46" y="294" width="105" height="10" rx="5" fill="#DC2626"/><rect x="151" y="294" width="105" height="10" rx="4" fill="#4A8FE8"/><text x="46" y="326" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Architect</text><text x="280" y="326" text-anchor="end" class="sans" font-size="10.5" fill="#334155">2 open</text><rect x="46" y="332" width="234" height="10" rx="5" fill="#F1F4F8"/><rect x="46" y="332" width="105" height="10" rx="4" fill="#4A8FE8"/><text x="46" y="364" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">CM</text><text x="280" y="364" text-anchor="end" class="sans" font-size="10.5" fill="#334155">1 open</text><rect x="46" y="370" width="234" height="10" rx="5" fill="#F1F4F8"/><rect x="46" y="370" width="51" height="10" rx="4" fill="#4A8FE8"/><rect x="302" y="244" width="258" height="154" rx="7" fill="#FFFFFF" stroke="#D4DBE4"/><text x="314" y="264" class="sans" font-size="10" font-weight="700" fill="#495769">OPEN BY DISCIPLINE (CLICK TO FILTER)</text><text x="314" y="288" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">MEP</text><text x="548" y="288" text-anchor="end" class="sans" font-size="10.5" fill="#334155">3 open · <tspan font-weight="700" fill="#7F1212">1 overdue</tspan></text><rect x="314" y="294" width="234" height="10" rx="5" fill="#F1F4F8"/><rect x="314" y="294" width="70" height="10" rx="5" fill="#DC2626"/><rect x="384" y="294" width="140" height="10" rx="4" fill="#4A8FE8"/><text x="314" y="326" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">STRUCT</text><text x="548" y="326" text-anchor="end" class="sans" font-size="10.5" fill="#334155">2 open · <tspan font-weight="700" fill="#7F1212">1 overdue</tspan></text><rect x="314" y="332" width="234" height="10" rx="5" fill="#F1F4F8"/><rect x="314" y="332" width="70" height="10" rx="5" fill="#DC2626"/><rect x="384" y="332" width="70" height="10" rx="4" fill="#4A8FE8"/><text x="314" y="364" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">ARCH</text><text x="548" y="364" text-anchor="end" class="sans" font-size="10.5" fill="#334155">2 open</text><rect x="314" y="370" width="234" height="10" rx="5" fill="#F1F4F8"/><rect x="314" y="370" width="140" height="10" rx="4" fill="#4A8FE8"/>
+  <g>
+    <rect x="498" y="414" width="64" height="26" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="530" y="431.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Done</text>
+  </g><rect x="602" y="18" width="460" height="434" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><rect x="602" y="18" width="460" height="46" rx="10" fill="#142F52"/><rect x="602" y="54" width="460" height="10" fill="#142F52"/><text x="620" y="47" class="sans" font-size="14.5" font-weight="700" fill="#FFFFFF">Export Project Log</text><text x="620" y="86" class="sans" font-size="11" font-weight="700" fill="#334155">1. Format</text>
+      <rect x="620" y="94" width="206" height="30" rx="6" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.5"/>
+      <circle cx="634" cy="109" r="5.5" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.5"/>
+      <circle cx="634" cy="109" r="3" fill="#4A8FE8"/>
+      <text x="646" y="113" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">PDF (8.5&quot;×11&quot; Landscape)</text>
+      <rect x="836" y="94" width="208" height="30" rx="6" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <circle cx="850" cy="109" r="5.5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1.5"/>
+      
+      <text x="862" y="113" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Excel Workbook (.xlsx)</text><text x="620" y="146" class="sans" font-size="11" font-weight="700" fill="#334155">2. Sections to Include</text>
+      <rect x="620" y="154" width="178" height="30" rx="6" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.5"/>
+      <circle cx="634" cy="169" r="5.5" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.5"/>
+      <circle cx="634" cy="169" r="3" fill="#4A8FE8"/>
+      <text x="646" y="173" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Both (Separate Pages)</text>
+      <rect x="806" y="154" width="126" height="30" rx="6" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <circle cx="820" cy="169" r="5.5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1.5"/>
+      
+      <text x="832" y="173" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">Submittals Only</text>
+      <rect x="940" y="154" width="104" height="30" rx="6" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <circle cx="954" cy="169" r="5.5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1.5"/>
+      
+      <text x="966" y="173" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">RFIs Only</text><text x="620" y="206" class="sans" font-size="11" font-weight="700" fill="#334155">3. Row Scope (Active filters detected)</text>
+      <rect x="620" y="214" width="118" height="30" rx="6" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+      <circle cx="634" cy="229" r="5.5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1.5"/>
+      
+      <text x="646" y="233" class="sans" font-size="11.5" font-weight="500" fill="#0F172A">All Rows</text>
+      <rect x="746" y="214" width="224" height="30" rx="6" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.5"/>
+      <circle cx="760" cy="229" r="5.5" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.5"/>
+      <circle cx="760" cy="229" r="3" fill="#4A8FE8"/>
+      <text x="772" y="233" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Current Filtered View Only</text><text x="620" y="266" class="sans" font-size="11" font-weight="700" fill="#334155">Columns to Include</text><rect x="620" y="276" width="14" height="14" rx="3" fill="#4A8FE8"/><path d="M623 283 L626 286 L631 280" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><text x="640" y="287" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Use currently visible columns only <tspan font-weight="400" fill="#495769">(2 hidden)</tspan></text><rect x="620" y="306" width="424" height="68" rx="6" fill="#E7F1FC" stroke="#B8D4F5"/><text x="632" y="327" class="sans" font-size="11" fill="#0F172A">Exports <tspan font-weight="700">8.5" × 11" Landscape</tspan> using your custom project colors,</text><text x="632" y="344" class="sans" font-size="11" fill="#0F172A">status summary strip, and active Clean/Classic row shading.</text><text x="632" y="362" class="sans" font-size="10.5" fill="#334155">Excel (.xlsx) includes live Days Left formulas &amp; dropdown lists.</text><line x1="602" y1="400" x2="1062" y2="400" stroke="#D4DBE4"/>
+  <g>
+    <rect x="620" y="412" width="146" height="28" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="693" y="429.85" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#0F172A">Print / PDF (Offline)</text>
+  </g>
+  <g>
+    <rect x="856" y="412" width="68" height="28" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="890" y="429.85" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#0F172A">Cancel</text>
+  </g>
+  <g>
+    <rect x="932" y="412" width="114" height="28" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="989" y="429.85" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Generate Export</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="30" cy="140" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="30" y="144.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">1</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="290" cy="304" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="290" y="308.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">2</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="824" cy="102" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="824" y="106.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">3</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="948" cy="282" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="948" y="286.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">4</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="774" cy="412" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="774" y="416.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">5</text>
+  </g>
+</svg>

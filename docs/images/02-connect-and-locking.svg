@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="470" viewBox="0 0 1080 470" role="img" aria-label="Connecting Shared JSON &amp; Multi-User Lock States">
+  <title>Connecting Shared JSON &amp; Multi-User Lock States</title>
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <filter id="modalShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    <filter id="calloutShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
+    <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.8" fill="rgba(15,23,42,0.08)"/>
+    </pattern>
+  </defs>
+  <style>
+    .sans { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, Consolas, 'Liberation Mono', Menlo, monospace; }
+  </style>
+<rect width="1080" height="470" rx="10" fill="#E4E8EC" stroke="#C0C8D3"/><rect x="22" y="20" width="460" height="342" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#modalShadow)"/><rect x="22" y="20" width="460" height="46" rx="10" fill="#142F52"/><rect x="22" y="56" width="460" height="10" fill="#142F52"/><text x="40" y="49" class="sans" font-size="15" font-weight="700" fill="#FFFFFF">Connect Shared Project Log</text><text x="460" y="49" text-anchor="middle" class="sans" font-size="18" fill="rgba(255,255,255,0.75)">×</text><text x="40" y="88" class="sans" font-size="11" font-weight="700" fill="#334155">Your Name or Initials (saved on this computer, shown on edit lock)</text><rect x="40" y="96" width="424" height="32" rx="5" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="1.5"/><text x="50" y="116" class="sans" font-size="12.5" font-weight="600" fill="#0F172A">Alex M.</text><rect x="40" y="142" width="424" height="56" rx="7" fill="#E7F1FC" stroke="#4A8FE8" stroke-width="1.5"/><text x="52" y="164" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">Open Existing Shared JSON (DO_NOT_DELETE_Log_Data.json)</text><text x="52" y="183" class="sans" font-size="11" fill="#334155">Connect to the shared server file · First user holds edit lock; others Read-Only</text><rect x="40" y="210" width="424" height="56" rx="7" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/><text x="52" y="232" class="sans" font-size="12.5" font-weight="700" fill="#0F172A">Create New Blank DO_NOT_DELETE_Log_Data.json on Server</text><text x="52" y="251" class="sans" font-size="11" fill="#495769">Save a fresh shared JSON into your project folder and start editing immediately</text><line x1="40" y1="286" x2="464" y2="286" stroke="#D4DBE4"/><text x="40" y="314" class="sans" font-size="11" fill="#495769">All log data saves directly to the shared JSON file.</text>
+  <g>
+    <rect x="366" y="296" width="98" height="28" rx="5" fill="#F1F4F8" stroke="#D4DBE4" stroke-width="1"/>
+    <text x="415" y="314.025" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#0F172A">Preview Only</text>
+  </g><text x="40" y="348" class="sans" font-size="10.5" font-weight="600" fill="#495769">First-time setup modal shown automatically when opening the HTML template.</text><rect x="22" y="378" width="460" height="68" rx="8" fill="#FFFFFF" stroke="#4A8FE8" stroke-width="2" filter="url(#cardShadow)"/><text x="36" y="402" class="sans" font-size="12" font-weight="700" fill="#0F172A">Returning Users — 1-Click Reconnect Bar</text><text x="36" y="422" class="sans" font-size="11.5" fill="#334155">Ready to reconnect as <tspan font-weight="700">Alex M.</tspan> to</text><rect x="228" y="409" width="142" height="19" rx="3" fill="#F1F4F8" stroke="#C0C8D3"/><text x="234" y="422" class="mono" font-size="9.5" fill="#0F172A">DO_NOT_DELETE_Log…</text>
+  <g>
+    <rect x="378" y="405" width="94" height="26" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="425" y="421.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#FFFFFF">Reconnect Now</text>
+  </g><rect x="508" y="20" width="550" height="426" rx="10" fill="#FFFFFF" stroke="#C0C8D3" filter="url(#cardShadow)"/><text x="526" y="50" class="sans" font-size="14.5" font-weight="700" fill="#0F172A">Multi-User Session &amp; Edit Lock States</text><text x="526" y="68" class="sans" font-size="11.5" fill="#495769">Only one teammate edits at a time so shared server saves never overwrite each other.</text><rect x="524" y="84" width="518" height="78" rx="7" fill="#E6F7EC" stroke="#16A34A" stroke-width="1.2"/>
+  <g>
+    <rect x="536" y="96" width="218" height="25" rx="12.5" fill="#B9E8CA" stroke="#0F4C26" stroke-width="1"/>
+    <circle cx="548" cy="108.5" r="3.5" fill="#0F4C26"/>
+    <text x="558" y="112.35" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#0F4C26">Editing · Alex M. · Saved 2:14 PM</text>
+  </g>
+  <g>
+    <rect x="924" y="96" width="102" height="25" rx="5" fill="#FFFFFF" stroke="#16A34A" stroke-width="1"/>
+    <text x="975" y="112.35" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#115129">Release Lock</text>
+  </g><text x="536" y="138" class="sans" font-size="11.5" font-weight="600" fill="#115129">You hold the edit lock. Changes auto-save to JSON after 450ms.</text><text x="536" y="154" class="sans" font-size="10.5" fill="#334155">Heartbeat refreshes every 15s · Closing tab releases lock automatically.</text><rect x="524" y="174" width="518" height="80" rx="7" fill="#FEF6E0" stroke="#D99B26" stroke-width="1.2"/>
+  <g>
+    <rect x="536" y="184" width="160" height="24" rx="12" fill="#FCF2CF" stroke="#6E3A04" stroke-width="1"/>
+    <circle cx="548" cy="196" r="3.5" fill="#6E3A04"/>
+    <text x="558" y="199.85" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#6E3A04">Read-Only · Jordan K.</text>
+  </g>
+  <g>
+    <rect x="830" y="184" width="92" height="24" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="876" y="199.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Refresh Now</text>
+  </g>
+  <g>
+    <rect x="930" y="184" width="98" height="24" rx="5" fill="#FEF6E0" stroke="#D99B26" stroke-width="1"/>
+    <text x="979" y="199.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#6B3F05">Force Takeover</text>
+  </g><text x="536" y="226" class="sans" font-size="11.5" font-weight="600" fill="#6B3F05">Read-Only Mode: Currently edited by Jordan K. (last active 12s ago).</text><text x="536" y="243" class="sans" font-size="10.5" fill="#334155">View, search, filter, and export freely · Auto-refreshes from disk every 10s.</text><rect x="524" y="266" width="518" height="74" rx="7" fill="#F1F4F8" stroke="#C0C8D3" stroke-width="1.2"/>
+  <g>
+    <rect x="536" y="276" width="152" height="24" rx="12" fill="#FCF2CF" stroke="#6E3A04" stroke-width="1"/>
+    <circle cx="548" cy="288" r="3.5" fill="#6E3A04"/>
+    <text x="558" y="291.85" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#6E3A04">Read-Only · Unlocked</text>
+  </g>
+  <g>
+    <rect x="914" y="276" width="114" height="24" rx="5" fill="#4A8FE8" stroke="#4A8FE8" stroke-width="1"/>
+    <text x="971" y="291.85" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Claim Edit Lock</text>
+  </g><text x="536" y="318" class="sans" font-size="11.5" font-weight="600" fill="#0F172A">Shared log is unlocked (or prior lock expired after 60s idle).</text><text x="536" y="333" class="sans" font-size="10.5" fill="#334155">Click "Claim Edit Lock" to reload latest changes and start editing.</text><rect x="524" y="352" width="518" height="74" rx="7" fill="#FDECEC" stroke="#DC2626" stroke-width="1.2"/>
+  <g>
+    <rect x="536" y="362" width="116" height="24" rx="12" fill="#F7BABA" stroke="#7F1212" stroke-width="1"/>
+    <circle cx="548" cy="374" r="3.5" fill="#7F1212"/>
+    <text x="558" y="377.85" text-anchor="start" class="sans" font-size="11" font-weight="700" fill="#7F1212">Lock Conflict</text>
+  </g>
+  <g>
+    <rect x="744" y="362" width="146" height="24" rx="5" fill="#FFFFFF" stroke="#C0C8D3" stroke-width="1"/>
+    <text x="817" y="377.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#0F172A">Save My Copy as Backup</text>
+  </g>
+  <g>
+    <rect x="898" y="362" width="130" height="24" rx="5" fill="#FDECEC" stroke="#DC2626" stroke-width="1"/>
+    <text x="963" y="377.675" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#8A1414">Reload Latest</text>
+  </g><text x="536" y="404" class="sans" font-size="11.5" font-weight="600" fill="#8A1414">Saving paused because another session saved newer changes.</text><text x="536" y="419" class="sans" font-size="10.5" fill="#334155">Download your copy if needed, then reload the latest server version.</text>
+  <g filter="url(#calloutShadow)">
+    <circle cx="474" cy="152" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="474" y="156.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">1</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="474" cy="224" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="474" y="228.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">2</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="470" cy="396" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="470" y="400.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">3</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="1048" cy="122" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1048" y="126.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">4</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="1048" cy="214" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1048" y="218.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">5</text>
+  </g>
+  <g filter="url(#calloutShadow)">
+    <circle cx="1048" cy="396" r="12" fill="#D93829" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="1048" y="400.5" text-anchor="middle" class="sans" font-size="12.5" font-weight="800" fill="#FFFFFF">6</text>
+  </g>
+</svg>
