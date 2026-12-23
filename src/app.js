@@ -3940,13 +3940,12 @@ function openEditItemModal(id) {
         </div>`;
     }
     const isDateCol = col.type === "date";
-    const isLegacyTbd = isDateCol && isDatePlaceholder(val);
-    const displayVal = isLegacyTbd ? "" : val;
+    const displayVal = (isDateCol && isDatePlaceholder(val)) ? "" : val;
     const ph = isDateCol ? "--" : "";
     return `
       <div class="field-group${spanCls}">
         <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
-        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}${isDateCol ? " date-input" : ""}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-edit-key="${col.key}"${isLegacyTbd ? ' data-legacy-tbd="1"' : ""} />
+        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}${isDateCol ? " date-input" : ""}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-edit-key="${col.key}" />
       </div>`;
   }).join("");
 
@@ -3976,17 +3975,12 @@ function saveEditItemModal() {
   document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
     const key = el.dataset.editKey;
     if (DATE_KEYS.includes(key)) {
-      const normalized = normalizeDate(el.value);
-      if (normalized === "" && el.dataset.legacyTbd === "1" && key === "returnedToCm") {
-        // Keep legacy completed marker untouched if user didn't enter a replacement date
-        return;
-      }
-      row[key] = normalized;
+      row[key] = normalizeDate(el.value);
     } else {
       row[key] = el.value;
     }
   });
-  if (row.returnedToCm && row.returnedToCm.trim() !== "" && row.ballInCourt === "Architect") {
+  if (hasCompletedDate(row.returnedToCm) && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";
   }
 

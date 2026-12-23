@@ -69,8 +69,13 @@ export function parseUtcDate(str) {
   return d;
 }
 
+export function hasCompletedDate(val) {
+  const s = String(val ?? "").trim();
+  return s !== "" && !isDatePlaceholder(s);
+}
+
 export function computeDaysLeft(row, referenceDate = null) {
-  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return null;
+  if (hasCompletedDate(row.returnedToCm)) return null;
   const due = parseDateObj(row.dueDate);
   if (!due) return null;
   const now = referenceDate instanceof Date ? referenceDate : new Date();
@@ -85,7 +90,7 @@ export function formatDaysLeft(days) {
 }
 
 export function computeRowStatus(row, referenceDate = null) {
-  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return "complete";
+  if (hasCompletedDate(row.returnedToCm)) return "complete";
   const days = computeDaysLeft(row, referenceDate);
   if (days !== null) {
     if (days < 0) return "overdue";

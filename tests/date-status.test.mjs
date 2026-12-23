@@ -53,12 +53,15 @@ test("computeDaysLeft and formatDaysLeft match expectations", () => {
   assert.equal(computeDaysLeft({ dueDate: "06/08/2026", returnedToCm: "" }, ref), -2);
   assert.equal(formatDaysLeft(-2), "-2 d");
   assert.equal(computeDaysLeft({ dueDate: "06/08/2026", returnedToCm: "06/09/2026" }, ref), null);
+  assert.equal(computeDaysLeft({ dueDate: "06/08/2026", returnedToCm: "Date TBD" }, ref), -2);
   assert.equal(formatDaysLeft(null), "");
 });
 
-test("computeRowStatus enforces 5-tier priority order", () => {
+test("computeRowStatus enforces 5-tier priority order and ignores Date TBD placeholders", () => {
   const ref = new Date(2026, 5, 10);
   assert.equal(computeRowStatus({ returnedToCm: "06/01/2026", dueDate: "05/01/2026", workStage: "In Progress" }, ref), "complete");
+  assert.equal(computeRowStatus({ returnedToCm: "Date TBD", dueDate: "06/09/2026", workStage: "In Progress" }, ref), "overdue");
+  assert.equal(computeRowStatus({ returnedToCm: "Date TBD", dueDate: "06/20/2026", workStage: "In Progress" }, ref), "progress");
   assert.equal(computeRowStatus({ returnedToCm: "", dueDate: "06/09/2026", workStage: "In Progress" }, ref), "overdue");
   assert.equal(computeRowStatus({ returnedToCm: "", dueDate: "06/13/2026", workStage: "Not Started" }, ref), "soon");
   assert.equal(computeRowStatus({ returnedToCm: "", dueDate: "06/20/2026", workStage: "With Consultant" }, ref), "progress");

@@ -5,10 +5,16 @@ import {
   genRowId,
 } from "./config.js";
 import { normalizeProjectPalette } from "./palette.js";
+import { isDatePlaceholder } from "./date-status.js";
 
 // =======================================================================
 // 3. JSON Schema Normalization
 // =======================================================================
+function cleanDateField(v) {
+  const s = String(v ?? "").trim();
+  return isDatePlaceholder(s) ? "" : s;
+}
+
 function cleanListArray(raw, fallback) {
   if (!Array.isArray(raw)) return [...fallback];
   const seen = new Set();
@@ -56,11 +62,11 @@ export function normalizeSubmittalRow(r) {
     discipline: String(r.discipline ?? "").trim() || "Architectural",
     workStage: String(r.workStage ?? "").trim(),
     ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
-    receivedFromCm: String(r.receivedFromCm ?? ""),
-    dueDate: String(r.dueDate ?? ""),
-    fwdConsultant: String(r.fwdConsultant ?? ""),
-    recdConsultant: String(r.recdConsultant ?? ""),
-    returnedToCm: String(r.returnedToCm ?? ""),
+    receivedFromCm: cleanDateField(r.receivedFromCm),
+    dueDate: cleanDateField(r.dueDate),
+    fwdConsultant: cleanDateField(r.fwdConsultant),
+    recdConsultant: cleanDateField(r.recdConsultant),
+    returnedToCm: cleanDateField(r.returnedToCm),
     disposition: String(r.disposition ?? "").trim(),
     remarks: String(r.remarks ?? ""),
     files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
@@ -75,11 +81,11 @@ export function normalizeRfiRow(r) {
     discipline: String(r.discipline ?? "").trim() || "Architectural",
     workStage: String(r.workStage ?? "").trim(),
     ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
-    receivedFromCm: String(r.receivedFromCm ?? ""),
-    dueDate: String(r.dueDate ?? ""),
-    fwdConsultant: String(r.fwdConsultant ?? ""),
-    recdConsultant: String(r.recdConsultant ?? ""),
-    returnedToCm: String(r.returnedToCm ?? ""),
+    receivedFromCm: cleanDateField(r.receivedFromCm),
+    dueDate: cleanDateField(r.dueDate),
+    fwdConsultant: cleanDateField(r.fwdConsultant),
+    recdConsultant: cleanDateField(r.recdConsultant),
+    returnedToCm: cleanDateField(r.returnedToCm),
     remarks: String(r.remarks ?? ""),
     files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
   };

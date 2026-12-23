@@ -2809,7 +2809,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
 
         <div class="sheet-footer">
           <span id="footerCountText" style="font-family:var(--font-mono);font-size:13px;"></span>
-          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.0</span>
+          <span class="version-tag" data-tooltip="Standalone template build version">v4.1.1</span>
         </div>
       </section>
     </main>
@@ -3401,7 +3401,7 @@ details.sub-group .file-list { padding: 0 6px 6px; }
   <script>
 (() => {
   "use strict";
-  const APP_VERSION = "4.1.0";
+  const APP_VERSION = "4.1.1";
 
       // --- src/core/config.js ---
 // =======================================================================
@@ -4127,8 +4127,13 @@ function parseUtcDate(str) {
   return d;
 }
 
+function hasCompletedDate(val) {
+  const s = String(val ?? "").trim();
+  return s !== "" && !isDatePlaceholder(s);
+}
+
 function computeDaysLeft(row, referenceDate = null) {
-  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return null;
+  if (hasCompletedDate(row.returnedToCm)) return null;
   const due = parseDateObj(row.dueDate);
   if (!due) return null;
   const now = referenceDate instanceof Date ? referenceDate : new Date();
@@ -4143,7 +4148,7 @@ function formatDaysLeft(days) {
 }
 
 function computeRowStatus(row, referenceDate = null) {
-  if (row.returnedToCm && String(row.returnedToCm).trim() !== "") return "complete";
+  if (hasCompletedDate(row.returnedToCm)) return "complete";
   const days = computeDaysLeft(row, referenceDate);
   if (days !== null) {
     if (days < 0) return "overdue";
@@ -4711,6 +4716,11 @@ function computeLogAnalytics(rows, referenceDate = null) {
 // =======================================================================
 // 3. JSON Schema Normalization
 // =======================================================================
+function cleanDateField(v) {
+  const s = String(v ?? "").trim();
+  return isDatePlaceholder(s) ? "" : s;
+}
+
 function cleanListArray(raw, fallback) {
   if (!Array.isArray(raw)) return [...fallback];
   const seen = new Set();
@@ -4758,11 +4768,11 @@ function normalizeSubmittalRow(r) {
     discipline: String(r.discipline ?? "").trim() || "Architectural",
     workStage: String(r.workStage ?? "").trim(),
     ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
-    receivedFromCm: String(r.receivedFromCm ?? ""),
-    dueDate: String(r.dueDate ?? ""),
-    fwdConsultant: String(r.fwdConsultant ?? ""),
-    recdConsultant: String(r.recdConsultant ?? ""),
-    returnedToCm: String(r.returnedToCm ?? ""),
+    receivedFromCm: cleanDateField(r.receivedFromCm),
+    dueDate: cleanDateField(r.dueDate),
+    fwdConsultant: cleanDateField(r.fwdConsultant),
+    recdConsultant: cleanDateField(r.recdConsultant),
+    returnedToCm: cleanDateField(r.returnedToCm),
     disposition: String(r.disposition ?? "").trim(),
     remarks: String(r.remarks ?? ""),
     files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
@@ -4777,11 +4787,11 @@ function normalizeRfiRow(r) {
     discipline: String(r.discipline ?? "").trim() || "Architectural",
     workStage: String(r.workStage ?? "").trim(),
     ballInCourt: String(r.ballInCourt ?? "").trim() || "Architect",
-    receivedFromCm: String(r.receivedFromCm ?? ""),
-    dueDate: String(r.dueDate ?? ""),
-    fwdConsultant: String(r.fwdConsultant ?? ""),
-    recdConsultant: String(r.recdConsultant ?? ""),
-    returnedToCm: String(r.returnedToCm ?? ""),
+    receivedFromCm: cleanDateField(r.receivedFromCm),
+    dueDate: cleanDateField(r.dueDate),
+    fwdConsultant: cleanDateField(r.fwdConsultant),
+    recdConsultant: cleanDateField(r.recdConsultant),
+    returnedToCm: cleanDateField(r.returnedToCm),
     remarks: String(r.remarks ?? ""),
     files: Array.isArray(r.files) ? r.files.map(normalizeFileEntry).filter(f => f.path || f.name) : [],
   };
@@ -10609,13 +10619,12 @@ function openEditItemModal(id) {
         </div>`;
     }
     const isDateCol = col.type === "date";
-    const isLegacyTbd = isDateCol && isDatePlaceholder(val);
-    const displayVal = isLegacyTbd ? "" : val;
+    const displayVal = (isDateCol && isDatePlaceholder(val)) ? "" : val;
     const ph = isDateCol ? "--" : "";
     return `
       <div class="field-group${spanCls}">
         <label for="editField_${col.key}">${escapeHtml(col.label)}</label>
-        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}${isDateCol ? " date-input" : ""}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-edit-key="${col.key}"${isLegacyTbd ? ' data-legacy-tbd="1"' : ""} />
+        <input id="editField_${col.key}" class="field-input${col.mono ? " mono-input" : ""}${isDateCol ? " date-input" : ""}" type="text" value="${escapeHtml(displayVal)}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-edit-key="${col.key}" />
       </div>`;
   }).join("");
 
@@ -10645,17 +10654,12 @@ function saveEditItemModal() {
   document.querySelectorAll("#editItemFields [data-edit-key]").forEach(el => {
     const key = el.dataset.editKey;
     if (DATE_KEYS.includes(key)) {
-      const normalized = normalizeDate(el.value);
-      if (normalized === "" && el.dataset.legacyTbd === "1" && key === "returnedToCm") {
-        // Keep legacy completed marker untouched if user didn't enter a replacement date
-        return;
-      }
-      row[key] = normalized;
+      row[key] = normalizeDate(el.value);
     } else {
       row[key] = el.value;
     }
   });
-  if (row.returnedToCm && row.returnedToCm.trim() !== "" && row.ballInCourt === "Architect") {
+  if (hasCompletedDate(row.returnedToCm) && row.ballInCourt === "Architect") {
     row.ballInCourt = "Closed";
   }
 

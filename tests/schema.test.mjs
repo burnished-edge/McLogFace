@@ -121,3 +121,15 @@ test("normalizeLoadedJson persists custom project.lists and preserves custom row
   assert.equal(out.submittals[0].disposition, "Approved with Comments");
 });
 
+test("normalizeLoadedJson strips legacy Date TBD placeholders from submittal and RFI date fields", () => {
+  const out = normalizeLoadedJson({
+    submittals: [{ id: "sub-tbd", submittalNo: "099100-001", dueDate: "Date TBD", returnedToCm: "  date tbd " }],
+    rfis: [{ id: "rfi-tbd", rfiNo: "RFI 001", receivedFromCm: "10/27/2026", returnedToCm: "Date TBD" }],
+  });
+  assert.equal(out.submittals[0].dueDate, "");
+  assert.equal(out.submittals[0].returnedToCm, "");
+  assert.equal(out.rfis[0].receivedFromCm, "10/27/2026");
+  assert.equal(out.rfis[0].returnedToCm, "");
+});
+
+
