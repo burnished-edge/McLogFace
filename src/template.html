@@ -58,24 +58,24 @@
         </span>
         <div class="project-fields">
           <input id="projectNameInput" class="proj-name-input" type="text" placeholder="Enter Project Name…" aria-label="Project Name" autocomplete="off" />
-          <label class="proj-num-wrap" data-tooltip="Project Number (saved in shared JSON)">
+          <label class="proj-num-wrap" data-tooltip="Project Number (saved in shared database)">
             <span class="proj-num-label">Proj. No.</span>
             <input id="projectNumberInput" class="proj-num-input" type="text" placeholder="Enter #" aria-label="Project Number" autocomplete="off" spellcheck="false" />
           </label>
 
           <!-- Clickable Session / Edit Lock Pill -->
           <div class="popover-anchor">
-            <button id="lockPill" type="button" class="lock-pill" data-tooltip="Click to view session details, release edit lock, or switch file">
+            <button id="lockPill" type="button" class="lock-pill" data-tooltip="Click to view session details, release edit lock, or switch database">
               <span class="status-dot" aria-hidden="true"></span>
               <span id="lockPillText">Not Connected</span>
               <span id="saveMetaText" class="save-meta"></span>
             </button>
             <div id="sessionPopover" class="popover" role="dialog" aria-label="Shared Log Session Details">
               <h3 class="popover-title">Shared Log Session</h3>
-              <div id="sessionPopoverMeta" class="popover-meta">Not connected to a shared JSON file.</div>
+              <div id="sessionPopoverMeta" class="popover-meta">Not connected to a shared database.</div>
               <div class="popover-actions">
                 <button id="releaseLockBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;" data-tooltip="Save pending edits and hand off editing to teammates">Release Lock</button>
-                <button id="connectBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Open another shared log JSON or create a new one">Switch File…</button>
+                <button id="connectBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Open another shared database or create a new one">Switch Database…</button>
               </div>
             </div>
           </div>
@@ -107,7 +107,7 @@
               </div>
             </div>
             <div class="field-group">
-              <label for="parserProfileSelect">Parser Profile <span class="scope-badge" style="margin-left:4px;">Shared JSON</span></label>
+              <label for="parserProfileSelect">Parser Profile <span class="scope-badge" style="margin-left:4px;">Shared Database</span></label>
               <select id="parserProfileSelect" class="field-select" style="height:31px;font-size:12.5px;">
                 <option value="auto">Auto-Detect (Universal)</option>
                 <option value="procore">Procore</option>
@@ -147,8 +147,8 @@
         <code id="reconnectBarFile">DO_NOT_DELETE_Log_Data.json</code>
       </div>
       <div class="banner-actions">
-        <button id="quickReconnectBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="One click (or press Enter) to resume editing your shared log">Reconnect Now</button>
-        <button id="reconnectSwitchFileBtn" type="button" class="btn btn-ghost btn-sm">Switch File…</button>
+        <button id="quickReconnectBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="One click (or press Enter) to resume editing your shared log">Reconnect Database</button>
+        <button id="reconnectSwitchFileBtn" type="button" class="btn btn-ghost btn-sm">Switch Database…</button>
       </div>
     </div>
 
@@ -254,7 +254,7 @@
         <!-- Cards View Toolbar -->
         <div id="cardsToolbar" class="cards-toolbar" style="display:none;">
           <div class="cards-toolbar-left">
-            <button id="refreshLinksBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Scan connected project folders and update all linked files in the shared JSON">Refresh Links</button>
+            <button id="refreshLinksBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Scan connected project folders and update all linked files in the shared database">Refresh Links</button>
             <button id="expandSubfoldersBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Expand or collapse working subfolders with 4+ files">Expand Subfolders</button>
             <span id="pathPreviewSummary" class="path-preview-summary"></span>
           </div>
@@ -351,7 +351,7 @@
         <div id="settingsPane_appearance" class="settings-pane active">
           <div class="settings-row">
             <div class="settings-row-info">
-              <div class="settings-row-title">Card Status Color Coding <span class="scope-badge" data-tooltip="Saved in shared JSON">Shared JSON</span></div>
+              <div class="settings-row-title">Card Status Color Coding <span class="scope-badge" data-tooltip="Saved in your shared project database">Shared Database</span></div>
               <div class="settings-row-desc">Choose between a prominent colored status header band or coloring the entire card surface.</div>
             </div>
             <div id="cardColorModeGroup" class="seg-group" role="radiogroup" aria-label="Card Status Color Coding">
@@ -379,7 +379,7 @@
 
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
-              <div class="settings-row-title">Granular Project Color Palette <span class="scope-badge" data-tooltip="Saved in DO_NOT_DELETE_Log_Data.json and mirrored in PDF & Excel exports">Shared JSON</span></div>
+              <div class="settings-row-title">Granular Project Color Palette <span class="scope-badge" data-tooltip="Saved in your shared database and mirrored in PDF & Excel exports">Shared Database</span></div>
               <div class="settings-row-desc">Editing colors for the active mode (use the Light/Dark toggle in the top header to switch modes). Step 1: Pick a Primary Accent color and auto-generate a balanced complementary palette. Step 2: Fine-tune any individual color below by hex code or color picker.</div>
 
               <div class="palette-gen-box" style="margin-top:10px;">
@@ -401,7 +401,7 @@
         <div id="settingsPane_lists" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
-              <div class="settings-row-title">Customizable Project Dropdown Lists <span class="scope-badge" data-tooltip="Saved in DO_NOT_DELETE_Log_Data.json so every teammate and Excel export uses the same lists">Shared JSON</span></div>
+              <div class="settings-row-title">Customizable Project Dropdown Lists <span class="scope-badge" data-tooltip="Saved in your shared database so every teammate and Excel export uses the same lists">Shared Database</span></div>
               <div class="settings-row-desc">Enter one option per line (for example, add Landscape, Acoustics, AV/IT, or specific consultant names). Existing values on rows are always preserved.</div>
 
               <div class="edit-grid" style="margin-top:12px;">
@@ -431,12 +431,12 @@
           </div>
         </div>
 
-        <!-- Tab 3: User & Shared File -->
+        <!-- Tab 3: User & Shared Database -->
         <div id="settingsPane_user" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
               <div class="settings-row-title">Your Name or Initials <span class="scope-badge">This Device</span></div>
-              <div class="settings-row-desc">Displayed to teammates when you hold the edit lock. Persisted in both IndexedDB and localStorage.</div>
+              <div class="settings-row-desc">Displayed to teammates when you hold the edit lock. Saved locally on this computer.</div>
               <div style="display:flex;gap:8px;margin-top:8px;">
                 <input id="settingsUserNameInput" class="field-input" style="flex:1;" type="text" placeholder="e.g., Alex M. or AM" autocomplete="name" />
                 <button id="settingsSaveUserBtn" type="button" class="btn btn-primary btn-sm">Save Name</button>
@@ -446,10 +446,10 @@
 
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
-              <div class="settings-row-title">Connected Shared JSON File</div>
+              <div class="settings-row-title">Connected Shared Database</div>
               <div id="settingsFileStatus" class="popover-meta" style="margin-top:6px;">Not connected.</div>
               <div class="popover-actions" style="margin-top:10px;">
-                <button id="settingsSwitchFileBtn" type="button" class="btn btn-ghost btn-sm">Open / Create Another File…</button>
+                <button id="settingsSwitchFileBtn" type="button" class="btn btn-ghost btn-sm">Open / Create Another Database…</button>
                 <button id="settingsReleaseLockBtn" type="button" class="btn btn-subtle btn-sm" style="display:none;">Release Edit Lock</button>
               </div>
             </div>
@@ -460,7 +460,7 @@
         <div id="settingsPane_folders" class="settings-pane">
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
-              <div class="settings-row-title">Shared Base Folder Paths <span class="scope-badge" data-tooltip="Stored in DO_NOT_DELETE_Log_Data.json so every teammate gets identical clickable file links">Shared JSON</span></div>
+              <div class="settings-row-title">Shared Base Folder Paths <span class="scope-badge" data-tooltip="Stored in your shared database so every teammate gets identical clickable file links">Shared Database</span></div>
               <div class="settings-row-desc">Windows drive paths (<code>T:\…</code>) and UNC network paths (<code>\\Server\Share\…</code>) convert automatically to <code>file://</code> links. UNC paths are recommended when drive letters differ across workstations.</div>
 
               <div class="edit-grid" style="margin-top:10px;">
@@ -491,7 +491,7 @@
                 <button id="connectRootFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Pick a parent project folder; auto-finds Submittals & RFIs up to 3 levels deep or scans the root directly">Connect Project Root…</button>
                 <button id="connectSubFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Connect or override the Submittals folder independently">Submittals Folder…</button>
                 <button id="connectRfiFolderBtn" type="button" class="btn btn-ghost btn-sm" data-tooltip="Connect or override the RFIs folder independently">RFIs Folder…</button>
-                <button id="settingsRefreshLinksBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Scan connected folders now and save updated file links into the shared JSON">Refresh Links Now</button>
+                <button id="settingsRefreshLinksBtn" type="button" class="btn btn-primary btn-sm" data-tooltip="Scan connected folders now and save updated file links into the shared database">Refresh Links Now</button>
               </div>
             </div>
           </div>
@@ -502,7 +502,7 @@
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
               <div class="settings-row-title">Automatic Backup Snapshots</div>
-              <div class="settings-row-desc">Save timestamped JSON recovery snapshots to a backup folder while you edit.</div>
+              <div class="settings-row-desc">Save timestamped database recovery snapshots to a backup folder while you edit.</div>
               <div id="backupFolderStatus" class="popover-meta" style="margin-top:8px;">Not configured — choose a folder to enable automatic timestamped snapshots.</div>
               <div class="popover-actions" style="margin-top:10px;">
                 <button id="reconnectBackupBtn" type="button" class="btn btn-primary btn-sm" style="display:none;">Reconnect Folder</button>
@@ -538,7 +538,7 @@
           <div class="settings-row">
             <div class="settings-row-info" style="flex-basis:100%;">
               <div class="settings-row-title">Offline &amp; Library Readiness</div>
-              <div class="settings-row-desc">Core editing, shared JSON locking, CSV/Excel paste import, and browser Print-to-PDF work 100% offline. For air-gapped PDF parsing &amp; .xlsx export, run <code>npm run build:offline</code> to bundle libraries directly into the HTML.</div>
+              <div class="settings-row-desc">Core editing, shared database locking, CSV/Excel paste import, and browser Print-to-PDF work 100% offline. For air-gapped PDF parsing &amp; .xlsx export, run <code>npm run build:offline</code> to bundle libraries directly into the HTML.</div>
               <div id="offlineReadinessMeta" class="popover-meta" style="margin-top:8px;">Checking library availability…</div>
             </div>
           </div>
@@ -575,7 +575,7 @@
         <div class="connect-stack">
           <button id="reconnectLastBtn" type="button" class="connect-btn primary" style="display:none;">
             <strong id="reconnectLastTitle">Reconnect Database</strong>
-            <span>One-click reconnect to your last opened database (auto-locks if available)</span>
+            <span id="reconnectLastDesc">One-click reconnect to your last opened database (auto-locks if available)</span>
           </button>
 
           <button id="openSharedJsonBtn" type="button" class="connect-btn">
@@ -772,7 +772,7 @@
           <div class="review-fields-col">
             <div id="pdfReviewFields" class="edit-grid"></div>
             <details id="pdfCustomRulesDetails" class="regex-details">
-              <summary>Custom Field Regex Overrides (Optional · Saved in Shared JSON)</summary>
+              <summary>Custom Field Regex Overrides (Optional · Saved in Shared Database)</summary>
               <div class="regex-help">Enter a capture-group regex (e.g. <code>Submittal\s*ID:\s*([^\n]+)</code>) to adapt McLogFace to any custom GC cover sheet. Click Re-Parse to test immediately.</div>
               <div id="pdfCustomRulesGrid" class="edit-grid" style="margin-top:8px;"></div>
               <div class="popover-actions" style="margin-top:8px;">

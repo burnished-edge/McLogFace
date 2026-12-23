@@ -17,6 +17,12 @@ function safeJsonLocalGet(key, fallback) {
   }
 }
 
+function persistLastProjectName(name) {
+  const clean = String(name || "").trim();
+  state.lastProjectName = clean;
+  safeLocalSet(`log_last_project_name::${storageScope}`, clean);
+}
+
 function loadSavedActiveStatuses() {
   const saved = safeJsonLocalGet("log_active_statuses", null);
   if (Array.isArray(saved)) {
@@ -63,6 +69,7 @@ const state = {
   fileHandle: null,
   storedFileHandle: null,
   fileName: "",
+  lastProjectName: safeLocalGet(`log_last_project_name::${storageScope}`, ""),
   mode: "disconnected", // "disconnected" | "reconnect_ready" | "preview" | "editing" | "readonly" | "conflict"
   lastSyncedRevision: null,
   hasPendingChanges: false,
@@ -778,7 +785,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
     diskData = await readJsonFromHandle(handle);
   } catch (err) {
     console.error(err);
-    showToast("Could not read JSON file — make sure it is a valid log JSON.");
+    showToast("Could not read database file — make sure it is a valid McLogFace database.");
     return;
   }
 
@@ -802,6 +809,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
   if (decision.action === "readonly") {
     state.data = diskData;
     state.lastSyncedRevision = diskData.meta.revision;
+    persistLastProjectName(diskData.project.name);
     state.mode = "readonly";
     state.hasPendingChanges = false;
     clearBulkSelection();
@@ -830,6 +838,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
 
   state.data = diskData;
   state.lastSyncedRevision = diskData.meta.revision;
+  persistLastProjectName(diskData.project.name);
   state.mode = "editing";
   state.hasPendingChanges = false;
   state.dirtySinceBackup = false;
@@ -874,11 +883,11 @@ async function createNewSharedJson() {
   try {
     handle = await window.showSaveFilePicker({
       suggestedName: "DO_NOT_DELETE_Log_Data.json",
-      types: [{ description: "Shared Log JSON", accept: { "application/json": [".json"] } }],
+      types: [{ description: "Shared Log Database", accept: { "application/json": [".json"] } }],
     });
   } catch (err) {
     if (err && err.name === "AbortError") return;
-    showToast("Could not create shared JSON file.");
+    showToast("Could not create shared database file.");
     return;
   }
 
@@ -895,7 +904,7 @@ async function createNewSharedJson() {
     await writeJsonToHandle(handle, fresh);
   } catch (err) {
     console.error(err);
-    showToast("Failed to write new shared JSON to that folder.");
+    showToast("Failed to write new shared database to that folder.");
     return;
   }
 
@@ -904,6 +913,7 @@ async function createNewSharedJson() {
   state.fileName = handle.name;
   state.data = fresh;
   state.lastSyncedRevision = fresh.meta.revision;
+  persistLastProjectName(fresh.project.name);
   state.mode = "editing";
   state.hasPendingChanges = false;
   state.dirtySinceBackup = false;
@@ -1060,14 +1070,15 @@ async function refreshReadOnlyFromDisk(silent = false) {
       JSON.stringify(disk.meta.lock) !== JSON.stringify(state.data.meta.lock);
     state.data = disk;
     state.lastSyncedRevision = disk.meta.revision;
+    persistLastProjectName(disk.project.name);
     if (changed || !silent) {
       renderAll();
     } else {
       renderBannerAndStatus();
     }
-    if (!silent) showToast("Refreshed from shared JSON.");
+    if (!silent) showToast("Refreshed from shared database.");
   } catch (_) {
-    if (!silent) showToast("Could not refresh shared JSON.");
+    if (!silent) showToast("Could not refresh shared database.");
   }
 }
 
@@ -1172,7 +1183,7 @@ async function restoreFromBackup() {
   try {
     if (!hasFsApi) return;
     const [fh] = await window.showOpenFilePicker({
-      types: [{ description: "Backup JSON", accept: { "application/json": [".json"] } }],
+      types: [{ description: "Backup Database", accept: { "application/json": [".json"] } }],
     });
     const file = await fh.getFile();
     const parsed = normalizeLoadedJson(JSON.parse(await file.text()));
@@ -1189,6 +1200,7 @@ async function restoreFromBackup() {
     parsed.meta.lock = state.data.meta.lock;
     parsed.meta.revision = state.data.meta.revision;
     state.data = parsed;
+    persistLastProjectName(parsed.project.name);
     clearBulkSelection();
     clearHistoryStacks();
     renderAll();
@@ -1197,7 +1209,7 @@ async function restoreFromBackup() {
   } catch (err) {
     if (err && err.name === "AbortError") return;
     console.error(err);
-    showToast("Could not read backup JSON file.");
+    showToast("Could not read backup database file.");
   }
 }
 
@@ -1358,7 +1370,7 @@ function reviewImportedPdf({ filename, page1, page2, fileIndex, totalFiles, init
 
     const reparseBtn = document.getElementById("pdfReparseRulesBtn");
     const clearRulesBtn = document.getElementById("pdfClearRulesBtn");
-    const onReparse = () => { reparseCurrent(true); showToast("Re-parsed PDF & saved custom rules to shared JSON."); };
+    const onReparse = () => { reparseCurrent(true); showToast("Re-parsed PDF & saved custom rules to shared database."); };
     const onClearRules = () => {
       state.data.project.customParserRules = {};
       rulesGrid.querySelectorAll("[data-rule-key]").forEach(el => { el.value = ""; });
@@ -1400,7 +1412,7 @@ async function handlePdfFiles(fileList) {
     if (state.mode === "readonly" && lock && lock.lockedBy) {
       showToast(`Read-Only Mode: ${lock.lockedBy} currently holds the edit lock.`);
     } else {
-      showToast("Connect to a shared JSON with an edit lock before importing PDFs.");
+      showToast("Connect to a shared database with an edit lock before importing PDFs.");
     }
     return;
   }
@@ -2171,39 +2183,42 @@ function updateTopStatus() {
   relBtn.style.display = "none";
   if (settingsRelBtn) settingsRelBtn.style.display = "none";
 
-  let detail = "Not connected to a shared JSON file.";
+  let detail = "Not connected to a shared database file.";
 
   if (APP_CONFIG.isDemo && !state.fileHandle && state.mode === "editing") {
     pill.classList.add("editing");
     text.textContent = "Interactive Demo";
     meta.textContent = "· Edits stay in browser";
-    detail = `Dataset: ${state.fileName}\nMode: Live Interactive Demo (all edits stay in this browser tab)\nDownload the standalone HTML from GitHub to connect to a shared Windows/SMB JSON file.`;
+    detail = `Dataset: ${state.fileName}\nMode: Live Interactive Demo (all edits stay in this browser tab)\nDownload the standalone HTML from GitHub to connect to a shared Windows/SMB database file.`;
   } else if (state.mode === "editing") {
     pill.classList.add("editing");
     text.textContent = `Editing · ${state.userName}`;
     meta.textContent = state.hasPendingChanges ? "Saving…" : (state.lastSavedLabel ? `· ${state.lastSavedLabel}` : "");
     relBtn.style.display = "inline-flex";
     if (settingsRelBtn) settingsRelBtn.style.display = "inline-flex";
-    detail = `File: ${state.fileName}\nMode: Editing as ${state.userName}\n${state.hasPendingChanges ? "Saving changes…" : (state.lastSavedLabel || "Synced")}`;
+    detail = `Database: ${state.fileName}\nMode: Editing as ${state.userName}\n${state.hasPendingChanges ? "Saving changes…" : (state.lastSavedLabel || "Synced")}`;
   } else if (state.mode === "readonly") {
     pill.classList.add("readonly");
     const holder = lock && lock.lockedBy && !isLockStale(lock) ? lock.lockedBy : null;
     text.textContent = holder ? `Read-Only · ${holder}` : "Read-Only · Unlocked";
     meta.textContent = "";
-    detail = `File: ${state.fileName}\nMode: Read-Only${holder ? ` (locked by ${holder})` : " (unlocked)"}`;
+    detail = `Database: ${state.fileName}\nMode: Read-Only${holder ? ` (locked by ${holder})` : " (unlocked)"}`;
   } else if (state.mode === "conflict") {
     pill.classList.add("conflict");
     text.textContent = "Lock Conflict";
     meta.textContent = "";
-    detail = `File: ${state.fileName}\nConflict detected — reload latest from server.`;
+    detail = `Database: ${state.fileName}\nConflict detected — reload latest from server.`;
   } else if (state.mode === "reconnect_ready") {
     text.textContent = "Reconnect Ready";
     meta.textContent = "";
-    detail = `Last file: ${state.storedFileHandle ? state.storedFileHandle.name : "—"}\nSigned in as: ${state.userName}`;
+    const lastLabel = state.storedFileHandle
+      ? (state.lastProjectName ? `${state.lastProjectName} (${state.storedFileHandle.name})` : state.storedFileHandle.name)
+      : "—";
+    detail = `Last database: ${lastLabel}\nSigned in as: ${state.userName}`;
   } else if (state.mode === "preview") {
     text.textContent = "Preview Only";
     meta.textContent = "";
-    detail = "Preview mode — changes are not saved until you connect a shared JSON file.";
+    detail = "Preview mode — changes are not saved until you connect a shared database.";
   } else {
     text.textContent = "Not Connected";
     meta.textContent = "";
@@ -2227,7 +2242,9 @@ function renderBannerAndStatus() {
   const reconnectBar = document.getElementById("reconnectBar");
   if (state.mode === "reconnect_ready" && state.storedFileHandle) {
     document.getElementById("reconnectBarUser").textContent = state.userName || "User";
-    document.getElementById("reconnectBarFile").textContent = state.storedFileHandle.name;
+    document.getElementById("reconnectBarFile").textContent = state.lastProjectName
+      ? `${state.lastProjectName} (${state.storedFileHandle.name})`
+      : state.storedFileHandle.name;
     reconnectBar.classList.add("visible");
   } else {
     reconnectBar.classList.remove("visible");
@@ -2289,8 +2306,8 @@ function renderBannerAndStatus() {
     document.getElementById("conflictReloadBtn").onclick = () => connectToFileHandle(state.fileHandle, { forceTakeover: false });
   } else if (state.mode === "preview") {
     banner.classList.add("visible", "offline");
-    msg.innerHTML = `<strong>Preview Only:</strong> Not connected to a shared server JSON. Connect <code>DO_NOT_DELETE_Log_Data.json</code> to enable live editing.`;
-    actions.innerHTML = `<button type="button" class="btn btn-primary btn-sm" id="bannerConnectBtn">Connect Shared JSON</button>`;
+    msg.innerHTML = `<strong>Preview Only:</strong> Not connected to a shared project database. Connect your database to enable live editing.`;
+    actions.innerHTML = `<button type="button" class="btn btn-primary btn-sm" id="bannerConnectBtn">Connect Shared Database</button>`;
     document.getElementById("bannerConnectBtn").onclick = openConnectModal;
   }
 }
@@ -2602,9 +2619,18 @@ function openConnectModal() {
   updateIdentityUi();
   document.getElementById("fsApiWarning").style.display = hasFsApi ? "none" : "block";
   const recBtn = document.getElementById("reconnectLastBtn");
+  const recTitle = document.getElementById("reconnectLastTitle");
+  const recDesc = document.getElementById("reconnectLastDesc");
   if (hasFsApi && state.storedFileHandle) {
     recBtn.style.display = "flex";
-    document.getElementById("reconnectLastTitle").textContent = `Reconnect Database: ${state.storedFileHandle.name}`;
+    const fileName = state.storedFileHandle.name;
+    if (state.lastProjectName) {
+      recTitle.textContent = `Reconnect Database: ${state.lastProjectName}`;
+      if (recDesc) recDesc.textContent = `${fileName} · One-click reconnect to your last opened database (auto-locks if available)`;
+    } else {
+      recTitle.textContent = `Reconnect Database: ${fileName}`;
+      if (recDesc) recDesc.textContent = "One-click reconnect to your last opened database (auto-locks if available)";
+    }
   } else {
     recBtn.style.display = "none";
   }
@@ -2659,7 +2685,7 @@ function updateOfflineReadinessUi() {
     `PDF Cover-Page Parser (PDF.js): ${pdfOk ? "Ready" : "Offline — requires internet or offline build"}`,
     `Landscape PDF Export (jsPDF): ${jspdfOk ? "Ready" : "Offline — Browser Print/PDF fallback active"}`,
     `Excel Workbook Export (ExcelJS): ${xlsxOk ? "Ready" : "Offline — requires internet or offline build"}`,
-    `CSV / Excel Paste Import & JSON Editing: Always Ready (100% Offline)`,
+    `CSV / Excel Paste Import & Database Editing: Always Ready (100% Offline)`,
   ].join("\n");
 }
 
@@ -2997,7 +3023,7 @@ document.querySelectorAll("[data-path-preset]").forEach(btn => {
     updatePathSummary();
     if (state.viewMode === "cards") renderTableOnly();
     scheduleAutoSave();
-    showToast("Updated shared folder paths in project JSON.");
+    showToast("Updated shared folder paths in project database.");
   });
 });
 
@@ -3026,7 +3052,7 @@ document.getElementById("saveListsBtn").addEventListener("click", () => {
   updateListsUi();
   renderTableOnly();
   scheduleAutoSave();
-  showToast("Saved custom dropdown lists to shared project JSON.");
+  showToast("Saved custom dropdown lists to shared project database.");
 });
 document.getElementById("resetListsBtn").addEventListener("click", () => {
   if (state.mode !== "editing") {
@@ -3086,12 +3112,12 @@ document.getElementById("openSharedJsonBtn").addEventListener("click", async () 
   if (!(await requireUserName())) return;
   try {
     const [handle] = await window.showOpenFilePicker({
-      types: [{ description: "Shared Log JSON", accept: { "application/json": [".json"] } }],
+      types: [{ description: "Shared Log Database", accept: { "application/json": [".json"] } }],
     });
     await connectToFileHandle(handle);
   } catch (err) {
     if (err && err.name === "AbortError") return;
-    showToast("Could not open selected JSON file.");
+    showToast("Could not open selected database file.");
   }
 });
 document.getElementById("fallbackJsonInput").addEventListener("change", async e => {
@@ -3106,7 +3132,7 @@ document.getElementById("fallbackJsonInput").addEventListener("change", async e 
     renderAll();
     showToast(`Loaded ${f.name} in Preview Mode (use Edge/Chrome for live editing).`);
   } catch (_) {
-    showToast("Invalid JSON file.");
+    showToast("Invalid database file.");
   }
   e.target.value = "";
 });
@@ -3120,6 +3146,7 @@ document.getElementById("releaseLockBtn").addEventListener("click", () => {
 document.getElementById("projectNameInput").addEventListener("input", e => {
   if (state.mode !== "editing") return;
   state.data.project.name = e.target.value;
+  if (state.fileHandle) persistLastProjectName(state.data.project.name);
   updateTopStatus();
   scheduleAutoSave();
 });

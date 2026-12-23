@@ -1,8 +1,8 @@
-# McLogFace User Guide (`v4.1.3`)
+# McLogFace User Guide (`v4.1.4`)
 
 **Standalone Submittal & RFI Log for Construction Administration Teams**
 
-McLogFace is a zero-install, browser-based Submittal and RFI tracking log built for shared Windows/SMB project folders. There is no cloud account, no server software to maintain, and no spreadsheet corruption — your entire team opens a single HTML file in Microsoft Edge or Google Chrome, and all updates save directly into one shared JSON data file with built-in multi-user edit locking.
+McLogFace is a zero-install, browser-based Submittal and RFI tracking log built for shared Windows/SMB project folders. There is no cloud account, no server software to maintain, and no spreadsheet corruption — your entire team opens a single HTML file in Microsoft Edge or Google Chrome, and all updates save directly into one shared project database file with built-in multi-user edit locking.
 
 > **Interactive Sandbox:** Want to explore safely before touching a live project? Try the live demo at [https://burnished-edge.github.io/McLogFace/](https://burnished-edge.github.io/McLogFace/) — all edits stay local to your browser tab.
 
@@ -65,8 +65,8 @@ If this is your first project handling **Construction Administration (CA)**, her
 
 ### Browser Requirements
 
-* **Required for Live Editing & Saving:** **Desktop Microsoft Edge** or **Google Chrome** (uses the browser's File System Access API to read/write the shared JSON directly on your network drive).
-* **Firefox, Safari, or Mobile Browsers:** Can open a JSON file in **Preview / Read-Only mode** and export PDF/Excel, but cannot save changes back to the shared server file.
+* **Required for Live Editing & Saving:** **Desktop Microsoft Edge** or **Google Chrome** (uses the browser's File System Access API to read/write the shared database directly on your network drive).
+* **Firefox, Safari, or Mobile Browsers:** Can open a database file in **Preview / Read-Only mode** and export PDF/Excel, but cannot save changes back to the shared server file.
 
 ### Recommended Project Server Folder Structure
 
@@ -89,7 +89,7 @@ Perform these steps **once** when starting a new project:
 2. Double-click `Submittal_RFI_Log_Template.html` to open it in **Microsoft Edge** or **Google Chrome**.
 3. In the **Connect Shared Project Log** modal:
    * Enter **Your Name or Initials** (e.g., `Alex M.`).
-   * Click **Create New Blank DO_NOT_DELETE_Log_Data.json on Server** and save it in the same `04_Logs\` folder.
+   * Click **Create New Blank Database** and save `DO_NOT_DELETE_Log_Data.json` in the same `04_Logs\` folder.
 4. Click the project title at top-left to type your **Project Name** and **Proj. No.** — these save automatically and appear on every PDF and Excel export.
 5. *(Recommended)* Open **Settings → Folder Links** to set your shared UNC paths (`\\Server\Projects\...`) and **Settings → Dropdown Lists** if your project uses extra disciplines or consultant names.
 6. *(Recommended)* Open **Settings → Backups & Offline** and choose a `Backups\` subfolder for automatic timestamped recovery snapshots.
@@ -100,14 +100,14 @@ If `DO_NOT_DELETE_Log_Data.json` already exists in the project folder:
 
 1. Double-click `Submittal_RFI_Log_Template.html` in Edge or Chrome.
 2. Enter **Your Name or Initials** (saved on your computer so you won't be asked again).
-3. Click **Open Existing Shared JSON (`DO_NOT_DELETE_Log_Data.json`)** and pick the file in `04_Logs\`. *(Do **not** click "Create New" when joining an active project.)*
+3. Click **Open Existing Shared Database** and pick `DO_NOT_DELETE_Log_Data.json` in `04_Logs\`. *(Do **not** click "Create New Blank Database" when joining an active project.)*
 4. Approve the browser's one-time *"Allow this file to edit?"* prompt.
-5. On future visits, McLogFace remembers both your name and the file — click **Reconnect Now** (or press `Enter`) on the slim top bar to resume in one click.
+5. On future visits, McLogFace remembers both your name and the database — the **Connect Shared Project Log** popup opens automatically with **`Reconnect Database: <Project Name>`** focused on top so you can click it (or press `Enter`) to resume in one step.
 
 ### Upgrading & Air-Gapped / Offline Environments
 
 * **Upgrading McLogFace:** Replace `Submittal_RFI_Log_Template.html` with the newer HTML file. All project data and settings remain untouched in `DO_NOT_DELETE_Log_Data.json`.
-* **Working Without Internet (Air-Gapped Sites):** Core editing, shared JSON locking, CSV/Excel paste import, and **Print / PDF (Offline)** work 100% offline. Standard templates load PDF.js, jsPDF, and ExcelJS from CDN; if your office or jobsite trailer has no internet access, deploy `Submittal_RFI_Log_Template_Offline.html` (generated via `npm run build:offline`), which embeds all libraries directly inside the HTML file.
+* **Working Without Internet (Air-Gapped Sites):** Core editing, shared database locking, CSV/Excel paste import, and **Print / PDF (Offline)** work 100% offline. Standard templates load PDF.js, jsPDF, and ExcelJS from CDN; if your office or jobsite trailer has no internet access, deploy `Submittal_RFI_Log_Template_Offline.html` (generated via `npm run build:offline`), which embeds all libraries directly inside the HTML file.
 
 ---
 
@@ -117,8 +117,8 @@ If `DO_NOT_DELETE_Log_Data.json` already exists in the project folder:
 
 | Callout | UI Element | What It Does |
 | :---: | :--- | :--- |
-| **①** | **Project Title & `Proj. No.`** | Click directly in the header to edit the project name and number (saved in shared JSON and printed on exports). |
-| **②** | **Session / Edit Lock Pill** | Shows your live connection status (`Editing`, `Read-Only`, or `Lock Conflict`) and last save time. Click it to **Release Lock** or **Switch File…**. |
+| **①** | **Project Title & `Proj. No.`** | Click directly in the header to edit the project name and number (saved in shared database and printed on exports). |
+| **②** | **Session / Edit Lock Pill** | Shows your live connection status (`Editing`, `Read-Only`, or `Lock Conflict`) and last save time. Click it to **Release Lock** or **Switch Database…**. |
 | **③** | **Topbar Controls** | Switch **Light / Dark** theme (per device), **`+ Add`** a blank row, open **`Import PDF`** (also contains CSV/Excel import), **`Export`** PDF/Excel, or open **`Settings`**. |
 | **④** | **Status Filter Chips** | Positive multi-select counters for every status tier plus **`All`** and **`Open Only`**. Your active filter choice saves automatically on your device. |
 | **⑤** | **Submittals / RFIs Tabs** | Switch between the Submittals log and RFIs log. Badges show total items in each log. |
@@ -144,18 +144,19 @@ McLogFace evaluates every row automatically using this priority order:
 
 ## 4. Connecting, Multi-User Locking & Saving Safely
 
-Because McLogFace runs directly against a shared network JSON file, it uses an automatic **single-writer edit lock** so two teammates never overwrite each other's changes.
+Because McLogFace runs directly against a shared network database file (`DO_NOT_DELETE_Log_Data.json`), it uses an automatic **single-writer edit lock** so two teammates never overwrite each other's changes.
 
-![Connecting Shared JSON & Multi-User Lock States](./images/02-connect-and-locking.svg)
+![Connecting Shared Database & Multi-User Lock States](./images/02-connect-and-locking.svg)
 
-* **① Open Existing Shared JSON:** Use this whenever a project log already exists on the server. If nobody else is editing, you receive the green **Editing** lock immediately. If someone else is editing, you open in **Read-Only** mode.
-* **② Create New Blank JSON:** Use *only* when setting up a brand-new project log for the first time.
-* **③ 1-Click Reconnect Bar:** Returning users see this slim bar at the top of the window. Click **Reconnect Now** (or press `Enter`) to re-authorize browser file access and resume editing.
+* **Returning Users (`Reconnect Database: <Project Name>`):** Each time you reopen McLogFace, the **Connect Shared Project Log** modal opens automatically with **`Reconnect Database: <Project Name>`** focused on top so you immediately know to re-authorize browser file access — click it or press **`Enter`**.
+* **① Open Existing Shared Database:** Use this whenever a project log already exists on the server. If nobody else is editing, you receive the green **Editing** lock immediately. If someone else is editing, you open in **Read-Only** mode.
+* **② Create New Blank Database:** Use *only* when setting up a brand-new project log for the first time.
+* **③ 1-Click Reconnect Bar:** If you close the startup modal without reconnecting, this slim bar stays at the top of the window — click **Reconnect Database** (or press `Enter`) anytime to resume editing.
 * **④ Editing Mode (Green Pill):** Your edits auto-save 450 ms after you stop typing. A background heartbeat refreshes your lock every **15 seconds**. When finished, click the green pill → **Release Lock** (or simply close the browser tab, which releases the lock automatically).
 * **⑤ Read-Only Mode (Amber Banner):** Shows who currently holds the lock and how recently they were active. You can still filter, search, inspect Cards, and export PDF/Excel while the log auto-refreshes from disk every **10 seconds**.
   * Once the active editor releases the lock — or if their browser crashed and the lock expires after **60 seconds** idle — the banner switches to **Claim Edit Lock**.
   * **Force Takeover:** Use *only* if a teammate stepped away leaving their browser open. Confirming takeover claims the lock and blocks their stale tab from overwriting your work.
-* **⑥ Lock Conflict (Red Banner):** If network lag or a force-takeover caused another session to save newer changes while you were editing, McLogFace pauses saving so nothing is silently overwritten. Click **Save My Copy as Backup** if you want to keep a JSON copy of your unsaved edits, then click **Reload Latest From Server**.
+* **⑥ Lock Conflict (Red Banner):** If network lag or a force-takeover caused another session to save newer changes while you were editing, McLogFace pauses saving so nothing is silently overwritten. Click **Save My Copy as Backup** if you want to keep a backup copy of your unsaved edits, then click **Reload Latest From Server**.
 
 > **Multi-Tab Guard:** If you accidentally open the same project log in two browser tabs on your own computer, McLogFace detects your active tab via `BroadcastChannel` and opens the second tab as **Read-Only** so you cannot overwrite yourself.
 
@@ -169,7 +170,7 @@ All PDF text extraction happens **100% locally in your browser** using PDF.js (r
 
 Before dropping files, you can optionally click **Import PDF** in the header to configure:
 * **Routing Mode:** `Auto` (detects Submittal vs. RFI automatically), `Submittal`, or `RFI`.
-* **Parser Profile** *(Shared JSON)*: `Auto-Detect (Universal)` (recommended), `Procore`, `Autodesk Build / ACC`, `Newforma / Info Exchange`, or `Generic Transmittal`.
+* **Parser Profile** *(Shared Database)*: `Auto-Detect (Universal)` (recommended), `Procore`, `Autodesk Build / ACC`, `Newforma / Info Exchange`, or `Generic Transmittal`.
 * **`Review extracted fields before adding`** *(This Device — **checked ON by default**)*:
   * **Unchecked:** Cleanly parsed PDFs drop straight into the log with **zero modal clicks** (Outcome 1 below).
   * **Checked (default):** Opens the side-by-side **Review Imported PDF** modal for every dropped PDF so you can verify or fill in missing fields before adding (Outcome 2 below).
@@ -184,7 +185,7 @@ When dropping standard cover sheets exported from **Procore**, **Autodesk Build 
 
 1. **① Instant Drop Setting:** In the **Import PDF** popover, uncheck **Review extracted fields before adding** when you trust your project's standard platform cover sheets and want zero-click intake.
 2. **② Drag & Drop Anywhere:** Drag one or more PDFs onto the window; the blue dashed **Drop Submittal or RFI PDFs to Import** overlay appears and a thin progress bar slides across the top while Pages 1–2 are parsed.
-3. **③ Automatic Row Creation:** McLogFace automatically routes the item to **Submittals** or **RFIs**, extracts the ID, formats the 6-digit CSI Spec Section, extracts the Revision, infers the **Discipline** from the spec division or keywords, normalizes dates (including named-month dates like `May 17, 2026`), computes `Days Left`, tags the source platform in `Remarks`, and auto-saves to the shared JSON.
+3. **③ Automatic Row Creation:** McLogFace automatically routes the item to **Submittals** or **RFIs**, extracts the ID, formats the 6-digit CSI Spec Section, extracts the Revision, infers the **Discipline** from the spec division or keywords, normalizes dates (including named-month dates like `May 17, 2026`), computes `Days Left`, tags the source platform in `Remarks`, and auto-saves to the shared database.
 4. **④ Confirmation Toast & Undo:** A dark confirmation toast summarizes what was imported (e.g., `PDF Import: 1 submittal added.`). If you ever drop the wrong file, press **`Ctrl+Z`** (or click **Undo**) to revert the entire import in one click.
 
 > **Note when the Review checkbox is left ON (default):** Clean Procore / ACC / Newforma PDFs still auto-fill all fields accurately inside the Review modal — simply glance at them and click **Add to Log** (or **Import All Remaining** during a multi-PDF drop) with no typing needed.
@@ -356,23 +357,23 @@ Click **`Export`** in the top header to distribute weekly meeting logs:
 ![Settings Modal and CSV/Excel Paste Import](./images/09-settings-and-csv.svg)
 
 Notice the scope badge next to each setting (**②**):
-* **`Shared JSON`** — Stored inside `DO_NOT_DELETE_Log_Data.json` so **every teammate** sees the same branding, dropdown lists, and folder paths (requires holding the edit lock to change).
+* **`Shared Database`** — Stored inside `DO_NOT_DELETE_Log_Data.json` so **every teammate** sees the same branding, dropdown lists, and folder paths (requires holding the edit lock to change).
 * **`This Device`** — Stored locally in your browser so you can adjust personal viewing preferences without affecting anyone else.
 
 ### Overview of the 5 Settings Tabs (①)
 
 1. **Appearance & Colors:**
-   * *Card Status Color Coding* (`Shared JSON`): **Status Header** vs. **Full Card Color**.
+   * *Card Status Color Coding* (`Shared Database`): **Status Header** vs. **Full Card Color**.
    * *Table Row Shading & Density* (`This Device`): **Clean View** (8px color band) vs. **Classic Rows** (full-row shading), and **Comfortable** vs. **Compact** row height.
-   * *Granular Project Color Palette* (`Shared JSON`): Pick a **Primary Accent** and click **Auto-Generate Palette** to create a coordinated Light or Dark palette (switch modes via the header `Light | Dark` toggle first), then fine-tune any of the **20 individual colors** by picker or hex code. Exports automatically match your custom palette.
-2. **Dropdown Lists (`Shared JSON`):**
+   * *Granular Project Color Palette* (`Shared Database`): Pick a **Primary Accent** and click **Auto-Generate Palette** to create a coordinated Light or Dark palette (switch modes via the header `Light | Dark` toggle first), then fine-tune any of the **20 individual colors** by picker or hex code. Exports automatically match your custom palette.
+2. **Dropdown Lists (`Shared Database`):**
    * Customize **Disciplines**, **Ball in Court**, **Work Stages**, and **Submittal Dispositions** (one option per line). Existing values on rows are always preserved, and Excel exports enforce your custom lists automatically.
 3. **User & File:**
-   * Update **Your Name or Initials** (`This Device`), inspect the connected JSON path/status, **Release Edit Lock**, or **Open / Create Another File…**.
+   * Update **Your Name or Initials** (`This Device`), inspect the connected database status, **Release Edit Lock**, or **Open / Create Another Database…**.
 4. **Folder Links:**
-   * Configure shared Windows/UNC root paths (`Shared JSON`) and connect the local folder scanner (**③**, `This Device`).
+   * Configure shared Windows/UNC root paths (`Shared Database`) and connect the local folder scanner (**③**, `This Device`).
 5. **Backups & Offline:**
-   * **Automatic Backup Snapshots:** Click **`Choose Backup Folder…`** to write timestamped recovery JSON files (`BACKUP_<Project>_YYYY-MM-DD_HH-MM-SS.json`) on your schedule (**On Connect + Every 15 min**, **30 min**, **Every Save**, or **Manual Only**). Snapshots are only written when edits occurred.
+   * **Automatic Backup Snapshots:** Click **`Choose Backup Folder…`** to write timestamped recovery backup files (`BACKUP_<Project>_YYYY-MM-DD_HH-MM-SS.json`) on your schedule (**On Connect + Every 15 min**, **30 min**, **Every Save**, or **Manual Only**). Snapshots are only written when edits occurred.
    * **Restore Backup…:** Safely rolls the shared log back to any snapshot — and automatically saves a `pre-restore` safety snapshot of the current log first if your backup folder is connected.
    * **Offline & Library Readiness:** Live status readout showing whether PDF.js, jsPDF, ExcelJS, and offline core features are currently loaded.
 
@@ -383,7 +384,7 @@ Notice the scope badge next to each setting (**②**):
 | Symptom / Error | Likely Cause | How to Fix It |
 | :--- | :--- | :--- |
 | **"Direct saving requires Desktop Microsoft Edge or Google Chrome"** or opens in Preview Only | You opened the HTML in Firefox, Safari, or a mobile browser (which lack the File System Access API). | Open `Submittal_RFI_Log_Template.html` in **Desktop Microsoft Edge** or **Google Chrome**. |
-| **"Write permission was denied"** or **"Auto-save failed — check server network connection"** | Browser permission prompt was dismissed, VPN dropped, or your Windows account only has read-only access to the `04_Logs\` folder. | Confirm you can create/edit files in `04_Logs\` via Windows Explorer, reconnect VPN if remote, then click the Lock Pill → **Switch File…** and reconnect. |
+| **"Write permission was denied"** or **"Auto-save failed — check server network connection"** | Browser permission prompt was dismissed, VPN dropped, or your Windows account only has read-only access to the `04_Logs\` folder. | Confirm you can create/edit files in `04_Logs\` via Windows Explorer, reconnect VPN if remote, then click the Lock Pill → **Switch Database…** and reconnect. |
 | **Log is stuck in Read-Only mode under a teammate's name** | Teammate still has the tab open, or closed their laptop without closing the tab. | If their laptop went offline, the lock expires automatically after **60 seconds** and switches to **Claim Edit Lock**. If they left their tab open while away, check with them and click **Force Takeover**. |
 | **Red "Edit Lock Conflict" banner appears** | Another session saved newer changes (for example, after a Force Takeover or network drop). | Click **Save My Copy as Backup** if you made edits you want to reference, then click **Reload Latest From Server** so nobody's changes are lost. |
 | **Dropping a PDF didn't open the Review Modal** *(or opened it when you wanted instant drop)* | The **`Review extracted fields before adding`** checkbox in the **Import PDF** popover controls whether every PDF stops for review. | Click **Import PDF** in the top header and check (for manual review of generic PDFs) or uncheck (for hands-free drop of Procore/ACC/Newforma PDFs) **Review extracted fields before adding**. |
@@ -412,5 +413,5 @@ Notice the scope badge next to each setting (**②**):
 | **Clear selected cells** | `Delete` or `Backspace` | 2+ selected cells |
 | **Copy selected cells for Excel** | `Ctrl+C` | 2+ selected cells |
 | **Auto-fit a single column width** | Double-click column header right border | Table header |
-| **Quick-reconnect returning user** | Press `Enter` (when Reconnect Bar is shown) | Startup Reconnect Bar |
+| **Quick-reconnect returning user** | Press `Enter` (when Connect modal or Reconnect Bar is shown) | Startup Connect Modal / Reconnect Bar |
 | **Close modal / popover / clear selection** | `Esc` | Anywhere |
