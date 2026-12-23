@@ -124,6 +124,7 @@ function markdownToHtml(md) {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   const out = [];
   let i = 0;
+  let pendingPdfDirective = null;
 
   while (i < lines.length) {
     const line = lines[i];
@@ -134,9 +135,29 @@ function markdownToHtml(md) {
       continue;
     }
 
+    // PDF-only HTML comment directives:
+    //   <!-- pdf-svg: ./images/foo.svg -->  (swap following GIF for vector SVG in PDF)
+    //   <!-- pdf-omit -->                   (omit following web-only GIF from PDF)
+    const pdfSvgDirective = line.trim().match(/^<!--\s*pdf-svg:\s*([^\s>]+)\s*-->$/i);
+    if (pdfSvgDirective) {
+      pendingPdfDirective = { type: "svg", src: pdfSvgDirective[1].trim() };
+      i++;
+      continue;
+    }
+    if (/^<!--\s*pdf-omit\s*-->$/i.test(line.trim())) {
+      pendingPdfDirective = { type: "omit" };
+      i++;
+      continue;
+    }
+    if (/^<!--[\s\S]*?-->$/.test(line.trim())) {
+      i++;
+      continue;
+    }
+
     // Fenced code block
     const fence = line.match(/^```(\w*)\s*$/);
     if (fence) {
+      pendingPdfDirective = null;
       const lang = fence[1] || "";
       const codeLines = [];
       i++;
@@ -151,6 +172,7 @@ function markdownToHtml(md) {
 
     // Horizontal rule
     if (/^\s*---+\s*$/.test(line)) {
+      pendingPdfDirective = null;
       out.push("<hr />");
       i++;
       continue;
@@ -159,6 +181,7 @@ function markdownToHtml(md) {
     // Headings
     const heading = line.match(/^(#{1,4})\s+(.+)$/);
     if (heading) {
+      pendingPdfDirective = null;
       const level = heading[1].length;
       const text = heading[2].trim();
       const id = slugifyHeading(text);
@@ -169,6 +192,7 @@ function markdownToHtml(md) {
 
     // Blockquote
     if (/^\s*>\s?/.test(line)) {
+      pendingPdfDirective = null;
       const qLines = [];
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
         qLines.push(lines[i].replace(/^\s*>\s?/, ""));
@@ -180,6 +204,7 @@ function markdownToHtml(md) {
 
     // Table
     if (line.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      pendingPdfDirective = null;
       const headers = parseTableCells(line);
       const aligns = parseAlignments(lines[i + 1]);
       i += 2;
@@ -196,12 +221,30 @@ function markdownToHtml(md) {
       continue;
     }
 
-    // Standalone image line
-    if (/^!\[[^\]]*\]\([^)]+\)\s*$/.test(line.trim())) {
-      out.push(renderInline(line.trim()));
+    // Standalone image line (supports PDF SVG fallback or omission for web GIFs)
+    const imgMatch = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+    if (imgMatch) {
+      const alt = imgMatch[1];
+      let src = imgMatch[2].trim();
+      const directive = pendingPdfDirective;
+      pendingPdfDirective = null;
+      if (directive?.type === "omit") {
+        i++;
+        continue;
+      }
+      if (directive?.type === "svg") {
+        src = directive.src;
+      } else if (/\.gif(?:[?#].*)?$/i.test(src)) {
+        // Never embed frozen raster GIFs in printable PDF unless explicitly mapped
+        i++;
+        continue;
+      }
+      out.push(renderInline(`![${alt}](${src})`));
       i++;
       continue;
     }
+
+    pendingPdfDirective = null;
 
     // Unordered or ordered lists (supports 1 nested level)
     if (/^(\s*)([*\-]|\d+\.)\s+/.test(line)) {
@@ -247,6 +290,8 @@ function markdownToHtml(md) {
     while (
       i < lines.length &&
       lines[i].trim() &&
+      !/^<!--/.test(lines[i].trim()) &&
+      !/^!\[[^\]]*\]\([^)]+\)\s*$/.test(lines[i].trim()) &&
       !/^(#{1,4})\s+/.test(lines[i]) &&
       !/^```/.test(lines[i]) &&
       !/^\s*---+\s*$/.test(lines[i]) &&

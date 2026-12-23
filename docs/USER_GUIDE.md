@@ -143,6 +143,9 @@ McLogFace evaluates every row automatically using this priority order:
 
 > **Tip — Using the Status Strip:** Click **`Open Only`** for a 1-click daily view that hides completed items. Click individual status pills (for example, **Overdue** + **Due Soon**) to focus on urgent deadlines only. Click **`All`** to restore every status.
 
+<!-- pdf-omit -->
+![Interactive Status Filtering, Column Checkboxes, RFIs & Dark Mode](./demos/01-filtering-and-status.gif)
+
 ---
 
 ## 4. Connecting, Multi-User Locking & Saving Safely
@@ -198,7 +201,8 @@ When dropping standard cover sheets exported from **Procore**, **Autodesk Build 
 
 Many subcontractors and smaller GCs send custom Word/Excel cover letters, non-standard transmittals, or flat scanned PDFs whose labels don't match Procore/ACC/Newforma. With **Review extracted fields before adding** enabled (the default), McLogFace opens the side-by-side **Review Imported PDF** modal so you can quickly complete any missing fields while looking directly at the PDF's text:
 
-![PDF Drag and Drop Outcome 2: Generic PDF Review Modal](./images/04-pdf-drag-drop-generic.svg)
+<!-- pdf-svg: ./images/04-pdf-drag-drop-generic.svg -->
+![PDF Drag and Drop Outcome 2: Generic PDF Review Modal](./demos/02-pdf-drag-drop-review.gif)
 
 1. **① Platform Detection & Log Type:** The badge shows **`Detected: Generic`** (meaning no major platform signature was matched). If McLogFace guessed the wrong tab, click **Submittal | RFI** at top-left to switch — all fields immediately re-parse for that log type.
 2. **② Verify & Fill Missing Fields:** Review the left-hand form. Any field the generic cover sheet didn't label in a standard way (such as `Submittal #`, `Spec Section`, or `Due Date`) will appear blank or fall back to the filename for `Description`. Fill in the missing details directly (date fields accept shortcuts like `t` for today or `+14` for 14 days from today).
@@ -230,6 +234,9 @@ Whether you used instant drop (Outcome 1) or confirmed the Review modal (Outcome
 
 Migrating a project that already started in Excel, Procore, or Google Sheets takes less than a minute:
 
+<!-- pdf-omit -->
+![Importing an Existing Excel or CSV Log via Paste](./demos/03-csv-paste-import.gif)
+
 1. Click **Import PDF** in the top header, then click **`Import CSV / Excel…`** at the bottom of the popover.
 2. Select the **Target Log** (`Submittals` or `RFIs`).
 3. Either click **`Choose .csv / .tsv File…`** OR copy cells directly from Excel / Google Sheets (including the header row) and paste them into the text area (**④** in the Settings & CSV diagram in Section 11).
@@ -243,7 +250,8 @@ Migrating a project that already started in Excel, Procore, or Google Sheets tak
 
 Table View is built to feel as fast as a desktop spreadsheet while preventing formatting errors.
 
-![Excel-Speed Table Editing, Filters & Bulk Actions](./images/06-table-editing-and-bulk.svg)
+<!-- pdf-svg: ./images/06-table-editing-and-bulk.svg -->
+![Excel-Speed Table Editing, Filters & Bulk Actions](./demos/04-quick-dates-and-bulk-edit.gif)
 
 ### Fast Navigation & Quick Dates
 
@@ -261,6 +269,9 @@ Table View is built to feel as fast as a desktop spreadsheet while preventing fo
 * **Column Widths & Visibility (①):**
   * Drag the right edge of any column header to resize it; **double-click** a border to auto-fit that single column.
   * Click **`Columns`** in the toolbar to show/hide columns, click **`Auto-Fit`** to size single-line columns snugly (keeping `Remarks` flexible), or **`Reset Widths`** to restore defaults. Column widths and hidden columns save per device.
+
+<!-- pdf-omit -->
+![Column Visibility, Auto-Fit & Reset Widths](./demos/05-columns-and-autofit.gif)
 
 ### Multi-Cell & Multi-Row Bulk Editing
 
@@ -296,7 +307,8 @@ When a submittal receives **Revise & Resubmit** or **Rejected** and the contract
 
 Switch from **Table** to **Cards** in the sheet toolbar during weekly OAC (Owner-Architect-Contractor) meetings for a clean, readable layout with direct links to the underlying PDFs on your server.
 
-![Meeting-Ready Data Cards and Live Folder Links](./images/07-cards-view-and-files.svg)
+<!-- pdf-svg: ./images/07-cards-view-and-files.svg -->
+![Meeting-Ready Data Cards and Live Folder Links](./demos/06-cards-view-and-resubmit.gif)
 
 ### Inline Meeting Edits
 
@@ -328,7 +340,8 @@ McLogFace can scan your project's Submittals and RFIs server folders and attach 
 
 ## 10. Turnaround Metrics & Exporting Reports (PDF / Excel)
 
-![Turnaround Metrics and Export Modal](./images/08-metrics-and-export.svg)
+<!-- pdf-svg: ./images/08-metrics-and-export.svg -->
+![Turnaround Metrics and Export Modal](./demos/07-metrics-and-export.gif)
 
 ### Turnaround & Bottleneck Metrics (`Metrics`)
 
@@ -356,7 +369,8 @@ Click **`Export`** in the top header to distribute weekly meeting logs:
 
 ## 11. Settings, Custom Lists, Branding & Automatic Backups
 
-![Settings Modal and CSV/Excel Paste Import](./images/09-settings-and-csv.svg)
+<!-- pdf-svg: ./images/09-settings-and-csv.svg -->
+![Settings Modal and CSV/Excel Paste Import](./demos/08-settings-color-palette.gif)
 
 Notice the scope badge next to each setting (**②**):
 * **`Shared Database`** — Stored inside `DO_NOT_DELETE_Log_Data.json` so **every teammate** sees the same branding, dropdown lists, and folder paths (requires holding the edit lock to change).
