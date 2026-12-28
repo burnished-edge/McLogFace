@@ -1,4 +1,4 @@
-# McLogFace User Guide (`v4.1.5`)
+# McLogFace User Guide (`v4.1.6`)
 
 **Standalone Submittal & RFI Log for Construction Administration Teams**
 
@@ -66,7 +66,8 @@ If this is your first project handling **Construction Administration (CA)**, her
 ### Browser Requirements
 
 * **Required for Live Editing & Saving:** **Desktop Microsoft Edge** or **Google Chrome** (uses the browser's File System Access API to read/write the shared database directly on your network drive).
-* **Firefox, Safari, or Mobile Browsers:** Can open a database file in **Preview / Read-Only mode** and export PDF/Excel, but cannot save changes back to the shared server file.
+  * **Important Windows Tip:** For editing, open the project HTML via a **mapped network drive letter** (e.g. `X:\Projects\...`) or a local copy on your PC — Chrome/Edge restrict direct file writes when an HTML file is opened from a `\\Server\Share\...` UNC path (though Read-Only mode still works automatically).
+* **Firefox, Safari, or Mobile Browsers:** Can open a database file in **Read-Only / Preview mode** and export PDF/Excel, but cannot save changes back to the shared server file.
 
 ### Recommended Project Server Folder Structure
 
@@ -100,11 +101,11 @@ Perform these steps **once** when starting a new project:
 If `DO_NOT_DELETE_Log_Data.json` already exists in the project folder:
 
 1. Double-click the project's HTML file in Edge or Chrome.
-2. Enter **Your Name or Initials** (saved on your computer so you won't be asked again).
-3. Connect to the database with **zero folder browsing** using either method:
+2. Enter **Your Name or Initials** (saved on your computer so you won't be asked again) — or skip straight to **Open Database (Read-Only)** if you only need to view or export.
+3. Connect to the database with **zero folder browsing** using any of these options:
    * **Drag & Drop:** Drag `DO_NOT_DELETE_Log_Data.json` straight from the open project folder window onto the **Connect Shared Project Log** popup.
-   * **Auto-Copied Path (`Ctrl+V` → `Enter`):** Click **Open Existing Shared Database** — McLogFace automatically copies the full database filepath to your clipboard, so you just press **`Ctrl+V`** then **`Enter`** in the Windows file dialog.
-4. Approve the browser's one-time *"Allow this file to edit?"* prompt.
+   * **Auto-Copied Path (`Ctrl+V` → `Enter`):** Click **Open Existing Shared Database** (or **Open Database (Read-Only)**) — McLogFace automatically copies the full database filepath to your clipboard, so you just press **`Ctrl+V`** then **`Enter`** in the Windows file dialog.
+4. Approve the browser's one-time *"Save changes to DO_NOT_DELETE_Log_Data.json?"* prompt when editing. *(If write access isn't granted, McLogFace automatically falls back to live Read-Only mode with a 1-click **Enable Editing** button in the banner.)*
 5. On future visits, McLogFace remembers both your name and the database — the **Connect Shared Project Log** popup opens automatically with **`Reconnect Database: <Project Name>`** focused on top so you can click it (or press `Enter`) to resume in one step.
 
 ### Upgrading & Air-Gapped / Offline Environments
@@ -155,10 +156,11 @@ Because McLogFace runs directly against a shared network database file (`DO_NOT_
 ![Connecting Shared Database & Multi-User Lock States](./images/02-connect-and-locking.svg)
 
 * **① Drag & Drop Database Connect:** Drag `DO_NOT_DELETE_Log_Data.json` straight from the open project folder window onto the dashed drop zone to connect with zero folder browsing.
-* **② Open Existing Shared Database (Auto-Copied Path):** Clicking this automatically copies the target database filepath shown above to your clipboard so you can press **`Ctrl+V`** then **`Enter`** in the Windows file dialog. If nobody else is editing, you receive the green **Editing** lock immediately; if someone else is editing, you open in **Read-Only** mode. *(Use **Create new blank database…** only when setting up a brand-new project log for the first time.)*
+* **② Open Existing Shared Database (Auto-Copied Path):** Clicking this automatically copies the target database filepath shown above to your clipboard so you can press **`Ctrl+V`** then **`Enter`** in the Windows file dialog. If nobody else is editing, you receive the green **Editing** lock immediately; if someone else is editing (or if browser/folder write access isn't granted), McLogFace automatically falls back to live **Read-Only** mode with a 1-click **Enable Editing** button. *(Use **Create new blank database…** only when setting up a brand-new project log for the first time.)*
+* **Open Database (Read-Only):** Opens the live database strictly for viewing, filtering, and PDF/Excel export without requesting write permission or holding the edit lock.
 * **③ Returning Users — 1-Click Reconnect:** Each time you reopen McLogFace, the **Connect Shared Project Log** modal opens automatically with **`Reconnect Database: <Project Name>`** focused on top (and if dismissed, a slim 1-click reconnect bar stays at the top of the window) — click it or press **`Enter`** to resume editing.
 * **④ Editing Mode (Green Pill):** Your edits auto-save 450 ms after you stop typing. A background heartbeat refreshes your lock every **15 seconds**. When finished, click the green pill → **Release Lock** (or simply close the browser tab, which releases the lock automatically).
-* **⑤ Read-Only Mode (Amber Banner):** Shows who currently holds the lock and how recently they were active. You can still filter, search, inspect Cards, and export PDF/Excel while the log auto-refreshes from disk every **10 seconds**.
+* **⑤ Read-Only Mode (Amber Banner):** Shows who currently holds the lock (or why the session is read-only). You can still filter, search, inspect Cards, and export PDF/Excel while the log auto-refreshes from disk every **10 seconds**.
   * Once the active editor releases the lock — or if their browser crashed and the lock expires after **60 seconds** idle — the banner switches to **Claim Edit Lock**.
   * **Force Takeover:** Use *only* if a teammate stepped away leaving their browser open. Confirming takeover claims the lock and blocks their stale tab from overwriting your work.
 * **⑥ Lock Conflict (Red Banner):** If network lag or a force-takeover caused another session to save newer changes while you were editing, McLogFace pauses saving so nothing is silently overwritten. Click **Save My Copy as Backup** if you want to keep a backup copy of your unsaved edits, then click **Reload Latest From Server**.
@@ -400,7 +402,7 @@ Notice the scope badge next to each setting (**②**):
 | Symptom / Error | Likely Cause | How to Fix It |
 | :--- | :--- | :--- |
 | **"Direct saving requires Desktop Microsoft Edge or Google Chrome"** or opens in Preview Only | You opened the HTML in Firefox, Safari, or a mobile browser (which lack the File System Access API). | Open `Submittal_RFI_Log_Template.html` in **Desktop Microsoft Edge** or **Google Chrome**. |
-| **"Write permission was denied"** or **"Auto-save failed — check server network connection"** | Browser permission prompt was dismissed, VPN dropped, or your Windows account only has read-only access to the `04_Logs\` folder. | Confirm you can create/edit files in `04_Logs\` via Windows Explorer, reconnect VPN if remote, then click the Lock Pill → **Switch Database…** and reconnect. |
+| **Opens in Read-Only ("No Write Access" / "UNC Path")** or **"Auto-save failed — check server network connection"** | Browser write prompt was dismissed, the HTML was opened from a `\\Server\...` UNC path instead of a mapped drive letter, VPN dropped, or your Windows account only has read-only access to `04_Logs\`. | Click **Enable Editing** in the amber banner to retry write access. If opened via `\\Server\...`, reopen through a mapped drive letter (`X:\...`) or a local Desktop copy. Check **Settings → User & File** for the exact browser diagnostic message and confirm you can create/edit files in `04_Logs\` via Windows Explorer. |
 | **Log is stuck in Read-Only mode under a teammate's name** | Teammate still has the tab open, or closed their laptop without closing the tab. | If their laptop went offline, the lock expires automatically after **60 seconds** and switches to **Claim Edit Lock**. If they left their tab open while away, check with them and click **Force Takeover**. |
 | **Red "Edit Lock Conflict" banner appears** | Another session saved newer changes (for example, after a Force Takeover or network drop). | Click **Save My Copy as Backup** if you made edits you want to reference, then click **Reload Latest From Server** so nobody's changes are lost. |
 | **Dropping a PDF didn't open the Review Modal** *(or opened it when you wanted instant drop)* | The **`Review extracted fields before adding`** checkbox in the **Import PDF** popover controls whether every PDF stops for review. | Click **Import PDF** in the top header and check (for manual review of generic PDFs) or uncheck (for hands-free drop of Procore/ACC/Newforma PDFs) **Review extracted fields before adding**. |

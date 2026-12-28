@@ -102,9 +102,37 @@ export async function loadPersistedUserName() {
   return resolved;
 }
 
-export async function ensurePermission(handle, mode = "readwrite") {
-  if (!handle) return false;
+export async function requestHandlePermissionDetailed(handle, mode = "readwrite", { silent = false } = {}) {
+  if (!handle) {
+    return { granted: false, state: "missing", error: "No file handle provided." };
+  }
   const opts = { mode };
-  if ((await handle.queryPermission(opts)) === "granted") return true;
-  return (await handle.requestPermission(opts)) === "granted";
+  try {
+    const qState = await handle.queryPermission(opts);
+    if (qState === "granted") {
+      return { granted: true, state: "granted", error: "" };
+    }
+    if (silent) {
+      return { granted: false, state: qState || "prompt", error: "" };
+    }
+    const rState = await handle.requestPermission(opts);
+    return {
+      granted: rState === "granted",
+      state: rState || "denied",
+      error: rState === "granted" ? "" : `Permission state: ${rState || "denied"}`,
+    };
+  } catch (err) {
+    const errName = (err && err.name) ? err.name : "Error";
+    const errMsg = (err && err.message) ? err.message : String(err || "Unknown permission error");
+    return {
+      granted: false,
+      state: "error",
+      error: `${errName}: ${errMsg}`,
+    };
+  }
+}
+
+export async function ensurePermission(handle, mode = "readwrite") {
+  const res = await requestHandlePermissionDetailed(handle, mode, { silent: false });
+  return res.granted;
 }

@@ -15,6 +15,11 @@ test("dist/Submittal_RFI_Log_Template.html exists and passes v4.1.0 integrity ch
   assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(html), false, "No unresolved template placeholders allowed");
   assert.equal(/\b(ucla|capnet|sgi|sproul)\b/i.test(html), false, "No proprietary or sample project terms allowed in built HTML");
 
+  // v4.1.6 Read-Only fallback, dedicated Open Database (Read-Only) button, and permission diagnostics
+  assert.ok(html.includes('id="openReadOnlyBtn"'), "Dedicated Open Database (Read-Only) button must exist");
+  assert.ok(html.includes('id="uncPathWarning"'), "UNC network path guidance box must exist");
+  assert.ok(html.includes("requestHandlePermissionDetailed") && html.includes("resolveUserNameSync"), "Detailed permission helper and sync name resolver must be bundled");
+
   // Per-project HTML configuration, zero-navigation Connect modal & launcher exporter
   assert.ok(html.includes('name="mclogface:database-path"'), "Per-project database-path meta tag must exist");
   assert.ok(html.includes('name="mclogface:lock-to-project"'), "Per-project lock-to-project meta tag must exist");

@@ -600,6 +600,10 @@
           <strong>Browser Note:</strong> Direct saving to the shared database requires <strong>Desktop Microsoft Edge or Google Chrome</strong>. In this browser you can still open a database file in Read-Only mode and export PDF/Excel.
         </div>
 
+        <div id="uncPathWarning" class="note-box warn" style="display:none;">
+          <strong>Network Path Note:</strong> This HTML was opened via a <code>\\Server\…</code> UNC path, where Chrome/Edge restrict direct file editing. <strong>Read-Only</strong> mode works normally here — to edit, open this HTML via a <strong>mapped drive letter</strong> (e.g. <code>X:\…</code>) or a local copy on your PC.
+        </div>
+
         <!-- Auto-Derived / Pre-Configured Target Database Filepath Card -->
         <div id="connectTargetBox" class="connect-target-box" style="display:none;">
           <div class="connect-target-head">
@@ -630,6 +634,11 @@
           <button id="openSharedJsonBtn" type="button" class="connect-btn">
             <strong id="openSharedJsonTitle">Open Existing Shared Database</strong>
             <span id="openSharedJsonDesc">Connect to an existing project database · First user holds edit lock; others open Read-Only</span>
+          </button>
+
+          <button id="openReadOnlyBtn" type="button" class="connect-btn">
+            <strong>Open Database (Read-Only)</strong>
+            <span>View, filter, and export live updates without requesting write access or locking teammates out</span>
           </button>
 
           <button id="createSharedJsonBtn" type="button" class="connect-btn">

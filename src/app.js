@@ -6,6 +6,7 @@ const sessionId = (crypto.randomUUID
   : `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 const storageScope = `${APP_CONFIG.instanceId}::${location.pathname || "local"}`;
 const hasFsApi = typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
+const isUncFileOrigin = location.protocol === "file:" && Boolean(location.hostname);
 const supportsFieldSizing = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
 
 let projectConfig = readProjectConfigFromDocument(document, window.MCLOGFACE_PROJECT_CONFIG);
@@ -102,6 +103,8 @@ const state = {
   fileName: "",
   lastProjectName: safeLocalGet(`log_last_project_name::${storageScope}`, ""),
   mode: "disconnected", // "disconnected" | "reconnect_ready" | "preview" | "editing" | "readonly" | "conflict"
+  readOnlyReason: "",   // "" | "locked" | "user_requested" | "write_denied" | "write_failed" | "unc_context"
+  lastPermissionError: "",
   lastSyncedRevision: null,
   hasPendingChanges: false,
   dirtySinceBackup: false,
@@ -638,7 +641,7 @@ async function setAndPersistUserName(name) {
   return true;
 }
 
-async function requireUserName() {
+function resolveUserNameSync() {
   const input = document.getElementById("userNameInput");
   const connectOpen = document.getElementById("connectModal").classList.contains("open");
   const inputVisible = connectOpen && document.getElementById("userNameFieldGroup").style.display !== "none";
@@ -650,7 +653,19 @@ async function requireUserName() {
     showToast("Enter your name or initials first so teammates know who holds the lock.");
     return null;
   }
-  await setAndPersistUserName(val);
+  state.userName = val;
+  connectModalEditIdentity = false;
+  updateIdentityUi();
+  updateTopStatus();
+  // Persist in background so we never lose browser transient user activation before showOpenFilePicker/requestPermission
+  savePersistedUserName(val).catch(() => {});
+  return val;
+}
+
+async function requireUserName() {
+  const val = resolveUserNameSync();
+  if (!val) return null;
+  await savePersistedUserName(val);
   return val;
 }
 
@@ -793,22 +808,39 @@ async function refreshLinkedFiles({ interactive = true, silent = false } = {}) {
 // =======================================================================
 // Shared File Connection, Auto-Lock & Conflict Handling
 // =======================================================================
-async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt = false } = {}) {
-  const userName = await requireUserName();
-  if (!userName) return;
+async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt = false, readOnly = false } = {}) {
+  const userName = readOnly ? (state.userName || "") : resolveUserNameSync();
+  if (!readOnly && !userName) return;
 
-  let granted = false;
-  try {
-    granted = silentPrompt
-      ? (await handle.queryPermission({ mode: "readwrite" })) === "granted"
-      : await ensurePermission(handle, "readwrite");
-  } catch (_) {
-    granted = false;
-  }
+  let fallbackReadOnlyReason = "";
+  let fallbackPermissionError = "";
 
-  if (!granted) {
-    if (!silentPrompt) showToast("Write permission was denied for that file.");
-    return;
+  if (readOnly) {
+    const readPerm = await requestHandlePermissionDetailed(handle, "read", { silent: silentPrompt });
+    if (!readPerm.granted) {
+      state.lastPermissionError = readPerm.error;
+      if (readPerm.error) console.warn("[McLogFace] Read permission failed:", readPerm);
+      if (!silentPrompt) {
+        const suffix = readPerm.error ? ` (${readPerm.error})` : "";
+        showToast(`Could not open database in Read-Only mode${suffix}.`);
+      }
+      return;
+    }
+  } else {
+    const rwPerm = await requestHandlePermissionDetailed(handle, "readwrite", { silent: silentPrompt });
+    if (!rwPerm.granted) {
+      if (silentPrompt) return;
+      console.warn("[McLogFace] Write permission not granted; checking Read-Only fallback:", rwPerm);
+      const readPerm = await requestHandlePermissionDetailed(handle, "read", { silent: false });
+      if (!readPerm.granted) {
+        state.lastPermissionError = rwPerm.error || readPerm.error;
+        const suffix = state.lastPermissionError ? ` (${state.lastPermissionError})` : "";
+        showToast(`Permission denied for that database file${suffix}.`);
+        return;
+      }
+      fallbackReadOnlyReason = isUncFileOrigin ? "unc_context" : "write_denied";
+      fallbackPermissionError = rwPerm.error || "";
+    }
   }
 
   let diskData;
@@ -838,6 +870,35 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
   state.fileName = handle.name;
   await saveHandle(storageScope, "sharedJson", handle);
 
+  const enterReadOnlyMode = (reason, permError, toastMessage) => {
+    state.data = diskData;
+    state.lastSyncedRevision = diskData.meta.revision;
+    persistLastProjectName(diskData.project.name);
+    state.mode = "readonly";
+    state.readOnlyReason = reason;
+    state.lastPermissionError = permError || "";
+    state.hasPendingChanges = false;
+    clearBulkSelection();
+    clearHistoryStacks();
+    closeConnectModal();
+    startModeTimers();
+    renderAll();
+    if (toastMessage) showToast(toastMessage);
+  };
+
+  if (readOnly) {
+    enterReadOnlyMode("user_requested", "", `Opened ${handle.name} in Read-Only mode.`);
+    return;
+  }
+
+  if (fallbackReadOnlyReason) {
+    const msg = fallbackReadOnlyReason === "unc_context"
+      ? "Opened Read-Only — Chrome/Edge restrict editing on \\\\Server\\ paths. Use a mapped drive letter or local copy to edit."
+      : "Opened in Read-Only mode (write access not granted). Click 'Enable Editing' in the banner to retry.";
+    enterReadOnlyMode(fallbackReadOnlyReason, fallbackPermissionError, msg);
+    return;
+  }
+
   const existingLock = diskData.meta.lock;
   const sameUserOtherTabActive = isSameUserLock(existingLock, userName)
     ? await checkSameUserOtherTabActive(handle.name, userName)
@@ -851,39 +912,37 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
   });
 
   if (decision.action === "readonly") {
-    state.data = diskData;
-    state.lastSyncedRevision = diskData.meta.revision;
-    persistLastProjectName(diskData.project.name);
-    state.mode = "readonly";
-    state.hasPendingChanges = false;
-    clearBulkSelection();
-    clearHistoryStacks();
-    closeConnectModal();
-    startModeTimers();
-    renderAll();
     const extra = sameUserOtherTabActive ? " (another tab open under your name)" : "";
-    showToast(`Opened Read-Only — locked by ${existingLock.lockedBy}${extra}.`);
+    enterReadOnlyMode("locked", "", `Opened Read-Only — locked by ${existingLock.lockedBy}${extra}.`);
     return;
   }
 
+  const writablePayload = deepClone(diskData);
   const nowIso = new Date().toISOString();
-  diskData.meta.lock = buildLockObject(userName, nowIso);
-  diskData.meta.revision = (diskData.meta.revision || 0) + 1;
-  diskData.meta.lastSavedAt = nowIso;
-  diskData.meta.lastSavedBy = userName;
+  writablePayload.meta.lock = buildLockObject(userName, nowIso);
+  writablePayload.meta.revision = (writablePayload.meta.revision || 0) + 1;
+  writablePayload.meta.lastSavedAt = nowIso;
+  writablePayload.meta.lastSavedBy = userName;
 
   try {
-    await writeJsonToHandle(handle, diskData);
+    await writeJsonToHandle(handle, writablePayload);
   } catch (err) {
-    console.error(err);
-    showToast("Could not write lock to server file. Check folder write permissions.");
+    console.error("[McLogFace] Write lock failed; falling back to Read-Only:", err);
+    const errText = err ? `${err.name || "Error"}: ${err.message || String(err)}` : "Write failed";
+    enterReadOnlyMode(
+      "write_failed",
+      errText,
+      "Opened in Read-Only mode — server folder denied write access."
+    );
     return;
   }
 
-  state.data = diskData;
-  state.lastSyncedRevision = diskData.meta.revision;
-  persistLastProjectName(diskData.project.name);
+  state.data = writablePayload;
+  state.lastSyncedRevision = writablePayload.meta.revision;
+  persistLastProjectName(writablePayload.project.name);
   state.mode = "editing";
+  state.readOnlyReason = "";
+  state.lastPermissionError = "";
   state.hasPendingChanges = false;
   state.dirtySinceBackup = false;
   state.lastSavedLabel = `Saved ${formatClock()}`;
@@ -908,7 +967,7 @@ async function connectToFileHandle(handle, { forceTakeover = false, silentPrompt
 }
 
 async function createNewSharedJson() {
-  const userName = await requireUserName();
+  const userName = resolveUserNameSync();
   if (!userName) return;
 
   const suggestedDbName = targetDatabaseInfo.fileName || DEFAULT_DATABASE_FILENAME;
@@ -937,6 +996,7 @@ async function createNewSharedJson() {
     });
   } catch (err) {
     if (err && err.name === "AbortError") return;
+    console.warn("[McLogFace] Save database picker error:", err);
     showToast("Could not create shared database file.");
     return;
   }
@@ -968,6 +1028,8 @@ async function createNewSharedJson() {
   state.lastSyncedRevision = fresh.meta.revision;
   persistLastProjectName(fresh.project.name);
   state.mode = "editing";
+  state.readOnlyReason = "";
+  state.lastPermissionError = "";
   state.hasPendingChanges = false;
   state.dirtySinceBackup = false;
   state.lastSavedLabel = `Saved ${formatClock()}`;
@@ -1091,6 +1153,8 @@ async function releaseLock() {
   await writeQueue;
   if (released) {
     state.mode = "readonly";
+    state.readOnlyReason = "";
+    state.lastPermissionError = "";
     state.hasPendingChanges = false;
     clearBulkSelection();
     startModeTimers();
@@ -2253,9 +2317,31 @@ function updateTopStatus() {
   } else if (state.mode === "readonly") {
     pill.classList.add("readonly");
     const holder = lock && lock.lockedBy && !isLockStale(lock) ? lock.lockedBy : null;
-    text.textContent = holder ? `Read-Only · ${holder}` : "Read-Only · Unlocked";
+    if (holder) {
+      text.textContent = `Read-Only · ${holder}`;
+    } else if (state.readOnlyReason === "unc_context") {
+      text.textContent = "Read-Only · UNC Path";
+    } else if (state.readOnlyReason === "write_denied" || state.readOnlyReason === "write_failed") {
+      text.textContent = "Read-Only · No Write Access";
+    } else if (state.readOnlyReason === "user_requested") {
+      text.textContent = "Read-Only";
+    } else {
+      text.textContent = "Read-Only · Unlocked";
+    }
     meta.textContent = "";
-    detail = `Database: ${state.fileName}\nMode: Read-Only${holder ? ` (locked by ${holder})` : " (unlocked)"}`;
+    const reasonLabel = holder
+      ? `locked by ${holder}`
+      : state.readOnlyReason === "unc_context"
+        ? "opened via \\\\Server\\ UNC path"
+        : state.readOnlyReason === "write_denied"
+          ? "browser write permission not granted"
+          : state.readOnlyReason === "write_failed"
+            ? "server folder denied write access"
+            : state.readOnlyReason === "user_requested"
+              ? "opened in Read-Only mode"
+              : "unlocked";
+    const diagLine = state.lastPermissionError ? `\nDiagnostic: ${state.lastPermissionError}` : "";
+    detail = `Database: ${state.fileName}\nMode: Read-Only (${reasonLabel})${diagLine}`;
   } else if (state.mode === "conflict") {
     pill.classList.add("conflict");
     text.textContent = "Lock Conflict";
@@ -2315,11 +2401,31 @@ function renderBannerAndStatus() {
   if (state.mode === "readonly") {
     banner.classList.add("visible", "readonly");
     const activeOther = lock && lock.lockedBy && !isLockStale(lock);
-    if (activeOther) {
-      msg.innerHTML = `<strong>Read-Only Mode:</strong> Currently edited by <strong>${escapeHtml(lock.lockedBy)}</strong> (last active ${escapeHtml(formatAgo(lock.heartbeatAt))}). Refreshing every ${Math.round(READONLY_POLL_MS / 1000)}s.`;
+    const pollSecs = Math.round(READONLY_POLL_MS / 1000);
+    if (state.readOnlyReason === "unc_context") {
+      msg.innerHTML = `<strong>Read-Only Mode (UNC Network Path):</strong> Chrome/Edge restrict direct saving when opened via <code>\\\\Server\\…</code>. Open this HTML via a <strong>mapped drive letter</strong> (e.g. <code>X:\\…</code>) or a local copy to edit. Refreshing every ${pollSecs}s.`;
+      actions.innerHTML = `<button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>`;
+    } else if (state.readOnlyReason === "write_denied") {
+      const errNote = state.lastPermissionError ? ` (${escapeHtml(state.lastPermissionError)})` : "";
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> Browser write access was not granted${errNote}. You can still view, filter, and export live updates (refreshing every ${pollSecs}s).`;
+      actions.innerHTML = `
+        <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
+        <button type="button" class="btn btn-primary btn-sm" id="bannerClaimBtn">Enable Editing</button>`;
+    } else if (state.readOnlyReason === "write_failed") {
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> Could not write to the server file (check Windows folder write permissions). Viewing live updates every ${pollSecs}s.`;
+      actions.innerHTML = `
+        <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
+        <button type="button" class="btn btn-primary btn-sm" id="bannerClaimBtn">Retry Editing</button>`;
+    } else if (activeOther) {
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> Currently edited by <strong>${escapeHtml(lock.lockedBy)}</strong> (last active ${escapeHtml(formatAgo(lock.heartbeatAt))}). Refreshing every ${pollSecs}s.`;
       actions.innerHTML = `
         <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
         <button type="button" class="btn btn-warn btn-sm" id="bannerTakeoverBtn">Force Takeover</button>`;
+    } else if (state.readOnlyReason === "user_requested") {
+      msg.innerHTML = `<strong>Read-Only Mode:</strong> Opened for viewing only (no edit lock held). Refreshing every ${pollSecs}s.`;
+      actions.innerHTML = `
+        <button type="button" class="btn btn-ghost btn-sm" id="bannerRefreshBtn">Refresh Now</button>
+        <button type="button" class="btn btn-primary btn-sm" id="bannerClaimBtn">Enable Editing</button>`;
     } else {
       const staleNote = lock && lock.lockedBy ? ` (previous lock by ${escapeHtml(lock.lockedBy)} expired after ${LOCK_STALE_SECONDS}s idle)` : "";
       msg.innerHTML = `<strong>Read-Only Mode:</strong> Shared log is unlocked${staleNote}. Claim the lock to start editing.`;
@@ -2330,12 +2436,12 @@ function renderBannerAndStatus() {
     const refBtn = document.getElementById("bannerRefreshBtn");
     if (refBtn) refBtn.onclick = () => refreshReadOnlyFromDisk(false);
     const claimBtn = document.getElementById("bannerClaimBtn");
-    if (claimBtn) claimBtn.onclick = () => connectToFileHandle(state.fileHandle, { forceTakeover: false });
+    if (claimBtn) claimBtn.onclick = () => connectToFileHandle(state.fileHandle, { forceTakeover: false, readOnly: false });
     const takeBtn = document.getElementById("bannerTakeoverBtn");
     if (takeBtn) {
       takeBtn.onclick = () => {
         if (confirm(`Force takeover from ${lock.lockedBy}?\n\nOnly do this if they left their browser open or stepped away. Any unsaved changes on their screen will be blocked from overwriting yours.`)) {
-          connectToFileHandle(state.fileHandle, { forceTakeover: true });
+          connectToFileHandle(state.fileHandle, { forceTakeover: true, readOnly: false });
         }
       };
     }
@@ -2674,6 +2780,8 @@ function openConnectModal() {
   targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
 
   document.getElementById("fsApiWarning").style.display = hasFsApi ? "none" : "block";
+  const uncWarn = document.getElementById("uncPathWarning");
+  if (uncWarn) uncWarn.style.display = (hasFsApi && isUncFileOrigin) ? "block" : "none";
 
   const hasReturningHandle = hasFsApi && Boolean(state.storedFileHandle);
   const recBtn = document.getElementById("reconnectLastBtn");
@@ -3449,7 +3557,7 @@ document.getElementById("openSharedJsonBtn").addEventListener("click", async () 
     document.getElementById("fallbackJsonInput").click();
     return;
   }
-  if (!(await requireUserName())) return;
+  if (!resolveUserNameSync()) return;
   if (targetDatabaseInfo.fullPath) {
     copyTextSilentSync(targetDatabaseInfo.fullPath);
     showToast("Database filepath copied — press Ctrl+V, then Enter in the file dialog.");
@@ -3462,6 +3570,30 @@ document.getElementById("openSharedJsonBtn").addEventListener("click", async () 
     await connectToFileHandle(handle);
   } catch (err) {
     if (err && err.name === "AbortError") return;
+    console.warn("[McLogFace] Open database picker error:", err);
+    showToast("Could not open selected database file.");
+  }
+});
+document.getElementById("openReadOnlyBtn").addEventListener("click", async () => {
+  targetDatabaseInfo = resolveTargetDatabasePath(projectConfig, location.href);
+  if (!hasFsApi) {
+    if (targetDatabaseInfo.fullPath) copyTextSilentSync(targetDatabaseInfo.fullPath);
+    document.getElementById("fallbackJsonInput").click();
+    return;
+  }
+  if (targetDatabaseInfo.fullPath) {
+    copyTextSilentSync(targetDatabaseInfo.fullPath);
+    showToast("Database filepath copied — press Ctrl+V, then Enter in the file dialog.");
+  }
+  try {
+    const [handle] = await window.showOpenFilePicker({
+      id: buildPickerId(storageScope),
+      types: [{ description: "Shared Log Database", accept: { "application/json": [".json"] } }],
+    });
+    await connectToFileHandle(handle, { readOnly: true });
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    console.warn("[McLogFace] Open Read-Only picker error:", err);
     showToast("Could not open selected database file.");
   }
 });
